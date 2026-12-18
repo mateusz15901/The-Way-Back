@@ -27,7 +27,7 @@ namespace TheWayBack.EditorTools
         private const float ForestDepth = 48f;
 
         // Scatter material slots.
-        private const int Bark = 0, Needles = 1, Undergrowth = 2, Fern = 3, Grass = 4, Rock = 5, ScatterSlots = 6;
+        private const int Bark = 0, Needles = 1, Undergrowth = 2, Fern = 3, Grass = 4, Rock = 5, Branch = 6, ScatterSlots = 7;
         // Road material slots.
         private const int Asphalt = 0, Shoulder = 1, Lines = 2, Puddle = 3, Post = 4, Reflector = 5, Chevron = 6, RoadSlots = 7;
         // Ground material slots.
@@ -181,7 +181,7 @@ namespace TheWayBack.EditorTools
 
             Material[] groundMats = { M("M_Mud"), M("M_ForestFloor") };
             Material[] roadMats = { M("M_WetAsphalt"), M("M_Mud"), M("M_RoadLine"), M("M_Puddle"), M("M_PostWhite"), M("M_Reflector"), M("M_Chevron") };
-            Material[] scatterMats = { M("M_Bark"), M("M_Needles"), M("M_Undergrowth"), M("M_Fern"), M("M_GrassBlades"), M("M_Rock") };
+            Material[] scatterMats = { M("M_Bark"), M("M_Needles"), M("M_Undergrowth"), M("M_Fern"), M("M_GrassBlades"), M("M_Rock"), M("M_SpruceBranch") };
 
             var templates = BuildTemplates(scatterMats, meshes, seed);
             var placed = new List<InstancedScatter.Instance>[templates.Count];
@@ -576,21 +576,81 @@ namespace TheWayBack.EditorTools
 
         // ------------------------------------------------------------------ plants (local space, origin on the ground)
 
+        // Cells of the spruce sprig atlas (Foliage/SpruceBranch, 2 x 2, stem at the bottom of each cell).
+        private static readonly Rect[] BranchCells =
+        {
+            new Rect(0f, 0.5f, 0.5f, 0.5f), new Rect(0.5f, 0.5f, 0.5f, 0.5f), new Rect(0f, 0f, 0.5f, 0.5f), new Rect(0.5f, 0f, 0.5f, 0.5f),
+        };
+
+        /// <summary>
+        /// A Norway-spruce-like conifer: bark trunk, a dark solid core (so the crown never looks see-through), and
+        /// whorls of drooping branches built from alpha-cut sprig cards (real photo-scanned needles), several sprigs
+        /// per branch, longer and droopier towards the bottom.
+        /// </summary>
         private static void Spruce(ForestMeshBuilder b, float height, float trunkRadius, System.Random rng)
         {
             float R() => (float)rng.NextDouble();
-            b.Cylinder(Bark, Vector3.down * 0.4f, Vector3.up * height * 0.94f, trunkRadius, trunkRadius * 0.2f, 7, 0.35f);
-            int tiers = 7 + rng.Next(4);
-            float start = height * Mathf.Lerp(0.12f, 0.3f, R());   // bare lower trunk
-            float maxRadius = height * Mathf.Lerp(0.17f, 0.24f, R());
-            for (int i = 0; i < tiers; i++)
+            b.Cylinder(Bark, Vector3.down * 0.4f, Vector3.up * height * 0.96f, trunkRadius, trunkRadius * 0.15f, 7, 0.35f);
+            float start = height * Mathf.Lerp(0.1f, 0.28f, R());   // bare lower trunk
+            float maxRadius = height * Mathf.Lerp(0.16f, 0.22f, R());
+
+            // Core: a few narrow, dark needle skirts inside the branches.
+            const int coreTiers = 4;
+            float coreTop = height * 0.86f;
+            for (int i = 0; i < coreTiers; i++)
             {
-                float t = i / (float)(tiers - 1);
-                float y = Mathf.Lerp(start, height * 0.9f, Mathf.Pow(t, 0.9f));
-                float r = maxRadius * Mathf.Pow(1f - t, 0.85f) + 0.35f;
-                float gap = (height * 0.9f - start) / tiers;
-                b.Skirt(Needles, Vector3.up * y, r, gap * 1.9f + r * 0.25f, r * 0.32f, 9, rng, 0.22f);
+                float t = i / (float)(coreTiers - 1);
+                float y = Mathf.Lerp(start + 0.3f, coreTop, t);
+                float r = maxRadius * 0.5f * (1f - t) + 0.25f;
+                float gap = (coreTop - start) / coreTiers;
+                b.Skirt(Needles, Vector3.up * y, r, gap * 1.7f, r * 0.3f, 7, rng, 0.2f);
             }
+
+            // Branch whorls.
+            int whorls = Mathf.Clamp(Mathf.RoundToInt((height - start) / 0.9f), 5, 18);
+            for (int w = 0; w < whorls; w++)
+            {
+                float t = w / (whorls - 1f);
+                float y = Mathf.Lerp(start, height * 0.95f, t);
+                float length = maxRadius * Mathf.Pow(1f - t, 0.9f) * 1.15f + 0.3f;
+                int count = t > 0.85f ? 3 : 5 + rng.Next(3);
+                float phase = R() * Mathf.PI * 2f;
+                for (int k = 0; k < count; k++)
+                {
+                    float ang = phase + (k + (R() - 0.5f) * 0.5f) / count * Mathf.PI * 2f;
+                    var outward = new Vector3(Mathf.Cos(ang), 0f, Mathf.Sin(ang));
+                    float droop = Mathf.Lerp(0.55f, 0.12f, t) + (R() - 0.5f) * 0.2f;   // lower branches hang more
+                    Vector3 dir = (outward + Vector3.down * droop).normalized;
+                    Vector3 side = Vector3.Cross(Vector3.up, outward).normalized;
+                    Vector3 shade = (Vector3.up * 0.65f + outward * 0.55f).normalized; // soft, crown-like lighting
+                    Vector3 origin = Vector3.up * y + outward * trunkRadius * (1f - t);
+
+                    int sprigs = Mathf.Max(1, Mathf.CeilToInt(length / 1.4f));
+                    float sprigLength = length / sprigs * 1.45f;                    // overlap so the branch reads as one
+                    for (int j = 0; j < sprigs; j++)
+                    {
+                        Vector3 at = origin + dir * (length * j / sprigs * 0.85f);
+                        float lengthJ = sprigLength * Mathf.Lerp(1f, 0.8f, j / (float)sprigs);
+                        Rect cell = BranchCells[rng.Next(BranchCells.Length)];
+                        // Flat sprig, tilted a little around the branch so whorls don't look stamped.
+                        Vector3 flatSide = Quaternion.AngleAxis((R() - 0.5f) * 30f, dir) * side;
+                        b.Card(Branch, at, flatSide * lengthJ * 0.95f, dir * lengthJ, shade, cell);
+                        // A second, steeper sprig on the first piece of each branch for volume.
+                        if (j == 0)
+                        {
+                            Vector3 steepSide = Quaternion.AngleAxis(65f + (R() - 0.5f) * 20f, dir) * side;
+                            b.Card(Branch, at, steepSide * lengthJ * 0.75f, dir * lengthJ * 0.9f, shade, BranchCells[rng.Next(BranchCells.Length)]);
+                        }
+                    }
+                }
+            }
+
+            // Leader: two crossed upright sprigs at the very top.
+            Vector3 top = Vector3.up * height * 0.9f;
+            float leader = Mathf.Max(0.6f, height * 0.09f);
+            b.Card(Branch, top, Vector3.right * leader * 0.6f, Vector3.up * leader, Vector3.up, BranchCells[0]);
+            b.Card(Branch, top, Vector3.forward * leader * 0.6f, Vector3.up * leader, Vector3.up, BranchCells[1]);
+
             // A few dead lower branches on the bare trunk.
             int stubs = rng.Next(4);
             for (int i = 0; i < stubs; i++)
@@ -626,15 +686,10 @@ namespace TheWayBack.EditorTools
             }
         }
 
+        /// <summary>Undergrowth: a young spruce, 1.3 to 2.6 m, built like the big ones.</summary>
         private static void Bush(ForestMeshBuilder b, System.Random rng)
         {
-            float R() => (float)rng.NextDouble();
-            int lumps = 2 + rng.Next(2);
-            for (int i = 0; i < lumps; i++)
-            {
-                var c = new Vector3((R() - 0.5f) * 0.9f, 0.35f + R() * 0.2f, (R() - 0.5f) * 0.9f);
-                b.Blob(Undergrowth, c, new Vector3(0.55f + R() * 0.3f, 0.45f + R() * 0.25f, 0.55f + R() * 0.3f), 4, 7, rng, 0.3f);
-            }
+            Spruce(b, Mathf.Lerp(1.3f, 2.6f, (float)rng.NextDouble()), 0.045f, rng);
         }
 
         private static void FernClump(ForestMeshBuilder b, System.Random rng)

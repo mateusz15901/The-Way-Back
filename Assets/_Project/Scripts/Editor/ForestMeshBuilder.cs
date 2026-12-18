@@ -70,6 +70,7 @@ namespace TheWayBack.EditorTools
             mesh.subMeshCount = usedSlots.Count;
             for (int i = 0; i < usedSlots.Count; i++) mesh.SetTriangles(_tris[usedSlots[i]], i, false);
             if (recalculateNormals) mesh.RecalculateNormals();
+            mesh.RecalculateTangents(); // the real textures have normal maps, which need tangents
             mesh.RecalculateBounds();
             return mesh;
         }
@@ -203,12 +204,16 @@ namespace TheWayBack.EditorTools
         /// Flat card, 'right' x 'up' around its bottom-centre 'origin', UV (0,0) bottom-left to (1,1) top-right,
         /// front face on the side 'normal' points to.
         /// </summary>
-        public void Card(int slot, Vector3 origin, Vector3 right, Vector3 up, Vector3 normal)
+        public void Card(int slot, Vector3 origin, Vector3 right, Vector3 up, Vector3 normal) =>
+            Card(slot, origin, right, up, normal, new Rect(0f, 0f, 1f, 1f));
+
+        /// <summary>Flat card as above, showing only the 'uv' part of the texture (one cell of an atlas).</summary>
+        public void Card(int slot, Vector3 origin, Vector3 right, Vector3 up, Vector3 normal, Rect uv)
         {
-            int a = Vert(origin - right * 0.5f, normal, new Vector2(0, 0));
-            int b = Vert(origin + right * 0.5f, normal, new Vector2(1, 0));
-            int c = Vert(origin + right * 0.5f + up, normal, new Vector2(1, 1));
-            int d = Vert(origin - right * 0.5f + up, normal, new Vector2(0, 1));
+            int a = Vert(origin - right * 0.5f, normal, new Vector2(uv.xMin, uv.yMin));
+            int b = Vert(origin + right * 0.5f, normal, new Vector2(uv.xMax, uv.yMin));
+            int c = Vert(origin + right * 0.5f + up, normal, new Vector2(uv.xMax, uv.yMax));
+            int d = Vert(origin - right * 0.5f + up, normal, new Vector2(uv.xMin, uv.yMax));
             Quad(slot, a, b, c, d);
         }
 
