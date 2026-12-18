@@ -1,7 +1,7 @@
 {
     "name": "TheWayBack.Chapter01",
     "rootNamespace": "TheWayBack.Chapter01",
-    "references": ["TheWayBack.Core", "TheWayBack.Audio", "TheWayBack.Narrative", "UnityEngine.UI"],
+    "references": ["TheWayBack.Core", "TheWayBack.Audio", "TheWayBack.Narrative", "Unity.Timeline", "UnityEngine.UI"],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

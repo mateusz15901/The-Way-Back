@@ -64,6 +64,7 @@ Each Claude adds entries here at the **top of its own side's list**, newest firs
 - 2026-12-18 — **unclaimed** — first side to start it writes `claimed by Blake` or `claimed by Jack` here in a PR, and the other side does not start Core work.
 
 ### Blake side (Leafze)
+- 2026-12-18 — in progress: 01_TheDrive, the tailgating car's full beams now light the cabin and road, synced to Jack's "Full beams on" line (new `VehicleHeadlights` + Timeline track in `Scripts/Chapter01/`; rerun Rebuild Placeholder Prefabs and Scenes) — branch `claude/project-thread-zv8sri`
 - 2026-12-18 — done: set up this CLAUDE.md coordination file — branch `claude/project-thread-0mn1oc`
 
 ### Jack side (friend)
