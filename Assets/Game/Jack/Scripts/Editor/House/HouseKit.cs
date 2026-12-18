@@ -146,7 +146,7 @@ namespace TheWayOut.Jack.EditorTools
 
         public static Material Glass() => Transparent("M_H_Glass", new Color(0.8f, 0.88f, 0.9f, 0.12f));
 
-        private static Material Lit(string name, Texture2D baseMap, Color color, float smoothness, Texture2D normal = null,
+        public static Material Lit(string name, Texture2D baseMap, Color color, float smoothness, Texture2D normal = null,
             Texture2D mask = null, float metallic = 0f, float tiling = 1f)
         {
             var material = LoadOrCreate(name);

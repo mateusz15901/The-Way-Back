@@ -127,6 +127,9 @@ namespace TheWayOut.Jack.EditorTools
             ("20_study", new Vector3(6.7f, UpY + 1.6f, 1.5f), new Vector3(10.5f, UpY + 0.6f, 2.5f)),
             ("21_outside_front", new Vector3(5.2f, 1.7f, -7f), new Vector3(5.6f, 2.5f, 3.6f)),
             ("22_outside_corner", new Vector3(-6f, 2.0f, -6f), new Vector3(5.6f, 2.5f, 3.6f)),
+            ("23_forest_track", new Vector3(5.4f, 2.2f, -9f), new Vector3(4.0f, 1.0f, -40f)),
+            ("24_forest_to_house", new Vector3(16f, 3.0f, -24f), new Vector3(5.6f, 2.0f, 3.0f)),
+            ("25_forest_floor", new Vector3(-12f, 1.8f, -4f), new Vector3(-22f, 0.0f, -14f)),
         };
 
         private static void Shoot(string outDir, StringBuilder report)
@@ -136,6 +139,8 @@ namespace TheWayOut.Jack.EditorTools
             var cam = go.AddComponent<Camera>();
             cam.fieldOfView = 75f;
             cam.nearClipPlane = 0.03f;
+            cam.farClipPlane = 400f;
+            RenderingSetup.EnablePostProcessing(cam);   // so the shots show the 07 grade
             var rt = new RenderTexture(1280, 720, 24, RenderTextureFormat.ARGB32);
             cam.targetTexture = rt;
             var tex = new Texture2D(1280, 720, TextureFormat.RGB24, false);
@@ -150,6 +155,12 @@ namespace TheWayOut.Jack.EditorTools
                 {
                     lamp.enabled = lit;
                     Vector3 e = Warp(eye), a = Warp(at);
+                    if (_terrain != null && !_houseRect.Contains(new Vector2(e.x, e.z)))
+                    {
+                        // Outside, heights are above the ground under that point (the terrain has hills).
+                        e.y = Ground(e.x, e.z) + eye.y;
+                        if (!_houseRect.Contains(new Vector2(a.x, a.z))) a.y = Ground(a.x, a.z) + at.y;
+                    }
                     go.transform.position = e;
                     go.transform.rotation = Quaternion.LookRotation(a - e, Vector3.up);
                     cam.Render();

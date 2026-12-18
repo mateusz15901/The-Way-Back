@@ -13,7 +13,8 @@ Concrete Floor Worn 001, Beige Wall 001, Brown Planks 04,
 Dark Wooden Planks, Poly Wool Herringbone, Cotton Jersey,
 Decrepit Wallpaper, Dirty Concrete, Concrete Block Wall, Old Wood Floor,
 Dirty Carpet, Old Linoleum Flooring 01, Ceiling Interior, Worn Cracked Plaster,
-Concrete Floor Damaged 01, Plastered Wall 03, Grey Roof Tiles, Brick Wall 005
+Concrete Floor Damaged 01, Plastered Wall 03, Grey Roof Tiles, Brick Wall 005,
+Forest Floor, Forrest Ground 01
 
 Models from <b>Poly Haven</b> (polyhaven.com), CC0 1.0
 Wooden Table 02, Painted Wooden Chair 02, Small Plastic Torch,
@@ -23,6 +24,8 @@ Coffee Table 01, Rocking Chair 01, Dining Table, Dining Chair 02, Electric Stove
 Cross Pein Hammer, Flathead Screwdriver, Pliers, Metal Toolbox, Tool Cart,
 Vintage Grandfather Clock 01, Vintage Radio Transceiver, Vintage Electric Kettle,
 Old Bed Frame, Ornate Mirror 01, Steel Frame Shelves 01, Wooden Bookshelf Worn,
+Fern 02, Dry Branches Medium 01, Tree Stump 01, Dead Tree Trunk,
+Rock Moss Set 01, Rock 07, Boulder 01,
 and more (full list in the project's third-party credits file)
 Lit with the Veranda HDRI; newspaper photo from the Garden Nook HDRI
 

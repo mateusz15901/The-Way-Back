@@ -112,26 +112,18 @@ namespace TheWayOut.Jack.EditorTools
         {
             // The house has been enlarged (EnlargeHouse); these are its warped outline.
             float X0 = Wx(JackBasementHouseBuilder.X0), X1 = Wx(JackBasementHouseBuilder.X1), Z0 = Wz(JackBasementHouseBuilder.Z0), Z1 = Wz(JackBasementHouseBuilder.Z1);
-            var ground = PlaceholderArtGenerator.Load("M_ForestFloor");
-            const float top = -0.02f, bottom = -0.7f;
             float xa = X0 - Out, xb = X1 + Out, za = Z0 - Out, zb = Z1 + Out;
             var yard = Group(_outside, "Yard").transform;
-            SlabBox(yard, "Yard South", new Vector3(-60f, bottom, -60f), new Vector3(70f, top, za), ground);
-            SlabBox(yard, "Yard North", new Vector3(-60f, bottom, zb), new Vector3(70f, top, 60f), ground);
-            SlabBox(yard, "Yard West", new Vector3(-60f, bottom, za), new Vector3(xa, top, zb), ground);
-            SlabBox(yard, "Yard East", new Vector3(xb, bottom, za), new Vector3(70f, top, zb), ground);
 
-            // A beaten track from the front door to the lane, and the front step.
+            // The front step (the track itself is painted into the terrain, see BuildForest).
             float d = Wx(5.2f) - 5.2f;   // the front door moved this far east
-            var track = Surface("concrete_floor_damaged_01", 0.4f, new Color(0.45f, 0.4f, 0.34f), 0.25f);
-            SlabBox(yard, "Front Track", new Vector3(4.6f + d, bottom, -30f), new Vector3(5.8f + d, -0.012f, za), track, false);
             SlabBox(yard, "Front Step", new Vector3(4.55f + d, -0.35f, za - 0.7f), new Vector3(5.85f + d, -0.005f, za), _floorCellar);
 
             // Porch: a small timber canopy on two posts, with a lamp over the door.
             var porch = Group(_outside, "Porch").transform;
             SlabBox(porch, "Porch Roof", new Vector3(4.1f + d, 2.62f, -1.7f), new Vector3(6.3f + d, 2.72f, za), _timberDark, false);
-            SlabBox(porch, "Porch Post West", new Vector3(4.15f + d, 0f, -1.62f), new Vector3(4.27f + d, 2.62f, -1.5f), _timber);
-            SlabBox(porch, "Porch Post East", new Vector3(6.13f + d, 0f, -1.62f), new Vector3(6.25f + d, 2.62f, -1.5f), _timber);
+            SlabBox(porch, "Porch Post West", new Vector3(4.15f + d, -0.3f, -1.62f), new Vector3(4.27f + d, 2.62f, -1.5f), _timber);
+            SlabBox(porch, "Porch Post East", new Vector3(6.13f + d, -0.3f, -1.62f), new Vector3(6.25f + d, 2.62f, -1.5f), _timber);
             var tilt = Slab(porch, "Porch Cover", new Vector3(5.2f + d, 2.8f, -0.95f), new Vector3(2.5f, 0.06f, 1.9f), _roof, false);
             tilt.transform.rotation = Quaternion.Euler(-8f, 0f, 0f);
             Pendant("Porch Bulb", new Vector3(5.2f + d, 2.62f, -0.75f), 0.1f, Warm, 1.1f, 6f, shadows: false);
@@ -143,66 +135,26 @@ namespace TheWayOut.Jack.EditorTools
             var l = moon.AddComponent<Light>();
             l.type = LightType.Directional;
             l.color = new Color(0.45f, 0.55f, 0.85f);
-            l.intensity = 0.16f;
+            l.intensity = 0.32f;
             l.shadows = LightShadows.Soft;
 
             Chapter01SceneBuilder.Ambience(_outside, Sfx("amb_house_night_loop"), 0.45f);
 
-            BuildTreeRing();
+            BuildForest();
 
-            // Invisible edge of the world, comfortably inside the trees.
+            // Invisible edge of the world, in among the trees.
             var wall = Group(_outside, "World Edge").transform;
-            float x0 = -16f, x1 = X1 + 16f, z0 = -16f, z1 = Z1 + 16f;
+            float x0 = X0 - 22f, x1 = X1 + 22f, z0 = Z0 - 22f, z1 = Z1 + 22f;
             foreach (var (n, c, s) in new[]
             {
-                ("S", new Vector3((x0 + x1) * 0.5f, 2f, z0), new Vector3(x1 - x0, 4f, 0.5f)),
-                ("N", new Vector3((x0 + x1) * 0.5f, 2f, z1), new Vector3(x1 - x0, 4f, 0.5f)),
-                ("W", new Vector3(x0, 2f, (z0 + z1) * 0.5f), new Vector3(0.5f, 4f, z1 - z0)),
-                ("E", new Vector3(x1, 2f, (z0 + z1) * 0.5f), new Vector3(0.5f, 4f, z1 - z0)),
+                ("S", new Vector3((x0 + x1) * 0.5f, 2f, z0), new Vector3(x1 - x0, 12f, 0.5f)),
+                ("N", new Vector3((x0 + x1) * 0.5f, 2f, z1), new Vector3(x1 - x0, 12f, 0.5f)),
+                ("W", new Vector3(x0, 2f, (z0 + z1) * 0.5f), new Vector3(0.5f, 12f, z1 - z0)),
+                ("E", new Vector3(x1, 2f, (z0 + z1) * 0.5f), new Vector3(0.5f, 12f, z1 - z0)),
             })
             {
                 var g = Group(wall, "Edge " + n, c);
                 g.AddComponent<BoxCollider>().size = s;
-            }
-        }
-
-        private static void BuildTreeRing()
-        {
-            // The house has been enlarged (EnlargeHouse); these are its warped outline.
-            float X0 = Wx(JackBasementHouseBuilder.X0), X1 = Wx(JackBasementHouseBuilder.X1), Z0 = Wz(JackBasementHouseBuilder.Z0), Z1 = Wz(JackBasementHouseBuilder.Z1);
-            var trees = new List<(Vector3 position, float height, int seed, bool dead)>();
-            var rng = new System.Random(707);
-            var centre = new Vector2((X0 + X1) * 0.5f, (Z0 + Z1) * 0.5f);
-            int guard = 0;
-            while (trees.Count < 56 && guard++ < 4000)
-            {
-                float x = Mathf.Lerp(-30f, X1 + 29.7f, (float)rng.NextDouble());
-                float z = Mathf.Lerp(-28f, Z1 + 28.7f, (float)rng.NextDouble());
-                // clear of the house (plus 4 m), and of the track running south from the front door
-                bool nearHouse = x > X0 - 4f && x < X1 + 4f && z > Z0 - 4f && z < Z1 + 4f;
-                bool inLane = x > Wx(5.2f) - 2.4f && x < Wx(5.2f) + 2.4f && z < Z0;
-                if (nearHouse || inLane) continue;
-                bool tooClose = false;
-                foreach (var t in trees)
-                    if ((new Vector2(t.position.x, t.position.z) - new Vector2(x, z)).sqrMagnitude < 9f) { tooClose = true; break; }
-                if (tooClose) continue;
-                bool dead = rng.NextDouble() < 0.12;
-                float height = dead ? Mathf.Lerp(6f, 10f, (float)rng.NextDouble()) : Mathf.Lerp(9f, 19f, (float)rng.NextDouble());
-                trees.Add((new Vector3(x, -0.02f, z), height, rng.Next(1, 100000), dead));
-            }
-
-            var parent = Group(_outside, "Trees").transform;
-            ForestRoadBuilder.BuildTrees(parent, trees, $"{GeneratedFolder}/Trees.asset");
-
-            // Trunk colliders, so nobody walks through a spruce.
-            var trunks = Group(parent, "Trunk Colliders").transform;
-            int i = 0;
-            foreach (var t in trees)
-            {
-                var g = Group(trunks, $"Trunk_{i++:00}", t.position + Vector3.up * 1.5f);
-                var cap = g.AddComponent<CapsuleCollider>();
-                cap.radius = Mathf.Lerp(0.2f, 0.4f, t.height / 19f);
-                cap.height = 3f;
             }
         }
 
