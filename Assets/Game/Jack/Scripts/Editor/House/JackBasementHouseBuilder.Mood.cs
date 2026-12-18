@@ -28,6 +28,7 @@ namespace TheWayOut.Jack.EditorTools
             BuildGrade(root);
             BuildCarVisit(root);
             BuildGenerator(root);
+            BuildAtmosphere(root);
         }
 
         // ------------------------------------------------------------------ grade
@@ -104,6 +105,7 @@ namespace TheWayOut.Jack.EditorTools
 
             var car = Group(visitGo.transform, "Car (lights only)", path[0]).transform;
             var lights = new Light[2];
+            var beams = new System.Collections.Generic.List<Object>();
             for (int s = 0; s < 2; s++)
             {
                 var lg = Group(car, s == 0 ? "Headlight L" : "Headlight R", Vector3.zero);
@@ -118,6 +120,7 @@ namespace TheWayOut.Jack.EditorTools
                 l.innerSpotAngle = 22f;
                 l.shadows = s == 0 ? LightShadows.Soft : LightShadows.None;
                 lights[s] = l;
+                beams.Add(BuildBeamCone(lg.transform, 30f, 11f));
 
                 var lens = GameObject.CreatePrimitive(PrimitiveType.Sphere);
                 lens.name = "Lens";
@@ -159,6 +162,7 @@ namespace TheWayOut.Jack.EditorTools
             Set(visit, "oneShots", oneShots);
             Set(visit, "stopSound", Sfx("sfx_distant_thud"));
             SetObjects(visit, "headlights", lights);
+            SetObjects(visit, "beams", beams.ToArray());
 
             var key = FindDeep(_upper, "Pickup_FrontDoorKey");
             var pickup = key != null ? key.GetComponent<PickupItem>() : null;
