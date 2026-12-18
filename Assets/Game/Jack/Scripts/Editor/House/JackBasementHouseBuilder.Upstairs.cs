@@ -125,7 +125,7 @@ namespace TheWayOut.Jack.EditorTools
 
                 if (mid != null)
                 {
-                    // The drawer front hangs lower than the tray: the tray board.s top is 2.85 cm above the front.s bottom edge,
+                    // The drawer front hangs lower than the tray: the tray board's top is 2.85 cm above the front's bottom edge,
                     // so the key lies on the board instead of half inside it.
                     var tray = WorldBounds(mid.gameObject, "drawer_mid");
                     float trayFloor = tray.min.y + 0.029f;
