@@ -209,9 +209,9 @@ namespace TheWayOut.Jack.EditorTools
             if (sink != null) FitBox(sink);
 
             // Table and chairs, with the exercise book left on it.
-            var table = Prop("round_wooden_table_01", room, "Kitchen Table", Floor(7.9f, 1.95f), South, height: 0.76f);
-            Prop("painted_wooden_chair_01", room, "Chair", Floor(7.15f, 1.95f), East, height: 0.9f);
-            Prop("painted_wooden_chair_01", room, "Chair", Floor(8.65f, 2.0f), West, height: 0.9f, extraYaw: 12f);
+            var table = Prop("round_wooden_table_01", room, "Kitchen Table", Floor(8.3f, 2.0f), South, height: 0.76f);
+            Prop("painted_wooden_chair_01", room, "Chair", Floor(7.55f, 2.0f), East, height: 0.9f);
+            Prop("painted_wooden_chair_01", room, "Chair", Floor(9.05f, 2.05f), West, height: 0.9f, extraYaw: 12f);
             if (table != null)
             {
                 var ledger = Own("Notebook", room, "Fold Ledger", On(table, 0.08f, 0.05f), 20f);
@@ -290,9 +290,9 @@ namespace TheWayOut.Jack.EditorTools
             Prop("steel_frame_shelves_01", room, "Shelves", Floor(6.55f, 5.7f), East, height: 1.8f);
             Prop("power_box_01", room, "Fuse Box", Floor(XB + 0.12f, 6.4f, 1.45f), East, height: 0.4f, collider: false);
             Prop("cardboard_box_01", room, "Box", Floor(7.4f, 4.75f), South, height: 0.34f, extraYaw: -10f);
-            Prop("wooden_bucket_01", room, "Mop Bucket", Floor(7.9f, 6.9f), South, height: 0.33f);
-            Prop("rubber_boots", room, "Rubber Boots", Floor(10.6f, 5.9f), West, height: 0.34f, collider: false);
-            Prop("wooden_stool_01", room, "Stool", Floor(10.1f, 4.75f), North, height: 0.45f);
+            Prop("wooden_bucket_01", room, "Mop Bucket", Floor(6.55f, 6.95f), South, height: 0.33f);
+            Prop("rubber_boots", room, "Rubber Boots", Floor(9.6f, 4.45f), North, height: 0.34f, collider: false);
+            Prop("wooden_stool_01", room, "Stool", Floor(8.0f, 4.55f), North, height: 0.45f);
 
             // Rail round the cellar stairs hole on its south edge.
             Rail(room, "Cellar Hole Rail", new Vector3(CellarHole.xMin, 0.95f, CellarHole.yMin), new Vector3(CellarHole.xMax - 0.05f, 0.95f, CellarHole.yMin), 0.95f, 5);
