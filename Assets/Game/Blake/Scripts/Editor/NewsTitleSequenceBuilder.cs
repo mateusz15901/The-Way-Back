@@ -54,6 +54,14 @@ namespace TheWayOut.Blake.EditorTools
                 return;
             }
 
+            // The anchor, studio and broadcast graphics are removed entirely: only the news audio stays, under the titles.
+            // (Nothing else references them; the news view that raised the subtitles goes with the canvas.)
+            foreach (string name in new[] { "--- Studio ---", "Broadcast Graphics" })
+            {
+                var old = GameObject.Find(name);
+                if (old != null) Object.DestroyImmediate(old);
+            }
+
             // The news audio plays as before, but the picture is black: the titles start 1 s in, over the voices.
             float introStart = IntroStart;
 
@@ -133,7 +141,7 @@ namespace TheWayOut.Blake.EditorTools
             var visual = timeline.CreateTrack<TitleSequenceTrack>(null, "Title Overlay");
             var clip = visual.CreateClip<TitleSequenceClip>();
             clip.start = 0;
-            clip.duration = System.Math.Max(introStart + TitleSequenceOverlay.Length, newsEnd) + 0.5; // stays black until both the news and the titles are done
+            clip.duration = System.Math.Max(introStart + TitleSequenceOverlay.Length, newsEnd + 2.0) + 0.5; // stays black until both the news and the titles are done
             clip.displayName = "Intro titles";
             director.SetGenericBinding(visual, overlay);
 
