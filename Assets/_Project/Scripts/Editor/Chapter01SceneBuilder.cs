@@ -345,6 +345,7 @@ namespace TheWayBack.EditorTools
             var engine = car.AddComponent<EngineSound>();
             Set(engine, "car", carOnRoad);
             Set(engine, "source", engineSource);
+            DashboardLife(car, carOnRoad, engine, lossTime);
 
             // Blake's eyes, passenger seat. The player can look round a little (towards Jack, out of the windows).
             var head = Group(car.transform, "Blake Head", new Vector3(0.38f, 1.12f, 0.05f));
@@ -426,6 +427,154 @@ namespace TheWayBack.EditorTools
             var director = sequence.GetComponent<PlayableDirector>();
             director.SetGenericBinding(route, carOnRoad);
             if (headlightsTrack != null) director.SetGenericBinding(headlightsTrack, headlights);
+        }
+
+        // ------------------------------------------------------------------ 01 dashboard: gauges, radio, backlights
+
+        /// <summary>
+        /// Brings the dashboard to life: glowing dial faces with moving needles over the model's two dials, a lit radio
+        /// screen over its infotainment display, and warm/cool backlights. Positions come from the car model
+        /// (Source~/build_car_interior.py: dials at driver x ± 0.085, height 1.008, face 1.114; screen centre (0, 0.905, 0.956)).
+        /// </summary>
+        private static void DashboardLife(GameObject car, CarOnRoad carOnRoad, EngineSound engine, double lossTime)
+        {
+            var dash = Group(car.transform, "Dashboard (live)").transform;
+            float driverX = PrefabBuilder.DriverSeat.x;
+
+            // Dials: driver looks along +Z, so faces and needles face -Z.
+            var tachFace = GaugeFaceMaterial("M_Gauge_Tach", "tex_gauge_tach", redFrom: 0.78f);
+            var speedFace = GaugeFaceMaterial("M_Gauge_Speed", "tex_gauge_speed", redFrom: 2f);
+            var needleMat = UnlitMaterial("M_Gauge_Needle", new Color(1f, 0.35f, 0.12f));
+            Transform Dial(string name, float x, Material face)
+            {
+                var root = Group(dash, name, new Vector3(x, 1.008f, 1.108f)).transform;
+                var quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                quad.name = "Face";
+                Object.DestroyImmediate(quad.GetComponent<Collider>());
+                quad.transform.SetParent(root, false);
+                quad.transform.localScale = Vector3.one * 0.07f;
+                quad.GetComponent<Renderer>().sharedMaterial = face;
+                quad.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+                var pivot = Group(root, "Needle", new Vector3(0f, 0f, -0.003f)).transform;
+                var needle = Box(pivot, "Pointer", new Vector3(0f, 0.012f, 0f), new Vector3(0.0025f, 0.034f, 0.001f), needleMat, collider: false);
+                needle.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+                Primitive(PrimitiveType.Cylinder, pivot, "Hub", new Vector3(0f, 0f, -0.001f), new Vector3(0.008f, 0.001f, 0.008f),
+                    UnlitMaterial("M_Gauge_Hub", new Color(0.05f, 0.05f, 0.06f)), new Vector3(90f, 0f, 0f), collider: false);
+                return pivot;
+            }
+            var revNeedle = Dial("Rev Counter", driverX - 0.085f, tachFace);
+            var speedNeedle = Dial("Speedometer", driverX + 0.085f, speedFace);
+            var gauges = car.AddComponent<DashboardGauges>();
+            Set(gauges, "car", carOnRoad);
+            Set(gauges, "engine", engine);
+            Set(gauges, "speedNeedle", speedNeedle);
+            Set(gauges, "revNeedle", revNeedle);
+
+            // Cluster backlight and screen glow (small, unshadowed, so they only light the dash and hands).
+            PointLight(dash, "Cluster Backlight", new Vector3(driverX, 1.0f, 1.02f), new Color(1f, 0.62f, 0.3f), 0.35f, 0.55f, LightShadows.None);
+            PointLight(dash, "Radio Glow", new Vector3(0f, 0.9f, 0.88f), new Color(0.55f, 0.75f, 1f), 0.3f, 0.7f, LightShadows.None);
+            PointLight(dash, "Footwell", new Vector3(driverX, 0.35f, 0.95f), new Color(1f, 0.6f, 0.3f), 0.08f, 0.6f, LightShadows.None);
+
+            // Radio: a world-space canvas laid over the model's screen (tilted 9.5°, facing the cabin).
+            var screenNormal = new Vector3(0f, -0.165f, -0.986f);   // towards the cabin, from the model
+            var go = new GameObject("Radio Screen", typeof(RectTransform));
+            go.transform.SetParent(dash, false);
+            go.transform.localPosition = new Vector3(0f, 0.905f, 0.956f) + screenNormal * 0.002f;
+            go.transform.localRotation = Quaternion.LookRotation(-screenNormal, Vector3.up);
+            go.transform.localScale = Vector3.one * 0.0005f;           // 450 x 236 units = 0.225 x 0.118 m
+            var canvas = go.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.WorldSpace;
+            var rect = (RectTransform)go.transform;
+            rect.sizeDelta = new Vector2(450f, 236f);
+            go.AddComponent<CanvasScaler>().dynamicPixelsPerUnit = 4f;
+            UIImage(UIStretch(go.transform, "Background"), new Color(0.02f, 0.05f, 0.09f, 1f));
+            var cyan = new Color(0.62f, 0.86f, 1f);
+            var station = UIText(UIRect(go.transform, "Station", new Vector2(0.05f, 0.5f), new Vector2(0.95f, 0.8f)), "", 46, TextAnchor.MiddleLeft, cyan, FontStyle.Bold, shadow: false);
+            var playing = UIText(UIRect(go.transform, "Now Playing", new Vector2(0.05f, 0.28f), new Vector2(0.95f, 0.5f)), "", 26, TextAnchor.MiddleLeft, new Color(cyan.r, cyan.g, cyan.b, 0.75f), shadow: false);
+            var clock = UIText(UIRect(go.transform, "Clock", new Vector2(0.62f, 0.8f), new Vector2(0.95f, 0.98f)), "", 30, TextAnchor.MiddleRight, cyan, shadow: false);
+            var info = UIText(UIRect(go.transform, "Info", new Vector2(0.05f, 0.05f), new Vector2(0.6f, 0.25f)), "", 24, TextAnchor.MiddleLeft, new Color(cyan.r, cyan.g, cyan.b, 0.6f), shadow: false);
+            var bars = new Image[4];
+            for (int i = 0; i < bars.Length; i++)
+            {
+                var bar = UIRect(go.transform, $"Signal_{i}", new Vector2(0.05f + i * 0.03f, 0.82f), new Vector2(0.07f + i * 0.03f, 0.86f + i * 0.03f));
+                bars[i] = UIImage(bar, cyan);
+            }
+            var radio = go.AddComponent<CarRadioDisplay>();
+            Set(radio, "station", station);
+            Set(radio, "nowPlaying", playing);
+            Set(radio, "clock", clock);
+            Set(radio, "info", info);
+            Set(radio, "signalBars", bars);
+            Set(radio, "signalFade", new Vector2((float)lossTime * 0.45f, (float)lossTime * 0.75f));
+        }
+
+        private static Material UnlitMaterial(string name, Color color)
+        {
+            string path = $"{PlaceholderArtGenerator.MaterialFolder}/{name}.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material != null) return material;
+            var shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color");
+            material = new Material(shader) { color = color };
+            AssetDatabase.CreateAsset(material, path);
+            return material;
+        }
+
+        /// <summary>Glowing round dial face (unlit, alpha-cut to a circle) with ticks over a 250° sweep.</summary>
+        private static Material GaugeFaceMaterial(string name, string textureName, float redFrom)
+        {
+            string path = $"{PlaceholderArtGenerator.MaterialFolder}/{name}.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material != null) return material;
+            var shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Transparent Cutout");
+            material = new Material(shader) { color = Color.white, mainTexture = GaugeTexture(textureName, redFrom) };
+            if (material.HasProperty("_AlphaClip")) material.SetFloat("_AlphaClip", 1f);
+            if (material.HasProperty("_Cutoff")) material.SetFloat("_Cutoff", 0.5f);
+            material.EnableKeyword("_ALPHATEST_ON");
+            material.renderQueue = (int)RenderQueue.AlphaTest;
+            AssetDatabase.CreateAsset(material, path);
+            return material;
+        }
+
+        private static Texture2D GaugeTexture(string name, float redFrom)
+        {
+            string path = $"{PlaceholderArtGenerator.TextureFolder}/{name}.png";
+            var existing = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            if (existing != null) return existing;
+            const int size = 256;
+            const float sweepFrom = -125f, sweepTo = 125f;
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, true);
+            var pixels = new Color[size * size];
+            var face = new Color(0.03f, 0.035f, 0.04f, 1f);
+            var tick = new Color(1f, 0.78f, 0.5f, 1f);
+            var red = new Color(1f, 0.25f, 0.15f, 1f);
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = x / (size - 1f) * 2f - 1f, dy = y / (size - 1f) * 2f - 1f;
+                    float r = Mathf.Sqrt(dx * dx + dy * dy);
+                    if (r > 0.98f) { pixels[y * size + x] = Color.clear; continue; }
+                    float angle = Mathf.Atan2(dx, dy) * Mathf.Rad2Deg;              // 0 = up, clockwise positive
+                    float f = Mathf.InverseLerp(sweepFrom, sweepTo, angle);
+                    var c = face;
+                    bool inSweep = angle >= sweepFrom && angle <= sweepTo;
+                    if (inSweep)
+                    {
+                        float major = Mathf.Repeat(f * 10f + 0.5f, 1f) - 0.5f;      // 11 major ticks
+                        float minor = Mathf.Repeat(f * 40f + 0.5f, 1f) - 0.5f;      // 41 minor ticks
+                        bool isMajor = Mathf.Abs(major) < 0.05f && r > 0.66f && r < 0.9f;
+                        bool isMinor = Mathf.Abs(minor) < 0.09f && r > 0.78f && r < 0.9f;
+                        bool arc = r > 0.9f && r < 0.93f;
+                        if (isMajor || isMinor || arc) c = f >= redFrom ? red : tick;
+                    }
+                    if (r > 0.93f && r <= 0.98f) c = new Color(0.25f, 0.25f, 0.27f, 1f); // bezel
+                    pixels[y * size + x] = c;
+                }
+            tex.SetPixels(pixels);
+            tex.Apply();
+            File.WriteAllBytes(path, tex.EncodeToPNG());
+            Object.DestroyImmediate(tex);
+            AssetDatabase.ImportAsset(path);
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         }
 
         /// <summary>

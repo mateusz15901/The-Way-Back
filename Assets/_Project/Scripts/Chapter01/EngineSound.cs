@@ -19,7 +19,13 @@ namespace TheWayBack.Chapter01
         [SerializeField] private float volume = 0.55f;
         [SerializeField] private float response = 4f;
 
+        [SerializeField, Tooltip("Engine speed when the clip plays at its recorded pitch (for the rev counter).")]
+        private float recordedRpm = 2800f;
+
         private float _pitch = 1f, _volume;
+
+        /// <summary>Engine speed for the rev counter: follows the pitch, drops to 0 once the engine has cut out.</summary>
+        public float Rpm => _volume > 0.02f ? _pitch * recordedRpm : 0f;
 
         private void OnEnable()
         {
