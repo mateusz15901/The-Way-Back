@@ -46,13 +46,19 @@ namespace TheWayBack.EditorTools
             Prop("PH_Monitor", rebuild, BuildMonitor);
             Prop("PH_Tree", rebuild, BuildTree);
 
-            PersonProp("PH_Person_Jack", "M_Fabric", rebuild);
-            PersonProp("PH_Person_Paramedic", "M_Uniform_Paramedic", rebuild);
-            PersonProp("PH_Person_Nurse", "M_Uniform_Medical", rebuild);
-            PersonProp("PH_Person_Doctor", "M_Bedding", rebuild);
-            PersonProp("PH_Person_Police", "M_Uniform_Police", rebuild);
-            PersonProp("PH_Person_Anchor", "M_Uniform_Police", rebuild);
-            PersonProp("PH_Person_Seated", "M_Uniform_Police", rebuild, seated: true);
+            // People: the Blender/MPFB model when it's in Art/Models/Characters, else a capsule placeholder.
+            PersonProp("PH_Person_Jack", "Jack", CharacterModels.Pose.Standing, "M_Fabric", rebuild);
+            PersonProp("PH_Person_Jack_Driving", "Jack", CharacterModels.Pose.Driving, "M_Fabric", rebuild, new Vector3(0f, -0.25f, 0f),
+                SteeringWheelFrom(DriverSeat));
+            PersonProp("PH_Person_Paramedic", "Paramedic", CharacterModels.Pose.Standing, "M_Uniform_Paramedic", rebuild);
+            PersonProp("PH_Person_Paramedic_Kneeling", "Paramedic", CharacterModels.Pose.Kneeling, "M_Uniform_Paramedic", rebuild, new Vector3(0f, -0.55f, 0f));
+            PersonProp("PH_Person_Nurse", "Nurse", CharacterModels.Pose.Standing, "M_Uniform_Medical", rebuild);
+            PersonProp("PH_Person_Doctor", "Doctor", CharacterModels.Pose.Standing, "M_Bedding", rebuild);
+            PersonProp("PH_Person_Police", "PoliceOfficer", CharacterModels.Pose.Standing, "M_Uniform_Police", rebuild);
+            PersonProp("PH_Person_Anchor", "NewsAnchor", CharacterModels.Pose.Standing, "M_Uniform_Police", rebuild);
+            PersonProp("PH_Person_Hale_Seated", "DetectiveHale", CharacterModels.Pose.Seated, "M_Uniform_Police", rebuild);
+            PersonProp("PH_Person_Moreno_Seated", "DetectiveMoreno", CharacterModels.Pose.Seated, "M_Uniform_Police", rebuild);
+            PersonProp("PH_Person_Seated", null, CharacterModels.Pose.Seated, "M_Uniform_Police", rebuild);
         }
 
         public static GameObject Load(string path) => AssetDatabase.LoadAssetAtPath<GameObject>(path);
@@ -305,9 +311,13 @@ namespace TheWayBack.EditorTools
             return root;
         }
 
+        public const string CarInteriorModelPath = ProjectPaths.Root + "/Art/Models/Vehicles/CarInterior/CarInterior.fbx";
+
         private static GameObject BuildCarInterior()
         {
             // Left-hand drive. Origin at floor centre, facing +Z.
+            var model = Load(CarInteriorModelPath);
+            if (model != null) return BuildCarInteriorFromModel(model);
             var root = new GameObject("CarInterior");
             var t = root.transform;
             var trim = M("M_CarInterior");
@@ -327,6 +337,22 @@ namespace TheWayBack.EditorTools
             Box(t, "Gearstick", new Vector3(0f, 0.55f, 0.6f), new Vector3(0.05f, 0.25f, 0.05f), plastic, new Vector3(-15f, 0f, 0f), collider: false);
             Box(t, "Mirror", new Vector3(0f, 1.22f, 1.0f), new Vector3(0.25f, 0.07f, 0.02f), M("M_Glass"), collider: false);
             Box(t, "Bonnet", new Vector3(0f, 0.8f, 2.2f), new Vector3(1.6f, 0.1f, 1.4f), M("M_CarPaint"));
+            var dashGlow = PointLight(t, "DashGlow", new Vector3(0f, 1.0f, 1.0f), new Color(0.4f, 0.6f, 1f), 0.25f, 1.2f, LightShadows.None);
+            dashGlow.name = "DashGlow";
+            SpotLight(t, "Headlight_L", new Vector3(-0.6f, 0.75f, 2.9f), new Vector3(6f, 0f, 0f), new Color(1f, 0.95f, 0.85f), 12f, 45f, 50f);
+            SpotLight(t, "Headlight_R", new Vector3(0.6f, 0.75f, 2.9f), new Vector3(6f, 0f, 0f), new Color(1f, 0.95f, 0.85f), 12f, 45f, 50f);
+            return root;
+        }
+
+        /// <summary>The Blender car interior (same layout: driver x=-0.38, passenger x=+0.38, facing +Z) plus the lights.</summary>
+        private static GameObject BuildCarInteriorFromModel(GameObject model)
+        {
+            var root = new GameObject("CarInterior");
+            var t = root.transform;
+            var instance = (GameObject)PrefabUtility.InstantiatePrefab(model, t);
+            instance.name = "Model";
+            instance.transform.localPosition = Vector3.zero;
+            instance.transform.localRotation = Quaternion.identity;
             var dashGlow = PointLight(t, "DashGlow", new Vector3(0f, 1.0f, 1.0f), new Color(0.4f, 0.6f, 1f), 0.25f, 1.2f, LightShadows.None);
             dashGlow.name = "DashGlow";
             SpotLight(t, "Headlight_L", new Vector3(-0.6f, 0.75f, 2.9f), new Vector3(6f, 0f, 0f), new Color(1f, 0.95f, 0.85f), 12f, 45f, 50f);
@@ -410,7 +436,21 @@ namespace TheWayBack.EditorTools
             return root;
         }
 
-        private static void PersonProp(string name, string clothing, bool rebuild, bool seated = false) =>
-            Prop(name, rebuild, () => GreyboxKit.MakePerson(null, name, Vector3.zero, 0f, M(clothing), M("M_Skin"), seated));
+        private static void PersonProp(string name, string character, CharacterModels.Pose pose, string clothing, bool rebuild,
+            Vector3 fallbackOffset = default, Vector3? wheelCentre = null) =>
+            Prop(name, rebuild, () => CharacterModels.MakePerson(name, character, pose, M(clothing), M("M_Skin"), fallbackOffset, wheelCentre));
+
+        /// <summary>Where the driver prefab sits inside PH_CarInterior (Chapter01SceneBuilder uses the same value).</summary>
+        public static readonly Vector3 DriverSeat = new Vector3(-0.38f, 0f, 0.1f);
+
+        /// <summary>The car model's steering wheel hub relative to a person placed at seat, or null without the model.</summary>
+        private static Vector3? SteeringWheelFrom(Vector3 seat)
+        {
+            var model = Load(CarInteriorModelPath);
+            if (model == null) return null;
+            foreach (var t in model.GetComponentsInChildren<Transform>(true))
+                if (t.name == "SteeringWheel") return t.position - model.transform.position - seat;
+            return null;
+        }
     }
 }

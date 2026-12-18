@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 41a419aa850b6cb4898df6145f65cfad, type: 3}
+  m_Name: Footsteps_Lino
+  m_EditorClassIdentifier: TheWayBack.Audio::TheWayBack.Audio.FootstepSet
+  clips:
+  - {fileID: 8300000, guid: 1a496ed033e49fe4ab582a609bdfb23b, type: 3}
+  - {fileID: 8300000, guid: 0e0164f77e22f3a48a894635906750e7, type: 3}
+  - {fileID: 8300000, guid: 1c918da7717dbc74ea94050d10d56d72, type: 3}
+  - {fileID: 8300000, guid: d43a9b4a62645124fbd42f0daba7ff07, type: 3}
+  volume: 0.4
+  pitchRange: {x: 0.93, y: 1.07}

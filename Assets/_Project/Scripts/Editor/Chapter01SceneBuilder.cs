@@ -295,8 +295,8 @@ namespace TheWayBack.EditorTools
             }
 
             var car = Instance("PH_CarInterior", env, new Vector3(1.75f, 0f, 0f));
-            var jack = Instance("PH_Person_Seated", car.transform, new Vector3(-0.38f, -0.25f, 0.1f));
-            jack.name = "Jack (placeholder)";
+            var jack = Instance("PH_Person_Jack_Driving", car.transform, PrefabBuilder.DriverSeat);
+            jack.name = "Jack";
             Rain(env, new Vector3(0f, 9f, 22f), new Vector2(24f, 30f), 1800);
             LoopingSource(env, "Rain (2D bed)", Vector3.zero, A("amb_rain_loop"), 0.35f, 0f);
             Ambience(env, A("amb_car_interior_loop"), 0.7f);
@@ -328,7 +328,7 @@ namespace TheWayBack.EditorTools
             Box(env, "Backdrop", new Vector3(0f, 2.25f, 3f), new Vector3(9f, 4.5f, 0.2f), M("M_NewsBackdrop"));
             Box(env, "Screen", new Vector3(1.6f, 1.9f, 2.85f), new Vector3(2.4f, 1.35f, 0.05f), M("M_Screen"), collider: false);
             Instance("PH_NewsDesk", env, new Vector3(0f, 0f, 0.6f));
-            Instance("PH_Person_Anchor", env, new Vector3(-0.3f, -0.05f, 1.25f), 180f).name = "Anchor (placeholder)";
+            Instance("PH_Person_Anchor", env, new Vector3(-0.3f, -0.05f, 1.25f), 180f).name = "Anchor";
             SpotLight(env, "Key", new Vector3(-1.5f, 3f, -1.5f), new Vector3(35f, 30f, 0f), new Color(1f, 0.96f, 0.9f), 8f, 10f, 45f);
             PointLight(env, "Fill", new Vector3(1.8f, 2f, -1f), new Color(0.8f, 0.85f, 1f), 0.8f, 8f, LightShadows.None);
             PointLight(env, "Rim", new Vector3(0f, 2.8f, 2.5f), new Color(0.6f, 0.75f, 1f), 1.2f, 4f, LightShadows.None);
@@ -403,10 +403,10 @@ namespace TheWayBack.EditorTools
             fire.name = "Second Vehicle (placeholder)";
             Instance("PH_Tree", env, new Vector3(9f, 0f, 9f));
             Instance("PH_Tree", env, new Vector3(-8f, 0f, 18f));
-            var medic = Instance("PH_Person_Paramedic", env, new Vector3(0.55f, -0.55f, 1.1f), 210f);
-            medic.name = "Paramedic (kneeling, placeholder)";
-            Instance("PH_Person_Paramedic", env, new Vector3(-1.3f, 0f, 3.2f), 160f).name = "Paramedic 2 (placeholder)";
-            Instance("PH_Person_Police", env, new Vector3(3f, 0f, 9f), 230f).name = "Officer (placeholder)";
+            var medic = Instance("PH_Person_Paramedic_Kneeling", env, new Vector3(0.55f, 0f, 1.1f), 210f);
+            medic.name = "Paramedic (kneeling)";
+            Instance("PH_Person_Paramedic", env, new Vector3(-1.3f, 0f, 3.2f), 160f).name = "Paramedic 2";
+            Instance("PH_Person_Police", env, new Vector3(3f, 0f, 9f), 230f).name = "Officer";
             var torch = SpotLight(env, "Medic Torch", new Vector3(0.4f, 1.2f, 0.9f), new Vector3(60f, 200f, 0f), new Color(1f, 0.97f, 0.9f), 3f, 6f, 40f);
             torch.name = "Medic Torch";
             Rain(env, new Vector3(0f, 8f, 8f), new Vector2(16f, 20f), 1500);
@@ -460,8 +460,8 @@ namespace TheWayBack.EditorTools
 
             Instance("PH_HospitalBed", env, Vector3.zero);
             Instance("PH_Monitor", env, new Vector3(-0.85f, 0f, -0.9f));
-            Instance("PH_Person_Nurse", env, new Vector3(0.8f, 0f, 0.1f), -100f).name = "Nurse (placeholder)";
-            Instance("PH_Person_Doctor", env, new Vector3(0.7f, 0f, 3.2f), 190f).name = "Doctor (placeholder)";
+            Instance("PH_Person_Nurse", env, new Vector3(0.8f, 0f, 0.1f), -100f).name = "Nurse";
+            Instance("PH_Person_Doctor", env, new Vector3(0.7f, 0f, 3.2f), 190f).name = "Doctor";
             Instance("PH_Chair", env, new Vector3(-1.5f, 0f, 1.2f), 70f);
             Ambience(env, A("amb_hospital_roomtone_loop"), 0.5f);
 
@@ -495,8 +495,8 @@ namespace TheWayBack.EditorTools
             Instance("PH_Chair", env, new Vector3(0f, 0f, -0.85f));
             Instance("PH_Chair", env, new Vector3(-0.4f, 0f, 0.85f), 180f);
             Instance("PH_Chair", env, new Vector3(0.45f, 0f, 0.85f), 180f);
-            Instance("PH_Person_Seated", env, new Vector3(-0.4f, 0f, 0.95f), 180f).name = "DS Hale (placeholder)";
-            Instance("PH_Person_Seated", env, new Vector3(0.45f, 0f, 0.95f), 180f).name = "DC Moreno (placeholder)";
+            Instance("PH_Person_Hale_Seated", env, new Vector3(-0.4f, 0f, 0.95f), 180f).name = "DS Hale";
+            Instance("PH_Person_Moreno_Seated", env, new Vector3(0.45f, 0f, 0.95f), 180f).name = "DC Moreno";
             Box(env, "Recorder", new Vector3(-0.45f, 0.79f, 0.1f), new Vector3(0.3f, 0.07f, 0.18f), M("M_Plastic"), collider: false);
             Box(env, "Notepad", new Vector3(0.4f, 0.765f, 0.25f), new Vector3(0.21f, 0.01f, 0.3f), M("M_Paper"), collider: false);
             var fixture = Box(env, "LightFixture", new Vector3(0f, 2.68f, 0f), new Vector3(1.2f, 0.04f, 0.3f), M("M_LightFixture"), collider: false);

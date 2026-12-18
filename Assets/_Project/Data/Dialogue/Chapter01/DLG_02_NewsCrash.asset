@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 969142b8f22372249ac487f259c425e5, type: 3}
+  m_Name: DLG_02_NewsCrash
+  m_EditorClassIdentifier: TheWayBack.Narrative::TheWayBack.Narrative.DialogueAsset
+  dialogueId: 02_newscrash
+  directorNotes: Early morning bulletin. Measured, factual, no speculation.
+  lines:
+  - speaker: {fileID: 11400000, guid: 632a9e78917463d43a954384024200dc, type: 2}
+    text: Good morning. Emergency services were called to a serious collision on Old Mill Road, near Ashby Vale, shortly before midnight.
+    voiceClip: {fileID: 0}
+    durationOverride: 0
+    pauseAfter: 0.45
+    setFlag: 
+  - speaker: {fileID: 11400000, guid: 632a9e78917463d43a954384024200dc, type: 2}
+    text: A single vehicle is understood to have left the road in heavy rain and overturned.
+    voiceClip: {fileID: 0}
+    durationOverride: 0
+    pauseAfter: 0.45
+    setFlag: 
+  - speaker: {fileID: 11400000, guid: 632a9e78917463d43a954384024200dc, type: 2}
+    text: One man, in his twenties, was freed from the vehicle by firefighters and taken to Ashby General Hospital.
+    voiceClip: {fileID: 0}
+    durationOverride: 0
+    pauseAfter: 0.45
+    setFlag: 
+  - speaker: {fileID: 11400000, guid: 632a9e78917463d43a954384024200dc, type: 2}
+    text: Police have not yet confirmed the condition of a second occupant. The road remains closed while investigators work at the scene.
+    voiceClip: {fileID: 0}
+    durationOverride: 0
+    pauseAfter: 0.45
+    setFlag: 
