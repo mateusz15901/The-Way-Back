@@ -8,7 +8,9 @@
         "TheWayBack.Audio",
         "TheWayBack.Interaction",
         "TheWayBack.Narrative",
-        "TheWayBack.Player"
+        "TheWayBack.Player",
+        "Unity.Timeline",
+        "Unity.RenderPipelines.Core.Runtime"
     ],
     "includePlatforms": [
         "Editor"
