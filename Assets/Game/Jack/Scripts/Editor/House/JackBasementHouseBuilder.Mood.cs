@@ -14,10 +14,10 @@ using static TheWayOut.Jack.EditorTools.HouseKit;
 namespace TheWayOut.Jack.EditorTools
 {
     /// <summary>
-    /// What makes scene 07 frightening rather than just dark: a colder, grainier grade (post-processing), a few explainable
-    /// things that happen once in the house (a board creaks upstairs, a door shuts somewhere while the hall and landing
-    /// bulbs die for a moment, something heavy knocks outside), and a car that comes up the track the moment Jack takes the
-    /// front door key, sits with its lights on the house and its engine running, and reverses away. Nobody gets out.
+    /// What makes scene 07 frightening rather than just dark, all of it grounded (no ghosts): a colder, grainier grade
+    /// (post-processing), the petrol generator behind the house that powers it running out of fuel while Jack is upstairs
+    /// (the lights surge and die with it and stay off), and a car that comes up the track the moment Jack takes the front
+    /// door key, sits with its lights on the house and its engine running, and reverses away. Nobody gets out.
     /// Runs after the house is enlarged, so the positions here are layout numbers passed through <see cref="Warp"/>.
     /// </summary>
     public static partial class JackBasementHouseBuilder
@@ -27,7 +27,7 @@ namespace TheWayOut.Jack.EditorTools
             var root = Group(_gameplay, "Mood").transform;
             BuildGrade(root);
             BuildCarVisit(root);
-            BuildScares(root);
+            BuildGenerator(root);
         }
 
         // ------------------------------------------------------------------ grade
@@ -180,65 +180,70 @@ namespace TheWayOut.Jack.EditorTools
             return _lens;
         }
 
-        // ------------------------------------------------------------------ things that happen once in the house
+        // ------------------------------------------------------------------ the generator
 
-        private static void BuildScares(Transform parent)
+        private static void BuildGenerator(Transform parent)
         {
-            var hall = FindLamp("Hall Bulb");
-            var landing = FindLamp("Landing Bulb");
+            // Behind the house, off the back wall by the utility room: heard faintly indoors the whole time.
+            var at = Warp(new Vector3(9.4f, 0f, Z1 + 2.6f));
+            at.y = (_terrain != null ? Ground(at.x, at.z) : 0f) + 0.5f;
+            var go = Group(parent, "Generator (behind the house)", at);
+            go.transform.position = at;
 
-            // Out of the kitchen into the hall: a board creaks on the landing, right above him.
-            Scare(parent, "Scare_HallCreak", new Vector3(5.3f, 1f, 1.4f), new Vector2(1.2f, 1.4f),
-                "sfx_floor_creak", Warp(new Vector3(5.2f, UpY + 0.1f, 2.4f)), 0.4f, 0.95f, null, 0f);
+            var engine = go.AddComponent<AudioSource>();
+            engine.clip = LoadClip(GeneratorAudio + "/sfx_generator_running_loop.wav");
+            engine.loop = true;
+            engine.playOnAwake = true;
+            engine.volume = 0.55f;
+            engine.spatialBlend = 1f;
+            engine.rolloffMode = AudioRolloffMode.Linear;
+            engine.minDistance = 4f;
+            engine.maxDistance = 40f;
 
-            // Through from the utility room into the kitchen: something heavy knocks against the outside of the house.
-            Scare(parent, "Scare_KitchenThud", new Vector3(10.6f, 1f, 3.4f), new Vector2(1.2f, 1.2f),
-                "sfx_distant_thud", Warp(new Vector3(X1 + 1.5f, 0.8f, 3.2f)), 1.2f, 1f, null, 0f);
-
-            // Into the master bedroom: a door shuts downstairs, and the hall and landing bulbs die for a few seconds.
-            Scare(parent, "Scare_MasterDoor", new Vector3(3.5f, UpY + 1f, 1.5f), new Vector2(1.0f, 1.4f),
-                "sfx_door_close", Warp(new Vector3(5.2f, 1f, 0.6f)), 0.8f, 1f, new[] { hall, landing }, 2.6f);
-        }
-
-        private static void Scare(Transform parent, string name, Vector3 layoutCentre, Vector2 layoutSize, string clip,
-            Vector3 soundAt, float delay, float volume, GameObject[] lamps, float lightsOutSeconds)
-        {
-            Vector3 c = Warp(layoutCentre);
-            var box = TriggerBox(parent, name, c, new Vector3(layoutSize.x * Grow, 2f, layoutSize.y * Grow));
-            var trigger = box.gameObject.AddComponent<PlayerTriggerVolume>();
-            var scare = box.gameObject.AddComponent<HouseScare>();
-            var at = Group(box.transform, "Sound From", soundAt).transform;
-            at.position = soundAt;
-            Set(scare, "delay", delay);
-            Set(scare, "clip", Sfx(clip));
-            Set(scare, "volume", volume);
-            Set(scare, "soundAt", at);
-            if (lamps != null)
+            // Every electric light in and on the house (ceiling bulbs, table lamps, the porch); not the moon.
+            var lights = new System.Collections.Generic.List<Light>();
+            var bulbs = new System.Collections.Generic.List<Renderer>();
+            var glow = new System.Collections.Generic.List<GameObject>();
+            foreach (var houseRoot in new[] { _cellar, _ground, _upper, _fixtures, _outside })
             {
-                var lights = new System.Collections.Generic.List<Light>();
-                var glow = new System.Collections.Generic.List<GameObject>();
-                foreach (var lamp in lamps)
+                if (houseRoot == null) continue;
+                foreach (var l in houseRoot.GetComponentsInChildren<Light>(true))
+                    if (l.type != LightType.Directional && !lights.Contains(l)) lights.Add(l);
+                foreach (var r in houseRoot.GetComponentsInChildren<Renderer>(true))
                 {
-                    if (lamp == null) continue;
-                    lights.AddRange(lamp.GetComponentsInChildren<Light>(true));
-                    foreach (var n in new[] { "Bulb", "Filament" })
-                    {
-                        var t = FindNode(lamp, n);
-                        if (t != null) glow.Add(t.gameObject);
-                    }
+                    string n = r.name.ToLowerInvariant();
+                    if (n.Contains("filament")) glow.Add(r.gameObject);
+                    else if (n.Contains("bulb") && !bulbs.Contains(r)) bulbs.Add(r);
                 }
-                SetObjects(scare, "lightsOut", lights.ToArray());
-                SetObjects(scare, "glowOut", glow.ToArray());
-                Set(scare, "lightsOutSeconds", lightsOutSeconds);
             }
-            AddListener(trigger, "onPlayerEnter", scare.Play);
+
+            var failure = go.AddComponent<GeneratorFailure>();
+            Set(failure, "engine", engine);
+            Set(failure, "diesClip", LoadClip(GeneratorAudio + "/sfx_generator_dies.wav"));
+            Set(failure, "bulbOff", BulbOffMaterial());
+            SetObjects(failure, "lights", lights.ToArray());
+            SetObjects(failure, "bulbs", bulbs.ToArray());
+            SetObjects(failure, "glow", glow.ToArray());
+
+            // It runs dry while Jack is upstairs, as he goes into the master bedroom (where the front door key is).
+            var box = TriggerBox(parent, "Trigger_GeneratorDies", Warp(new Vector3(3.5f, UpY + 1f, 1.5f)), new Vector3(1.0f * Grow, 2f, 1.4f * Grow));
+            var trigger = box.gameObject.AddComponent<PlayerTriggerVolume>();
+            AddListener(trigger, "onPlayerEnter", failure.Fail);
         }
 
-        private static GameObject FindLamp(string name)
+        private const string GeneratorAudio = "Assets/Game/Jack/Audio/SFX/07_Generator";
+
+        private static Material BulbOffMaterial()
         {
-            var t = FindDeep(_fixtures, name);
-            if (t == null) Debug.LogWarning($"[JackHouse] No lamp called '{name}' for the lights-out scare.");
-            return t != null ? t.gameObject : null;
+            string path = $"{GeneratedFolder}/M_BulbOff.mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m != null) return m;
+            var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            m = new Material(shader) { color = new Color(0.82f, 0.82f, 0.8f) };
+            if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", new Color(0.82f, 0.82f, 0.8f, 1f));
+            if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.85f);
+            AssetDatabase.CreateAsset(m, path);
+            return m;
         }
 
         // ------------------------------------------------------------------ helpers
