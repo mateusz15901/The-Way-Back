@@ -304,7 +304,7 @@ def simplify_materials(rig):
 
 # ----------------------------------------------------------------------------- face shape keys
 FACE_SHAPES = ("MouthOpen", "MouthWide", "MouthPucker", "MouthSmile")
-FACE_VERSION = 2          # bump to regenerate the shapes and mouth parts in an existing Characters.blend
+FACE_VERSION = 3          # bump to regenerate the shapes and mouth parts in an existing Characters.blend
 JAW_ANGLE = 0.34          # radians the jaw swings at MouthOpen = 1
 
 
@@ -351,7 +351,7 @@ def add_mouth_parts(rig, cx, slit, hinge, lip_front_y, mouth_w, jaw_weight):
     swings with the same jaw rotation as the body mesh (they must share the shape key name so CharacterLipSync
     drives them together)."""
     n = rig.name
-    yc = lip_front_y + 0.047                                         # centre of the dental arc, behind the lips
+    yc = lip_front_y + 0.052                                         # centre of the dental arc, behind the lips
     # cavity: a flattened ellipsoid, darker than anything else on the face
     rx, ry, rz = mouth_w * 0.42, 0.030, 0.024
     verts, faces, rings, segs = [], [], 8, 14
@@ -367,12 +367,12 @@ def add_mouth_parts(rig, cx, slit, hinge, lip_front_y, mouth_w, jaw_weight):
     _mouth_object(rig, n + "_MouthInside", verts, faces, _flat_material("M_MouthInside", (0.018, 0.004, 0.004), 0.9))
 
     teeth = _flat_material("M_Teeth", (0.80, 0.77, 0.68), 0.45)
-    arc_r, count = 0.0255, 8
+    arc_r, count = 0.021, 6
     for tag, z0, h, shifted in (("Upper", slit - 0.0005, 0.0085, False), ("Lower", slit - 0.0105, 0.0085, True)):
         verts, faces = [], []
         for k in range(count):
-            t = (k / (count - 1) - 0.5) * 2 * 0.95
-            px, py = cx + arc_r * np.sin(t) * 1.25, yc - arc_r * np.cos(t)
+            t = (k / (count - 1) - 0.5) * 2 * 0.8
+            px, py = cx + arc_r * np.sin(t) * 0.9, yc - arc_r * np.cos(t)
             width = 0.0062 if abs(t) < 0.5 else 0.0052
             v, f = _box(px, py, z0 + h / 2, width, 0.0042, h)
             off = len(verts)
