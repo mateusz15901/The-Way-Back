@@ -132,7 +132,8 @@ namespace TheWayOut.Jack.EditorTools
                 r.shadowCastingMode = ShadowCastingMode.Off;
             }
 
-            var engine = car.gameObject.AddComponent<AudioSource>();
+            // One AudioSource per GameObject: the shared voice mix puts a DuckFilter on each source's object, and a filter can only serve one source.
+            var engine = Group(car, "Engine Audio", Vector3.zero).AddComponent<AudioSource>();
             engine.clip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Game/Jack/Audio/SFX/07_Car/sfx_car_idle_outside_loop.wav");
             if (engine.clip == null) Debug.LogWarning("[JackHouse] Missing the car idle loop.");
             engine.loop = true;
@@ -149,7 +150,7 @@ namespace TheWayOut.Jack.EditorTools
             heart.playOnAwake = false;
             heart.spatialBlend = 0f;
 
-            var oneShots = car.gameObject.AddComponent<AudioSource>();
+            var oneShots = Group(car, "One-shot Audio", Vector3.zero).AddComponent<AudioSource>();
             oneShots.playOnAwake = false;
             oneShots.spatialBlend = 1f;
             oneShots.minDistance = 6f;
