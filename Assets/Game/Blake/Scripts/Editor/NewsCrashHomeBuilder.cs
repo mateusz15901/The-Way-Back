@@ -440,7 +440,7 @@ namespace TheWayOut.Blake.EditorTools
             tickerText.horizontalOverflow = HorizontalWrapMode.Overflow;
 
             view.headlineText = "SERIOUS CRASH ON OLD MILL ROAD";
-            view.subheadlineText = "One man taken to hospital  |  Condition of second occupant not confirmed";
+            view.subheadlineText = "One man taken to hospital  |  Second occupant not yet found";
             Set(view, "headline", headline);
             Set(view, "subheadline", sub);
             Set(view, "clock", clockText);
@@ -537,8 +537,10 @@ namespace TheWayOut.Blake.EditorTools
             // Call 1 rings out while the camera is on the phone; he hangs up, redials, and call 2 buzzes in the
             // dark after the fade, then stops dead when he puts the phone down. Keep these in step with the
             // attempts in JackPhoneCallBuilder (ring lengths 8 s and 3.2 s, about 6 s between them).
-            double ring1Start = starts[2] + 1.3, ring1Length = 8.0;
-            double ring2Start = ring1Start + ring1Length + 6.0, ring2Length = 3.2;
+            // Call 2 should come as the report ends, not over it, so call 1 starts no earlier than that allows.
+            double ring1Length = 8.0, ringGap = 6.0, ring2Length = 3.2;
+            double ring1Start = System.Math.Max(starts[2] + 1.3, end - ring1Length - ringGap);
+            double ring2Start = ring1Start + ring1Length + ringGap;
             double length = System.Math.Max(end + 1.8, ring2Start + ring2Length + 0.6);
             var timeline = tl.Asset;
 

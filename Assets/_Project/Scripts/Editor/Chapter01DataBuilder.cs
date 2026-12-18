@@ -128,9 +128,9 @@ namespace TheWayBack.EditorTools
 
             Dialogue("DLG_02_NewsCrash", "Early morning bulletin. Measured, factual, no speculation.",
                 ("anchor", "Good morning. Emergency services were called to a serious collision on Old Mill Road, near Ashby Vale, shortly before midnight."),
-                ("anchor", "A single vehicle is understood to have left the road in heavy rain and overturned."),
+                ("anchor", "The car is understood to have left the road in heavy rain and hit a tree. The person who called 999 said they could see two people inside."),
                 ("anchor", "One man, in his twenties, was freed from the vehicle by firefighters and taken to Ashby General Hospital."),
-                ("anchor", "Police have not yet confirmed the condition of a second occupant. The road remains closed while investigators work at the scene."));
+                ("anchor", "The driver's door was found open, with a jacket and a phone still inside. Police say a second occupant has not yet been found, and the road remains closed."));
 
             Dialogue("DLG_03_Rescue", "Blake drifting in and out. Muffled, overlapping, professional calm.",
                 ("paramedic", "Can you hear me? Don't try to move. You've been in an accident."),
@@ -166,8 +166,8 @@ namespace TheWayBack.EditorTools
                 ("ds_hale", "Okay. We're treating this as a missing person enquiry, and we'll keep you updated. Anything else you remember, you call me."));
 
             Dialogue("DLG_06_NewsMissing", "Later bulletin. The story has changed; tone shifts to appeal.",
-                ("anchor", "Police investigating last night's crash on Old Mill Road now believe a second man was travelling in the car."),
-                ("anchor", "The driver, named locally as twenty-seven-year-old Jack, has not been found."),
+                ("anchor", "Police investigating last night's crash on Old Mill Road have confirmed that a second man was in the car."),
+                ("anchor", "The driver, named locally as twenty-seven-year-old Jack, has still not been found."),
                 ("reporter", "The passenger, his brother, remains in hospital. Search teams have been working along the road and nearby woodland since first light."),
                 ("anchor", "Officers are appealing for anyone who was on Old Mill Road between ten and midnight, particularly drivers with dashcam footage, to come forward."));
 

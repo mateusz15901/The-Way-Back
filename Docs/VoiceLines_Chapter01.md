@@ -41,9 +41,9 @@ _Night, light rain getting heavier. Jack drives, Blake in the passenger seat. Ea
 _Early morning bulletin. Measured, factual, no speculation._
 
 01. **anchor**: Good morning. Emergency services were called to a serious collision on Old Mill Road, near Ashby Vale, shortly before midnight.  → `VO_02_NewsCrash_01_anchor.mp3`
-02. **anchor**: A single vehicle is understood to have left the road in heavy rain and overturned.  → `VO_02_NewsCrash_02_anchor.mp3`
+02. **anchor**: The car is understood to have left the road in heavy rain and hit a tree. The person who called 999 said they could see two people inside.  → `VO_02_NewsCrash_02_anchor.mp3`
 03. **anchor**: One man, in his twenties, was freed from the vehicle by firefighters and taken to Ashby General Hospital.  → `VO_02_NewsCrash_03_anchor.mp3`
-04. **anchor**: Police have not yet confirmed the condition of a second occupant. The road remains closed while investigators work at the scene.  → `VO_02_NewsCrash_04_anchor.mp3`
+04. **anchor**: The driver's door was found open, with a jacket and a phone still inside. Police say a second occupant has not yet been found, and the road remains closed.  → `VO_02_NewsCrash_04_anchor.mp3`
 
 ## DLG_03_Rescue
 _Blake drifting in and out. Muffled, overlapping, professional calm._
@@ -87,8 +87,8 @@ _Interview room. DS Hale leads, calm and thorough. They believe him; they just n
 ## DLG_06_NewsMissing
 _Later bulletin. The story has changed; tone shifts to appeal._
 
-01. **anchor**: Police investigating last night's crash on Old Mill Road now believe a second man was travelling in the car.  → `VO_06_NewsMissing_01_anchor.mp3`
-02. **anchor**: The driver, named locally as twenty-seven-year-old Jack, has not been found.  → `VO_06_NewsMissing_02_anchor.mp3`
+01. **anchor**: Police investigating last night's crash on Old Mill Road have confirmed that a second man was in the car.  → `VO_06_NewsMissing_01_anchor.mp3`
+02. **anchor**: The driver, named locally as twenty-seven-year-old Jack, has still not been found.  → `VO_06_NewsMissing_02_anchor.mp3`
 03. **reporter**: The passenger, his brother, remains in hospital. Search teams have been working along the road and nearby woodland since first light.  → `VO_06_NewsMissing_03_reporter.mp3`
 04. **anchor**: Officers are appealing for anyone who was on Old Mill Road between ten and midnight, particularly drivers with dashcam footage, to come forward.  → `VO_06_NewsMissing_04_anchor.mp3`
 
