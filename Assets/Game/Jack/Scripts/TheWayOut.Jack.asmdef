@@ -1,7 +1,13 @@
 {
     "name": "TheWayOut.Jack",
     "rootNamespace": "TheWayOut.Jack",
-    "references": ["TheWayBack.Core", "TheWayBack.Interaction", "TheWayBack.Narrative"],
+    "references": [
+        "TheWayBack.Core",
+        "TheWayBack.Audio",
+        "TheWayBack.Player",
+        "TheWayBack.Interaction",
+        "TheWayBack.Narrative"
+    ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

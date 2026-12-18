@@ -7,9 +7,12 @@
         "TheWayBack.Core",
         "TheWayBack.Audio",
         "TheWayBack.Interaction",
-        "TheWayBack.Narrative"
+        "TheWayBack.Narrative",
+        "TheWayBack.Player"
     ],
-    "includePlatforms": ["Editor"],
+    "includePlatforms": [
+        "Editor"
+    ],
     "excludePlatforms": [],
     "allowUnsafeCode": false,
     "overrideReferences": false,
