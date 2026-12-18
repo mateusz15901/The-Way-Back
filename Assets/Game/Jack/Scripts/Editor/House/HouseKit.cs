@@ -94,6 +94,10 @@ namespace TheWayOut.Jack.EditorTools
             m.EnableKeyword("_EMISSION");
             m.SetColor("_EmissionColor", emission);
             m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+            // Two-sided: the lathed bulb and shade meshes can come out with inward-facing triangles, which Unity culls from outside,
+            // leaving a dark back face. Emission doesn't depend on the normal, so showing both sides makes the glow read either way.
+            m.SetFloat("_Cull", 0f);
+            m.SetFloat("_Smoothness", 0.2f);
             EditorUtility.SetDirty(m);
             return m;
         }
@@ -280,6 +284,23 @@ namespace TheWayOut.Jack.EditorTools
             Piece("Slab_E", h.xMax, x1, z0, z1);
             Piece("Slab_S", h.xMin, h.xMax, z0, h.yMin);   // Rect.y is used as z here
             Piece("Slab_N", h.xMin, h.xMax, h.yMax, z1);
+        }
+
+        /// <summary>
+        /// An invisible ramp collider just above the nosings of a flight of stairs (from <paramref name="foot"/> to <paramref name="head"/>,
+        /// both on the nosing line). The CharacterController glides up this instead of snagging on each tread; the treads stay as the visuals.
+        /// </summary>
+        public static void StairRamp(Transform parent, string name, Vector3 foot, Vector3 head, float width, Vector3 across)
+        {
+            Vector3 dir = (head - foot).normalized;
+            Vector3 normal = Vector3.Cross(across.normalized, dir);
+            if (normal.y < 0f) normal = -normal;
+            float length = (head - foot).magnitude;
+            var go = Group(parent, name, (foot + head) * 0.5f + normal * (0.02f - 0.15f));
+            go.transform.rotation = Quaternion.LookRotation(across.normalized, normal);
+            var box = go.AddComponent<BoxCollider>();
+            // local x is along the flight (up to sign), local y is the thickness, local z is across the flight
+            box.size = new Vector3(length, 0.3f, width);
         }
 
         // ------------------------------------------------------------------ walls

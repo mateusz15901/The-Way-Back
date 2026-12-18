@@ -187,7 +187,11 @@ namespace TheWayOut.Jack.EditorTools
         {
             var model = Own("PanelDoor", parent, name + " Model", Vector3.zero, 0f, 1f, new Dictionary<string, Material> { ["door_paint"] = paint });
             if (model == null) return null;
+            // Which face the pins stick out of: pin minus leaf centre also contains the run along the leaf (the pins are on the
+            // hinge edge, the leaf centre is half a door away), so take that component out and keep only the thickness direction.
+            Vector3 along = Horizontal(NodeCentre(model, "Leaf") - model.transform.position).normalized;
             Vector3 pins = Horizontal(NodeCentre(model, "Pin_Top") - NodeCentre(model, "Leaf"));
+            pins -= along * Vector3.Dot(pins, along);
             if (pins.sqrMagnitude > 1e-4f)
                 model.transform.rotation = Quaternion.Euler(0f, Vector3.SignedAngle(pins, swingToward, Vector3.up), 0f) * model.transform.rotation;
             Vector3 extent = Horizontal(NodeCentre(model, "Leaf") - model.transform.position).normalized;   // hinge (origin) -> leaf centre
