@@ -16,13 +16,13 @@ MonoBehaviour:
   directorNotes: Later bulletin. The story has changed; tone shifts to appeal.
   lines:
   - speaker: {fileID: 11400000, guid: 632a9e78917463d43a954384024200dc, type: 2}
-    text: Police investigating last night's crash on Old Mill Road now believe a second man was travelling in the car.
+    text: Police investigating last night's crash on Old Mill Road have confirmed that a second man was in the car.
     voiceClip: {fileID: 0}
     durationOverride: 0
     pauseAfter: 0.45
     setFlag: 
   - speaker: {fileID: 11400000, guid: 632a9e78917463d43a954384024200dc, type: 2}
-    text: The driver, named locally as twenty-seven-year-old Jack, has not been found.
+    text: The driver, named locally as twenty-seven-year-old Jack, has still not been found.
     voiceClip: {fileID: 0}
     durationOverride: 0
     pauseAfter: 0.45

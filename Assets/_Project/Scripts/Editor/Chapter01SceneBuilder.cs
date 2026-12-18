@@ -57,7 +57,7 @@ namespace TheWayBack.EditorTools
             Build(D.DriveScene, rebuild, BuildDrive);
             Build(D.NewsCrashScene, rebuild, () => BuildNews("TL_02_NewsCrash", "DLG_02_NewsCrash",
                 "SERIOUS CRASH ON OLD MILL ROAD",
-                "One man taken to hospital  |  Condition of second occupant not confirmed",
+                "One man taken to hospital  |  Second occupant not yet found",
                 "Old Mill Road closed between Ashby Vale and Fernley while investigators remain at the scene   •   Drivers advised to find alternative routes   •   Heavy rain overnight across the region   •   ",
                 "06:12"));
             Build(D.RescueScene, rebuild, BuildRescue);
