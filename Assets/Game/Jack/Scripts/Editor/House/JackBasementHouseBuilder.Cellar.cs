@@ -120,8 +120,8 @@ namespace TheWayOut.Jack.EditorTools
 
             // Bed: a stained mattress on the floor, jugs of water, a sealed bottle.
             Own("OldMattress", room, "Mattress", Floor(7.6f, 1.55f, BY), 0f, 1f, null, true, 0f, 1.9f);
-            Prop("plastic_bottle_gallon", room, "Water Jug", Floor(6.75f, 3.9f, BY), East, longest: 0.27f);
-            Prop("plastic_bottle_gallon", room, "Water Jug", Floor(6.95f, 3.95f, BY), East, longest: 0.27f, extraYaw: 40f);
+            Prop("plastic_bottle_gallon", room, "Water Jug", Floor(6.5f, 0.42f, BY), East, longest: 0.27f);
+            Prop("plastic_bottle_gallon", room, "Water Jug", Floor(6.8f, 0.4f, BY), East, longest: 0.27f, extraYaw: 40f);
             var bottle = Own("WaterBottle", room, "Water_Bottle", Floor(8.55f, 0.55f, BY), 20f, 1f, null, true, 0.325f);
             if (bottle != null) { FitBox(bottle); Examine(bottle, "Look", "Bottled water. Still sealed. Someone left it here for me."); }
 
@@ -139,7 +139,7 @@ namespace TheWayOut.Jack.EditorTools
 
             // Shelving along the west wall, and what a cellar like this collects.
             Prop("steel_frame_shelves_01", room, "Steel Shelves", Floor(6.62f, 3.25f, BY), East, height: 1.85f);
-            Prop("cardboard_box_01", room, "Cardboard Box", Floor(7.45f, 3.75f, BY), South, height: 0.34f, extraYaw: 20f);
+            Prop("cardboard_box_01", room, "Cardboard Box", Floor(10.95f, 3.85f, BY), South, height: 0.34f, extraYaw: 20f);
             Prop("Barrel_02", room, "Barrel", Floor(10.65f, 0.55f, BY), South, height: 0.9f);
             Prop("wooden_bucket_01", room, "Bucket", Floor(9.9f, 3.65f, BY), South, height: 0.33f);
             Prop("wooden_stool_01", room, "Stool", Floor(8.7f, 3.4f, BY), North, height: 0.45f, extraYaw: 25f);
@@ -284,7 +284,7 @@ namespace TheWayOut.Jack.EditorTools
         private static void BuildCellarLobby()
         {
             var room = Group(_cellar, "Room B (stairs)").transform;
-            Prop("tool_cart", room, "Tool Cart", Floor(6.85f, 5.3f, BY), East, height: 0.85f);
+            Prop("tool_cart", room, "Tool Cart", Floor(6.6f, 5.6f, BY), East, height: 0.85f);
             Prop("Barrel_02", room, "Barrel", Floor(6.75f, 6.75f, BY), South, height: 0.9f);
             Prop("metal_jerrycan", room, "Jerrycan", Floor(7.5f, 6.85f, BY), South, height: 0.5f);
             Prop("metal_jerrycan", room, "Jerrycan", Floor(7.85f, 6.8f, BY), South, height: 0.5f, extraYaw: 30f);
