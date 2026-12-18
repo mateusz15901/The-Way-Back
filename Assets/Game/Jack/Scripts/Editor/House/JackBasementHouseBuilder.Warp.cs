@@ -190,8 +190,9 @@ namespace TheWayOut.Jack.EditorTools
             var cellar = GameObject.Find("Cellar Stairs");
             if (cellar != null)
             {
-                // Nosing line: bottom at x 11.0 (floor), top at x 8.42 (y -0.2), centre of the 1 m wide flight (z 6.2..7.2).
-                Vector3 foot = Warp(new Vector3(11.0f, BY, 6.7f)), head = Warp(new Vector3(8.42f, CellarTop, 6.7f));
+                // Nosing line: from the floor one run before the first riser up to the last tread's nosing (y -0.2), centre of the flight.
+                Vector3 foot = Warp(new Vector3(CellarStairFoot - CellarRun, BY, 6.7f));
+                Vector3 head = Warp(new Vector3(CellarStairTop - CellarRun, BY + CellarRise * (CellarSteps - 1), 6.7f));
                 StairRamp(cellar.transform, "Cellar Stair Ramp", foot, head, Wz(7.2f) - Wz(6.2f), Vector3.forward);
             }
             var house = GameObject.Find("House Stairs");

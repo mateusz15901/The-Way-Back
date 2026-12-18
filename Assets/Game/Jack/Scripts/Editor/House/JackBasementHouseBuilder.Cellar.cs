@@ -43,23 +43,28 @@ namespace TheWayOut.Jack.EditorTools
 
         // ------------------------------------------------------------------ stairs up to the utility room
 
+        // The cellar stairs rise east along the north wall: the foot is at the west end, open to room B (the door from room A
+        // is just south-west of it), and the top step comes up through the utility floor 0.6 m short of the east wall, so
+        // Jack steps off onto the floor there and turns south into the utility room.
+        private const int CellarSteps = 13;                       // risers; the 13th is onto the utility floor
+        private const float CellarRise = 0.2f, CellarRun = 0.215f;
+        private const float CellarStairTop = 10.45f;              // x of the last riser (edge of the floor)
+        private const float CellarStairFoot = CellarStairTop - (CellarSteps - 1) * CellarRun;   // x of the first riser
+
         private static void BuildCellarStairs()
         {
-            const int steps = 12;
-            const float rise = 0.2f, run = 0.215f, xBottom = 11.0f;
             var stairs = Group(_cellar, "Cellar Stairs").transform;
-            for (int k = 1; k <= steps; k++)
+            for (int k = 1; k < CellarSteps; k++)
             {
-                float xFar = k == 1 ? 11.2f : xBottom - run * (k - 1);     // the bottom tread runs on to the wall
-                float xNear = xBottom - run * k;
-                var tread = SlabBox(stairs, $"Step {k}", new Vector3(xNear, BY, 6.2f), new Vector3(xFar, BY + rise * k, 7.2f), _stairWood);
+                float x0 = CellarStairFoot + CellarRun * (k - 1), x1 = x0 + CellarRun;
+                var tread = SlabBox(stairs, $"Step {k}", new Vector3(x0, BY, 6.2f), new Vector3(x1, BY + CellarRise * k, 7.2f), _stairWood);
                 tread.AddComponent<SurfaceIdentifier>().footsteps = _stepsWood;
             }
-            // A handrail along the open side (z 6.2) and a rail round the hole at the top.
-            float yTop = -0.2f;
-            // The bottom four steps stay open on the room side, so the flight can be stepped onto from the front or the side.
-            Vector3 railFrom = new Vector3(xBottom, BY + 0.9f, 6.22f), railTo = new Vector3(8.42f, yTop + 0.9f, 6.22f);
-            Rail(stairs, "Cellar Stair Rail", Vector3.Lerp(railFrom, railTo, 4f / steps), railTo, 0.9f, 5);
+            // Solid under the top landing (the utility floor), so there is no dark gap under it.
+            SlabBox(stairs, "Under Landing", new Vector3(CellarStairTop, BY, 6.2f), new Vector3(X1 - Out, -0.3f, 7.2f), _wallCellarDirty);
+            // Handrail along the open (south) side; the bottom four steps stay open so the flight can be stepped onto from the side.
+            Vector3 railFrom = new Vector3(CellarStairFoot, BY + 0.9f, 6.22f), railTo = new Vector3(CellarStairTop, CellarTop + 0.9f, 6.22f);
+            Rail(stairs, "Cellar Stair Rail", Vector3.Lerp(railFrom, railTo, 4f / CellarSteps), railTo, 0.9f, 5);
         }
 
         /// <summary>A timber handrail between two points with turned posts down to the floor (or tread).</summary>
@@ -291,8 +296,8 @@ namespace TheWayOut.Jack.EditorTools
             var room = Group(_cellar, "Room B (stairs)").transform;
             Prop("tool_cart", room, "Tool Cart", Floor(6.6f, 5.6f, BY), East, height: 0.85f);
             Prop("Barrel_02", room, "Barrel", Floor(6.75f, 6.75f, BY), South, height: 0.9f);
-            Prop("metal_jerrycan", room, "Jerrycan", Floor(7.5f, 6.85f, BY), South, height: 0.5f);
-            Prop("metal_jerrycan", room, "Jerrycan", Floor(7.85f, 6.8f, BY), South, height: 0.5f, extraYaw: 30f);
+            Prop("metal_jerrycan", room, "Jerrycan", Floor(8.9f, 4.6f, BY), North, height: 0.5f);
+            Prop("metal_jerrycan", room, "Jerrycan", Floor(9.3f, 4.55f, BY), North, height: 0.5f, extraYaw: 30f);
             Prop("wooden_crate_02", room, "Crate", Floor(10.4f, 5.0f, BY), West, longest: 0.5f, extraYaw: 8f);
             Prop("wooden_crate_02", room, "Crate", Floor(10.4f, 5.0f, BY + 0.5f), West, longest: 0.48f, extraYaw: -14f);
             Prop("wooden_bucket_01", room, "Bucket", Floor(9.3f, 5.6f, BY), South, height: 0.33f);

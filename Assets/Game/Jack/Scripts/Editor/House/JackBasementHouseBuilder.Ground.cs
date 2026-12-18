@@ -289,8 +289,9 @@ namespace TheWayOut.Jack.EditorTools
             Prop("rubber_boots", room, "Rubber Boots", Floor(9.6f, 4.45f), North, height: 0.34f, collider: false);
             Prop("wooden_stool_01", room, "Stool", Floor(8.0f, 4.55f), North, height: 0.45f);
 
-            // Rail round the cellar stairs hole on its south edge.
-            Rail(room, "Cellar Hole Rail", new Vector3(CellarHole.xMin, 0.95f, CellarHole.yMin), new Vector3(CellarHole.xMax - 0.05f, 0.95f, CellarHole.yMin), 0.95f, 5, solid: true);
+            // Rail round the cellar stairs hole on its south and west edges; the east end (the top step) stays open.
+            Rail(room, "Cellar Hole Rail", new Vector3(CellarHole.xMin + 0.03f, 0.95f, CellarHole.yMin + 0.03f), new Vector3(CellarHole.xMax - 0.05f, 0.95f, CellarHole.yMin + 0.03f), 0.95f, 5, solid: true);
+            Rail(room, "Cellar Hole Rail West", new Vector3(CellarHole.xMin + 0.03f, 0.95f, CellarHole.yMin + 0.03f), new Vector3(CellarHole.xMin + 0.03f, 0.95f, CellarHole.yMax - 0.05f), 0.95f, 2, solid: true);
 
             Pendant("Utility Bulb", new Vector3(7.8f, Height, 5.6f), 0.1f, Cold, 1.0f, 5.5f, true, 0.2f);
         }
