@@ -108,7 +108,7 @@ namespace TheWayOut.Jack.EditorTools
                 Debug.LogError("[JackHouse] Building anyway, but models and textures will be missing until Git LFS files are pulled.");
 
             Materials();
-            Chapter01SceneBuilder.Lighting(new Color(0.03f, 0.034f, 0.045f), new Color(0.02f, 0.025f, 0.035f), 0.012f);
+            Chapter01SceneBuilder.Lighting(new Color(0.05f, 0.056f, 0.07f), new Color(0.028f, 0.034f, 0.046f), 0.026f);   // night mist between the trees
             _segment = Chapter01SceneBuilder.Segment(holdBlack: true);
 
             var env = new GameObject("--- House ---").transform;
@@ -128,6 +128,7 @@ namespace TheWayOut.Jack.EditorTools
             BuildStairRamps();
             BuildRoof();
             BuildOutside();
+            BuildMood();
 
             HouseKit.Finish();
             string summary = $"[JackHouse] 07_JackWakes built: {ModelsPlaced} models placed, {ModelsMissing} missing.";
@@ -187,7 +188,7 @@ namespace TheWayOut.Jack.EditorTools
         /// <paramref name="swingToward"/> (the side it opens towards) and its hinge edge is placed on the correct jamb.
         /// The returned root is at the hinge, unrotated, so <see cref="Door"/> can turn it about Y.
         /// </summary>
-        private static GameObject HangDoor(Transform parent, string name, Vector3 openingCentre, Vector3 swingToward, Material paint, float openingWidth = 0.95f)
+        private static GameObject HangDoor(Transform parent, string name, Vector3 openingCentre, Vector3 swingToward, Material paint, float openingWidth = 0.88f)
         {
             var model = Own("PanelDoor", parent, name + " Model", Vector3.zero, 0f, 1f, new Dictionary<string, Material> { ["door_paint"] = paint });
             if (model == null) return null;
