@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 969142b8f22372249ac487f259c425e5, type: 3}
+  m_Name: DLG_06_NewsMissing
+  m_EditorClassIdentifier: TheWayBack.Narrative::TheWayBack.Narrative.DialogueAsset
+  dialogueId: 06_newsmissing
+  directorNotes: Later bulletin. The story has changed; tone shifts to appeal.
+  lines:
+  - speaker: {fileID: 11400000, guid: 632a9e78917463d43a954384024200dc, type: 2}
+    text: Police investigating last night's crash on Old Mill Road now believe a second man was travelling in the car.
+    voiceClip: {fileID: 0}
+    durationOverride: 0
+    pauseAfter: 0.45
+    setFlag: 
+  - speaker: {fileID: 11400000, guid: 632a9e78917463d43a954384024200dc, type: 2}
+    text: The driver, named locally as twenty-seven-year-old Jack, has not been found.
+    voiceClip: {fileID: 0}
+    durationOverride: 0
+    pauseAfter: 0.45
+    setFlag: 
+  - speaker: {fileID: 11400000, guid: f5828751fd4cb7642a9fa71322f0bfcf, type: 2}
+    text: The passenger, his brother, remains in hospital. Search teams have been working along the road and nearby woodland since first light.
+    voiceClip: {fileID: 0}
+    durationOverride: 0
+    pauseAfter: 0.45
+    setFlag: 
+  - speaker: {fileID: 11400000, guid: 632a9e78917463d43a954384024200dc, type: 2}
+    text: Officers are appealing for anyone who was on Old Mill Road between ten and midnight, particularly drivers with dashcam footage, to come forward.
+    voiceClip: {fileID: 0}
+    durationOverride: 0
+    pauseAfter: 0.45
+    setFlag: 

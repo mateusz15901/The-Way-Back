@@ -1,0 +1,32 @@
+TRIS_TOTAL 22196
+  BodyShell: 564
+  Bonnet: 320
+  CentreConsole: 1224
+  Dashboard: 1428
+  Door_FrontLeft_Driver: 1724
+  Door_FrontRight: 1724
+  Door_RearLeft: 1216
+  Door_RearRight: 1216
+  Floor: 636
+  GearLever: 232
+  Glass: 72
+  Handbrake: 144
+  InstrumentCluster: 1112
+  Pedals: 468
+  Pillars: 1560
+  RearTrim: 432
+  RearViewMirror: 228
+  RoofLining: 776
+  Seat_Driver: 1924
+  Seat_Passenger: 1924
+  Seat_Rear: 1160
+  Seatbelts: 480
+  SteeringColumn: 276
+  SteeringWheel: 1084
+  SunVisors: 272
+FBX E:\Unity\The Way Back\Assets\_Project\Art\Models\Vehicles\CarInterior\CarInterior.fbx
+BLEND E:\Unity\The Way Back\Assets\_Project\Art\Models\Vehicles\CarInterior\Source~\CarInterior.blend
+PNG E:\Unity\The Way Back\Assets\_Project\Art\Models\Vehicles\CarInterior\previews\preview_driver_view.png
+PNG E:\Unity\The Way Back\Assets\_Project\Art\Models\Vehicles\CarInterior\previews\preview_passenger_view.png
+PNG E:\Unity\The Way Back\Assets\_Project\Art\Models\Vehicles\CarInterior\previews\preview_rear_seat_view.png
+PNG E:\Unity\The Way Back\Assets\_Project\Art\Models\Vehicles\CarInterior\previews\preview_cutaway_top.png

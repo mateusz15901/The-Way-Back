@@ -14,8 +14,14 @@ namespace TheWayBack.Narrative
         [SerializeField] private Text text;
         [SerializeField] private bool showSpeakerNames = true;
 
+        private RectTransform _rect;
+        private Vector2 _defaultPosition;
+
         private void Awake()
         {
+            _rect = (RectTransform)transform;
+            _defaultPosition = _rect.anchoredPosition;
+            EnsureReadable();
             Hide();
             Services.Register<ISubtitleDisplay>(this);
         }
@@ -35,6 +41,23 @@ namespace TheWayBack.Narrative
                 text.text = line;
             }
             if (group != null) group.alpha = 1f;
+        }
+
+        /// <summary>
+        /// Moves subtitles up by this many reference pixels (1080p canvas), e.g. above a TV lower third or ticker.
+        /// Call <see cref="ResetOffset"/> when the scene ends.
+        /// </summary>
+        public void SetVerticalOffset(float pixels) => _rect.anchoredPosition = _defaultPosition + new Vector2(0f, pixels);
+
+        public void ResetOffset() => _rect.anchoredPosition = _defaultPosition;
+
+        // A dark outline keeps subtitles legible over bright or busy backgrounds (news graphics, headlights).
+        private void EnsureReadable()
+        {
+            if (text == null || text.GetComponent<Outline>() != null) return;
+            var outline = text.gameObject.AddComponent<Outline>();
+            outline.effectColor = new Color(0f, 0f, 0f, 0.9f);
+            outline.effectDistance = new Vector2(2f, -2f);
         }
 
         public void Hide()
