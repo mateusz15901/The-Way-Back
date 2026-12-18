@@ -1,6 +1,6 @@
 # Chapter 1, scene 07: gameplay plan for Jack's section
 
-Derived from `Plot.md` section 8. **Plan only, nothing here is built.** "Exists" means already in the repo (see `JackBarks_Scene07.md`, `TheFold.md`, `JackPhoneCallBuilder.cs`, `JackFoldHintsBuilder.cs`, `Chapter01SceneBuilder.BuildJack`).
+This is **Part 1 of 9** of `JackCampaign.md`. Derived from `Plot.md` section 8. **Plan only, nothing here is built.** "Exists" means already in the repo (see `JackBarks_Scene07.md`, `TheFold.md`, `JackPhoneCallBuilder.cs`, `JackFoldHintsBuilder.cs`, `Chapter01SceneBuilder.BuildJack`).
 Target play time: 25 to 35 minutes. In-game clock 05:50 to about 07:25. The player is never killed and never sees a face. The threat is being heard, being found out of the room, and running out of time.
 
 ## 1. Locations
