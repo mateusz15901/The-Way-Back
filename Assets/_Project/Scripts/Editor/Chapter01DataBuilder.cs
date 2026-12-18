@@ -162,7 +162,7 @@ namespace TheWayBack.EditorTools
                 ("blake", "That's not possible. He was right there."),
                 ("ds_hale", "I'm not doubting you. We've got officers and a search team out on that road now."),
                 ("dc_moreno", "When was the last time you saw Jack?"),
-                ("blake", "Right before. He said my name. That's the last thing."),
+                ("blake", "Right before we went off the road. I shouted his name, and he didn't answer. That's the last thing I remember."),
                 ("ds_hale", "Okay. We're treating this as a missing person enquiry, and we'll keep you updated. Anything else you remember, you call me."));
 
             Dialogue("DLG_06_NewsMissing", "Later bulletin. The story has changed; tone shifts to appeal.",
