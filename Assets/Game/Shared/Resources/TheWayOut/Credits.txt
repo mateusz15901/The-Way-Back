@@ -12,6 +12,12 @@ Fir Tree 01, Fern 02, Grass Medium 01, Floor Tiles 08, White Plaster 02,
 Concrete Floor Worn 001, Beige Wall 001, Brown Planks 04,
 Dark Wooden Planks, Poly Wool Herringbone, Cotton Jersey
 
+Models from <b>Poly Haven</b> (polyhaven.com), CC0 1.0
+Wooden Table 02, Painted Wooden Chair 02, Small Plastic Torch,
+Plastic Bottle Gallon, Bleach Bottle, Wooden Bucket 01, Cardboard Box 01,
+Trashbag, Rubber Boots, Standing Picture Frame 01
+Photos made from the Veranda and Garden Nook HDRIs
+
 
 
 <b>THIRD-PARTY MUSIC AND SOUND</b>
