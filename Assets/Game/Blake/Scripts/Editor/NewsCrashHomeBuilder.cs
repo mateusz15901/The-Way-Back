@@ -293,18 +293,49 @@ namespace TheWayOut.Blake.EditorTools
             return photo.GetComponent<Renderer>();
         }
 
+        /// <summary>The mum model (Art/Models/Characters/MumAsleep, built by Source~/build_sleeping_mum.py).</summary>
+        private const string MumModelPath = "Assets/_Project/Art/Models/Characters/MumAsleep/MumAsleep.fbx";
+
         /// <summary>
-        /// Blake and Jack's mum, who waited up for them and fell asleep on the sofa. Never seen properly: a blanket and
-        /// hair. Her phone on the table is on vibrate, which is why Jack's calls don't wake her.
+        /// Blake and Jack's mum, who waited up for them and fell asleep on the sofa under a throw, curled on her side
+        /// with her back to the room and her face to the TV. She never stirs: her phone on the table is on vibrate, and
+        /// the TV light plays over her like it does over the rest of the room. Uses the MumAsleep model (middle-aged woman,
+        /// grey knit top, wool throw that rises and falls with her breathing). If the model is not imported yet, falls back to
+        /// a plain blanket and a head so the scene still builds.
         /// </summary>
         private static void BuildSleeper(Transform room)
         {
-            var sleeper = Group(room, "Mum (asleep on sofa)", new Vector3(0f, 0f, -0.88f)).transform;
-            Primitive(PrimitiveType.Capsule, sleeper, "Blanket", new Vector3(0.15f, 0.58f, 0.02f), new Vector3(0.42f, 0.75f, 0.36f),
-                M("M_Bedding"), new Vector3(0f, 0f, 90f), false);
-            Primitive(PrimitiveType.Sphere, sleeper, "Head", new Vector3(-0.72f, 0.64f, -0.02f), new Vector3(0.2f, 0.19f, 0.22f),
-                M("M_WoodDark"), default, false);
-            Box(sleeper, "Cushion", new Vector3(-0.8f, 0.5f, 0f), new Vector3(0.3f, 0.12f, 0.4f), M("M_Fabric"), new Vector3(0f, 0f, 10f), false);
+            // Sofa seat: centre (0, 0.42 top, -0.9), 0.9 deep, backrest front face at z = -1.18.
+            var sleeper = Group(room, "Mum (asleep on sofa)", new Vector3(-0.12f, 0.43f, -0.88f)).transform;
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>(MumModelPath);
+            if (model == null)
+            {
+                Debug.LogWarning($"[Blake] {MumModelPath} is missing; using the placeholder blanket for mum. Run build_sleeping_mum.py (see Source~).");
+                sleeper.localPosition = new Vector3(0f, 0f, -0.88f);
+                Primitive(PrimitiveType.Capsule, sleeper, "Blanket", new Vector3(0.15f, 0.58f, 0.02f), new Vector3(0.42f, 0.75f, 0.36f),
+                    M("M_Bedding"), new Vector3(0f, 0f, 90f), false);
+                Primitive(PrimitiveType.Sphere, sleeper, "Head", new Vector3(-0.72f, 0.64f, -0.02f), new Vector3(0.2f, 0.19f, 0.22f),
+                    M("M_WoodDark"), default, false);
+                Box(sleeper, "Cushion", new Vector3(-0.8f, 0.5f, 0f), new Vector3(0.3f, 0.12f, 0.4f), M("M_Fabric"), new Vector3(0f, 0f, 10f), false);
+                return;
+            }
+
+            var figure = (GameObject)PrefabUtility.InstantiatePrefab(model, sleeper);
+            figure.name = "Mum";
+            figure.transform.localPosition = Vector3.zero;
+            figure.transform.localRotation = Quaternion.identity;
+            // Curled up she is 0.75 m front to back; shrink her a touch so her back rests against the sofa back.
+            figure.transform.localScale = Vector3.one * 0.86f;
+            foreach (var c in figure.GetComponentsInChildren<Collider>(true)) c.enabled = false;
+            foreach (var t in figure.GetComponentsInChildren<Transform>(true))
+            {
+                if (!t.name.EndsWith("_Blanket")) continue;
+                var breath = t.gameObject.AddComponent<SleepingBreath>();
+                Set(breath, "phase", 1.3f);
+            }
+
+            // The cushion her head is on (head is at -X, hair centre about 0.4 m from her middle).
+            Box(sleeper, "Cushion", new Vector3(-0.42f, 0.04f, 0.1f), new Vector3(0.34f, 0.1f, 0.46f), M("M_Fabric"), default, false);
         }
 
         private static void Sound(Transform room)
