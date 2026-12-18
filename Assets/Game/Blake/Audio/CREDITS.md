@@ -5,6 +5,9 @@ We credit the authors anyway. Licenses were checked on each source page on 2026-
 Only add files to this list whose source page says CC0. CC-BY, CC-BY-SA and "free" sites such as Pixabay are not CC0.
 
 Voice-over in `VO/` is not covered here (see the voice-line notes; it is generated, not third-party).
+The placeholder sounds in `SFX/04_Hospital/` (trolley wheels, running feet, monitor alarm, swing doors, PA chime) are not
+listed either: they were synthesised from scratch for this project (numpy noise and tones), so there is no third-party source.
+Replace them with CC0 recordings when available and list those here.
 
 | File | Title / author | Source | License | Changes made |
 |---|---|---|---|---|
