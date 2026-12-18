@@ -107,13 +107,13 @@ namespace TheWayOut.Jack.EditorTools
             Prop("ornate_mirror_01", room, "Mirror", Floor(1.9f, ZM - 0.1f, UpY + 1.35f), South, height: 0.8f, collider: false);
             Prop("hanging_picture_frame_02", room, "Picture", Floor(3.5f, ZM - 0.12f, UpY + 1.5f), South, height: 0.4f, collider: false);
 
-            // Chest of drawers by the window: the key to the front door is in the middle drawer.
+            // Chest of drawers by the window: the key to the front door is in the top drawer.
             var chest = Own("ChestOfDrawers", room, "Chest of Drawers", new Vector3(3.4f, UpY, 0.42f), 0f);
             if (chest != null)
             {
                 TurnToFace(chest, "Drawer_Top", North);
-                var top = MakeDrawer(chest, "Drawer_Top", North, 0.34f, "Drawer_Top (empty)");
-                var mid = MakeDrawer(chest, "Drawer_Mid", North, 0.34f, "Drawer_Mid (key)");
+                var top = MakeDrawer(chest, "Drawer_Top", North, 0.34f, "Drawer_Top (key)");
+                var mid = MakeDrawer(chest, "Drawer_Mid", North, 0.34f, "Drawer_Mid (empty)");
                 var bottom = MakeDrawer(chest, "Drawer_Bottom", North, 0.34f, "Drawer_Bottom (empty)");
                 var colliders = Group(chest.transform, "Chest Colliders", Vector3.zero);
                 colliders.transform.SetPositionAndRotation(chest.transform.position, Quaternion.LookRotation(North, Vector3.up));
@@ -123,13 +123,14 @@ namespace TheWayOut.Jack.EditorTools
                 Block("Right", new Vector3(0.47f, 0.5f, 0f), new Vector3(0.06f, 1.0f, 0.46f));
                 Block("Back", new Vector3(0f, 0.5f, -0.22f), new Vector3(0.9f, 1.0f, 0.04f));
 
-                if (mid != null)
+                // The key is in the top drawer: it is the one at hand height, and the one the player opens first.
+                if (top != null)
                 {
                     // The drawer front hangs lower than the tray: the tray board's top is 2.85 cm above the front's bottom edge,
                     // so the key lies on the board instead of half inside it.
-                    var tray = WorldBounds(mid.gameObject, "drawer_mid");
+                    var tray = WorldBounds(top.gameObject, "drawer_top");
                     float trayFloor = tray.min.y + 0.029f;
-                    MakePickup("OldKey", true, mid.transform, "Pickup_FrontDoorKey", new Vector3(tray.center.x - 0.08f, trayFloor, tray.center.z - 0.04f),
+                    MakePickup("OldKey", true, top.transform, "Pickup_FrontDoorKey", new Vector3(tray.center.x - 0.08f, trayFloor, tray.center.z - 0.04f),
                         North, FrontDoorKeyItem, "Key", "A brass key. It looks like the one for the front door.", longest: 0.13f);
                 }
 

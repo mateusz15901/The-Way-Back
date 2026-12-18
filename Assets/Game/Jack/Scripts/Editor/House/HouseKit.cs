@@ -355,7 +355,8 @@ namespace TheWayOut.Jack.EditorTools
         {
             public float Centre, Width, Sill, Top;
             public bool IsDoor;
-            public static Opening Door(float centre, float width = 0.95f, float top = 2.1f) =>
+            // Sized to our PanelDoor leaf (0.86 x 2.02 m) with a 1 cm gap at each side and at the head, like a hung door.
+            public static Opening Door(float centre, float width = 0.88f, float top = 2.035f) =>
                 new Opening { Centre = centre, Width = width, Sill = 0f, Top = top, IsDoor = true };
             public static Opening Window(float centre, float width = 1.04f, float sill = 0.9f, float top = 2.15f) =>
                 new Opening { Centre = centre, Width = width, Sill = sill, Top = top, IsDoor = false };

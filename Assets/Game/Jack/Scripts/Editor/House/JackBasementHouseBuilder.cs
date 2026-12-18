@@ -187,7 +187,7 @@ namespace TheWayOut.Jack.EditorTools
         /// <paramref name="swingToward"/> (the side it opens towards) and its hinge edge is placed on the correct jamb.
         /// The returned root is at the hinge, unrotated, so <see cref="Door"/> can turn it about Y.
         /// </summary>
-        private static GameObject HangDoor(Transform parent, string name, Vector3 openingCentre, Vector3 swingToward, Material paint, float openingWidth = 0.95f)
+        private static GameObject HangDoor(Transform parent, string name, Vector3 openingCentre, Vector3 swingToward, Material paint, float openingWidth = 0.88f)
         {
             var model = Own("PanelDoor", parent, name + " Model", Vector3.zero, 0f, 1f, new Dictionary<string, Material> { ["door_paint"] = paint });
             if (model == null) return null;
