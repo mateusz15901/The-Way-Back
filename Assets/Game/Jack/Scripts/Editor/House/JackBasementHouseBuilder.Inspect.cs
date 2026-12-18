@@ -50,6 +50,7 @@ namespace TheWayOut.Jack.EditorTools
             CheckMaterials(report);
             CheckDoorways(report);
             Shoot(outDir, report);
+            WalkTest(report);
 
             File.WriteAllText(Path.Combine(outDir, "report.txt"), report.ToString());
             Debug.Log($"[JackHouse] Inspection written to {outDir}");
@@ -109,14 +110,14 @@ namespace TheWayOut.Jack.EditorTools
             ("03_cellarA_door", new Vector3(8.6f, BY + 1.6f, 1.6f), new Vector3(7.4f, BY + 1.0f, 4.2f)),
             ("04_cellarA_bench", new Vector3(8.6f, BY + 1.6f, 2.4f), new Vector3(10.8f, BY + 0.8f, 2.6f)),
             ("05_cellarB_stairs", new Vector3(7.2f, BY + 1.6f, 5.0f), new Vector3(10.0f, BY + 1.2f, 6.7f)),
-            ("06_cellar_stairs_up", new Vector3(10.9f, BY + 1.7f, 5.4f), new Vector3(8.4f, 0.2f, 6.7f)),
+            ("06_cellar_stairs_up", new Vector3(7.0f, BY + 1.7f, 5.6f), new Vector3(10.4f, 0.3f, 6.7f)),
             ("07_utility", new Vector3(7.0f, 1.6f, 4.8f), new Vector3(10.5f, 0.8f, 6.5f)),
             ("08_utility_to_kitchen", new Vector3(9.0f, 1.6f, 6.0f), new Vector3(10.6f, 1.0f, 4.2f)),
             ("09_kitchen", new Vector3(10.6f, 1.6f, 3.6f), new Vector3(7.0f, 0.8f, 1.0f)),
             ("10_kitchen_units", new Vector3(8.0f, 1.6f, 1.0f), new Vector3(8.5f, 0.9f, 4.2f)),
             ("11_hall_front", new Vector3(5.0f, 1.6f, 6.6f), new Vector3(5.2f, 1.0f, 0f)),
             ("12_hall_stairs", new Vector3(4.7f, 1.6f, 0.8f), new Vector3(5.7f, 1.5f, 5.0f)),
-            ("13_lounge", new Vector3(3.8f, 1.6f, 3.8f), new Vector3(1.0f, 0.8f, 0.8f)),
+            ("13_lounge", new Vector3(3.9f, 1.6f, 2.9f), new Vector3(1.0f, 0.8f, 0.8f)),
             ("14_lounge_back", new Vector3(0.6f, 1.6f, 0.6f), new Vector3(3.5f, 0.8f, 3.8f)),
             ("15_dining", new Vector3(3.8f, 1.6f, 4.6f), new Vector3(1.0f, 0.8f, 6.8f)),
             ("16_landing", new Vector3(4.7f, UpY + 1.6f, 6.8f), new Vector3(4.7f, UpY + 1.0f, 0.5f)),
@@ -148,8 +149,9 @@ namespace TheWayOut.Jack.EditorTools
                 foreach (bool lit in new[] { false, true })
                 {
                     lamp.enabled = lit;
-                    go.transform.position = eye;
-                    go.transform.rotation = Quaternion.LookRotation(at - eye, Vector3.up);
+                    Vector3 e = Warp(eye), a = Warp(at);
+                    go.transform.position = e;
+                    go.transform.rotation = Quaternion.LookRotation(a - e, Vector3.up);
                     cam.Render();
                     RenderTexture.active = rt;
                     tex.ReadPixels(new Rect(0, 0, 1280, 720), 0, 0);
@@ -163,6 +165,95 @@ namespace TheWayOut.Jack.EditorTools
             cam.targetTexture = null;
             Object.DestroyImmediate(rt);
             Object.DestroyImmediate(go);
+        }
+
+        // A walk through the whole slice with a capsule the size of the player, legs in layout coordinates (warped at run time).
+        private static readonly (string, Vector3, Vector3)[] Walk =
+        {
+            ("wake spot -> cellar door", new Vector3(8.3f, BY, 1.3f), new Vector3(7.4f, BY, 3.5f)),
+            ("through the cellar door", new Vector3(7.4f, BY, 3.5f), new Vector3(7.4f, BY, 5.0f)),
+            ("room B -> foot of cellar stairs", new Vector3(7.4f, BY, 5.0f), new Vector3(7.45f, BY, 6.7f)),
+            ("up the cellar stairs", new Vector3(7.45f, BY, 6.7f), new Vector3(10.8f, 0f, 6.7f)),
+            ("off the top step into the utility room", new Vector3(10.8f, 0f, 6.7f), new Vector3(10.8f, 0f, 5.4f)),
+            ("utility -> utility door", new Vector3(10.8f, 0f, 5.4f), new Vector3(10.6f, 0f, 4.9f)),
+            ("through the utility door", new Vector3(10.6f, 0f, 4.9f), new Vector3(10.6f, 0f, 3.4f)),
+            ("kitchen, round the table", new Vector3(10.6f, 0f, 3.4f), new Vector3(9.9f, 0f, 1.2f)),
+            ("kitchen -> kitchen door", new Vector3(9.9f, 0f, 1.2f), new Vector3(6.9f, 0f, 1.35f)),
+            ("into the hall", new Vector3(6.9f, 0f, 1.35f), new Vector3(5.67f, 0f, 1.6f)),
+            ("up the house stairs", new Vector3(5.67f, 0f, 1.6f), new Vector3(5.67f, UpY, 6.75f)),
+            ("landing, round the stairwell", new Vector3(5.67f, UpY, 6.75f), new Vector3(4.72f, UpY, 6.75f)),
+            ("landing south", new Vector3(4.72f, UpY, 6.75f), new Vector3(4.72f, UpY, 1.5f)),
+            ("into the master bedroom", new Vector3(4.72f, UpY, 1.5f), new Vector3(3.2f, UpY, 1.5f)),
+            ("into the spare room", new Vector3(4.72f, UpY, 5.7f), new Vector3(3.2f, UpY, 5.7f)),
+            ("into the study", new Vector3(4.72f, UpY, 1.9f), new Vector3(6.9f, UpY, 1.5f)),
+            ("down the house stairs", new Vector3(5.67f, UpY, 6.75f), new Vector3(5.67f, 0f, 1.6f)),
+            ("hall -> front door", new Vector3(5.67f, 0f, 1.6f), new Vector3(5.2f, 0f, 0.6f)),
+            ("out of the front door", new Vector3(5.2f, 0f, 0.6f), new Vector3(5.2f, -0.02f, -1.6f)),
+            ("to the end trigger", new Vector3(5.2f, -0.02f, -1.6f), new Vector3(5.2f, -0.02f, -2.8f)),
+            ("into the lounge", new Vector3(4.8f, 0f, 2.4f), new Vector3(3.0f, 0f, 2.4f)),
+            ("into the dining room", new Vector3(4.8f, 0f, 5.7f), new Vector3(3.6f, 0f, 5.7f)),
+        };
+
+        private static void WalkTest(StringBuilder report)
+        {
+            report.AppendLine("\n== Walk test (player-sized capsule, doors open)");
+            // Doors open for the walk: their leaves' colliders off.
+            var off = new List<Collider>();
+            foreach (var door in Object.FindObjectsByType<TheWayBack.Interaction.Door>(FindObjectsSortMode.None))
+                off.AddRange(door.GetComponentsInChildren<Collider>());
+            var cellarDoor = GameObject.Find("Cellar Door");
+            if (cellarDoor != null) off.AddRange(cellarDoor.GetComponentsInChildren<Collider>());
+            var player = GameObject.FindWithTag("Player");
+            if (player != null) off.AddRange(player.GetComponentsInChildren<Collider>());
+            off.RemoveAll(c => !c.enabled);
+            foreach (var c in off) c.enabled = false;
+
+            var go = new GameObject("Walk Test Capsule");
+            var cc = go.AddComponent<CharacterController>();
+            cc.radius = 0.3f; cc.height = 1.75f; cc.center = new Vector3(0f, 0.875f, 0f);
+            cc.stepOffset = 0.3f; cc.slopeLimit = 45f; cc.skinWidth = 0.04f;
+            int ok = 0;
+            foreach (var (name, fromL, toL) in Walk)
+            {
+                Vector3 from = Warp(fromL), to = Warp(toL);
+                cc.enabled = false;
+                go.transform.position = from + Vector3.up * 0.06f;
+                cc.enabled = true;
+                Physics.SyncTransforms();
+                string result = null;
+                try
+                {
+                    float best = float.MaxValue;
+                    int sinceBetter = 0;
+                    for (int i = 0; i < 1500; i++)
+                    {
+                        Vector3 p = go.transform.position;
+                        Vector3 d = new Vector3(to.x - p.x, 0f, to.z - p.z);
+                        float dist = d.magnitude;
+                        if (dist < 0.2f) break;
+                        if (dist < best - 0.02f) { best = dist; sinceBetter = 0; }
+                        else if (++sinceBetter > 60) break;
+                        cc.Move(d / dist * Mathf.Min(0.05f, dist) + Vector3.down * 0.08f);
+                    }
+                    Vector3 end = go.transform.position;
+                    float left = new Vector2(to.x - end.x, to.z - end.z).magnitude;
+                    bool reached = left < 0.25f && Mathf.Abs(end.y - to.y) < 0.35f;
+                    if (reached) { ok++; result = "ok"; }
+                    else
+                    {
+                        var near = new List<string>();
+                        Vector3 bottom = end + Vector3.up * 0.35f, top = end + Vector3.up * 1.4f;
+                        foreach (var c in Physics.OverlapCapsule(bottom, top, 0.42f, ~0, QueryTriggerInteraction.Ignore))
+                            if (c != cc) near.Add(PathOf(c.transform));
+                        result = $"STUCK at {end:F2} (target {to:F2}, {left:F2} m short, height {end.y - to.y:+0.00;-0.00}); touching: {string.Join(", ", near)}";
+                    }
+                }
+                catch (System.Exception e) { result = "ERROR " + e.Message; }
+                report.AppendLine($"  {name}: {result}");
+            }
+            report.AppendLine($"  {ok} of {Walk.Length} legs walked.");
+            Object.DestroyImmediate(go);
+            foreach (var c in off) c.enabled = true;
         }
 
         private static string PathOf(Transform t)

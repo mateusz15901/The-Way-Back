@@ -30,6 +30,8 @@ namespace TheWayOut.Jack.EditorTools
 
         private static void BuildRoof()
         {
+            // The house has been enlarged (EnlargeHouse); these are its warped outline.
+            float X0 = Wx(JackBasementHouseBuilder.X0), X1 = Wx(JackBasementHouseBuilder.X1), Z0 = Wz(JackBasementHouseBuilder.Z0), Z1 = Wz(JackBasementHouseBuilder.Z1);
             var roof = Group(_outside, "Roof").transform;
             float ridgeZ = (Z0 + Z1) * 0.5f;
             float halfSpan = ridgeZ - Z0 + RoofOverhang;
@@ -59,6 +61,7 @@ namespace TheWayOut.Jack.EditorTools
         /// <summary>A brick triangle (extruded 0.2 m) closing the gable at one end of the roof.</summary>
         private static void Gable(Transform parent, float x, float ridgeZ, float ridgeY)
         {
+            float Z0 = Wz(JackBasementHouseBuilder.Z0), Z1 = Wz(JackBasementHouseBuilder.Z1);
             float z0 = Z0 - Out, z1 = Z1 + Out, thick = Ext;
             var v = new List<Vector3>();
             var uv = new List<Vector2>();
@@ -107,6 +110,8 @@ namespace TheWayOut.Jack.EditorTools
 
         private static void BuildOutside()
         {
+            // The house has been enlarged (EnlargeHouse); these are its warped outline.
+            float X0 = Wx(JackBasementHouseBuilder.X0), X1 = Wx(JackBasementHouseBuilder.X1), Z0 = Wz(JackBasementHouseBuilder.Z0), Z1 = Wz(JackBasementHouseBuilder.Z1);
             var ground = PlaceholderArtGenerator.Load("M_ForestFloor");
             const float top = -0.02f, bottom = -0.7f;
             float xa = X0 - Out, xb = X1 + Out, za = Z0 - Out, zb = Z1 + Out;
@@ -117,18 +122,19 @@ namespace TheWayOut.Jack.EditorTools
             SlabBox(yard, "Yard East", new Vector3(xb, bottom, za), new Vector3(70f, top, zb), ground);
 
             // A beaten track from the front door to the lane, and the front step.
+            float d = Wx(5.2f) - 5.2f;   // the front door moved this far east
             var track = Surface("concrete_floor_damaged_01", 0.4f, new Color(0.45f, 0.4f, 0.34f), 0.25f);
-            SlabBox(yard, "Front Track", new Vector3(4.6f, bottom, -30f), new Vector3(5.8f, -0.012f, za), track, false);
-            SlabBox(yard, "Front Step", new Vector3(4.55f, -0.35f, za - 0.7f), new Vector3(5.85f, -0.005f, za), _floorCellar);
+            SlabBox(yard, "Front Track", new Vector3(4.6f + d, bottom, -30f), new Vector3(5.8f + d, -0.012f, za), track, false);
+            SlabBox(yard, "Front Step", new Vector3(4.55f + d, -0.35f, za - 0.7f), new Vector3(5.85f + d, -0.005f, za), _floorCellar);
 
             // Porch: a small timber canopy on two posts, with a lamp over the door.
             var porch = Group(_outside, "Porch").transform;
-            SlabBox(porch, "Porch Roof", new Vector3(4.1f, 2.62f, -1.7f), new Vector3(6.3f, 2.72f, za), _timberDark, false);
-            SlabBox(porch, "Porch Post West", new Vector3(4.15f, 0f, -1.62f), new Vector3(4.27f, 2.62f, -1.5f), _timber);
-            SlabBox(porch, "Porch Post East", new Vector3(6.13f, 0f, -1.62f), new Vector3(6.25f, 2.62f, -1.5f), _timber);
-            var tilt = Slab(porch, "Porch Cover", new Vector3(5.2f, 2.8f, -0.95f), new Vector3(2.5f, 0.06f, 1.9f), _roof, false);
+            SlabBox(porch, "Porch Roof", new Vector3(4.1f + d, 2.62f, -1.7f), new Vector3(6.3f + d, 2.72f, za), _timberDark, false);
+            SlabBox(porch, "Porch Post West", new Vector3(4.15f + d, 0f, -1.62f), new Vector3(4.27f + d, 2.62f, -1.5f), _timber);
+            SlabBox(porch, "Porch Post East", new Vector3(6.13f + d, 0f, -1.62f), new Vector3(6.25f + d, 2.62f, -1.5f), _timber);
+            var tilt = Slab(porch, "Porch Cover", new Vector3(5.2f + d, 2.8f, -0.95f), new Vector3(2.5f, 0.06f, 1.9f), _roof, false);
             tilt.transform.rotation = Quaternion.Euler(-8f, 0f, 0f);
-            Pendant("Porch Bulb", new Vector3(5.2f, 2.62f, -0.75f), 0.1f, Warm, 1.1f, 6f, shadows: false);
+            Pendant("Porch Bulb", new Vector3(5.2f + d, 2.62f, -0.75f), 0.1f, Warm, 1.1f, 6f, shadows: false);
 
             // Moon: dim, blue, through the windows only.
             var moon = new GameObject("Moon Light");
@@ -146,7 +152,7 @@ namespace TheWayOut.Jack.EditorTools
 
             // Invisible edge of the world, comfortably inside the trees.
             var wall = Group(_outside, "World Edge").transform;
-            float x0 = -16f, x1 = 27.3f, z0 = -16f, z1 = 23.3f;
+            float x0 = -16f, x1 = X1 + 16f, z0 = -16f, z1 = Z1 + 16f;
             foreach (var (n, c, s) in new[]
             {
                 ("S", new Vector3((x0 + x1) * 0.5f, 2f, z0), new Vector3(x1 - x0, 4f, 0.5f)),
@@ -162,17 +168,19 @@ namespace TheWayOut.Jack.EditorTools
 
         private static void BuildTreeRing()
         {
+            // The house has been enlarged (EnlargeHouse); these are its warped outline.
+            float X0 = Wx(JackBasementHouseBuilder.X0), X1 = Wx(JackBasementHouseBuilder.X1), Z0 = Wz(JackBasementHouseBuilder.Z0), Z1 = Wz(JackBasementHouseBuilder.Z1);
             var trees = new List<(Vector3 position, float height, int seed, bool dead)>();
             var rng = new System.Random(707);
             var centre = new Vector2((X0 + X1) * 0.5f, (Z0 + Z1) * 0.5f);
             int guard = 0;
             while (trees.Count < 56 && guard++ < 4000)
             {
-                float x = Mathf.Lerp(-30f, 41f, (float)rng.NextDouble());
-                float z = Mathf.Lerp(-28f, 36f, (float)rng.NextDouble());
+                float x = Mathf.Lerp(-30f, X1 + 29.7f, (float)rng.NextDouble());
+                float z = Mathf.Lerp(-28f, Z1 + 28.7f, (float)rng.NextDouble());
                 // clear of the house (plus 4 m), and of the track running south from the front door
                 bool nearHouse = x > X0 - 4f && x < X1 + 4f && z > Z0 - 4f && z < Z1 + 4f;
-                bool inLane = x > 2.8f && x < 7.6f && z < Z0;
+                bool inLane = x > Wx(5.2f) - 2.4f && x < Wx(5.2f) + 2.4f && z < Z0;
                 if (nearHouse || inLane) continue;
                 bool tooClose = false;
                 foreach (var t in trees)
