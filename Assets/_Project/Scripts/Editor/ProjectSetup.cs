@@ -38,6 +38,7 @@ namespace TheWayBack.EditorTools
                 return;
             PlaceholderAudioGenerator.GenerateAll(overwrite: true);
             PlaceholderArtGenerator.GenerateAll(overwrite: true);
+            ThirdPartyArt.Apply();
         }
 
         [MenuItem(Menu + "Fix Duplicate Save IDs In Open Scenes", priority = 40)]
@@ -73,6 +74,7 @@ namespace TheWayBack.EditorTools
 
                 Progress("Generating placeholder textures and materials", 0.2f);
                 PlaceholderArtGenerator.GenerateAll(overwriteGenerated);
+                ThirdPartyArt.Apply(); // real CC0 textures onto the placeholder materials (every run, in place)
 
                 Progress("Creating post-processing profiles", 0.3f);
                 RenderingSetup.BuildAll();

@@ -17,9 +17,11 @@ namespace TheWayBack.EditorTools
     {
         public const string GlobalProfilePath = ProjectPaths.RenderingSettings + "/VP_Global_Grounded.asset";
         public const string BlurProfilePath = ProjectPaths.RenderingSettings + "/VP_VisionBlur.asset";
+        public const string DriveProfilePath = ProjectPaths.RenderingSettings + "/VP_Drive_Night.asset";
 
         public static VolumeProfile GlobalProfile => AssetDatabase.LoadAssetAtPath<VolumeProfile>(GlobalProfilePath);
         public static VolumeProfile BlurProfile => AssetDatabase.LoadAssetAtPath<VolumeProfile>(BlurProfilePath);
+        public static VolumeProfile DriveProfile => AssetDatabase.LoadAssetAtPath<VolumeProfile>(DriveProfilePath);
 
         public static void BuildAll()
         {
@@ -66,7 +68,40 @@ namespace TheWayBack.EditorTools
 #endif
             }
 
+            if (DriveProfile == null)
+            {
+                // 01_TheDrive on top of the shared grade: cool moonlit night, headlights and reflectors bloom on the
+                // wet road, a touch more contrast so the forest falls into black.
+                var profile = CreateProfile(DriveProfilePath);
+#if TWB_URP
+                var white = Add<WhiteBalance>(profile);
+                white.temperature.Override(-12f);
+                white.tint.Override(2f);
+
+                var bloom = Add<Bloom>(profile);
+                bloom.threshold.Override(0.85f);
+                bloom.intensity.Override(0.6f);
+                bloom.scatter.Override(0.72f);
+
+                var color = Add<ColorAdjustments>(profile);
+                color.contrast.Override(16f);
+                color.saturation.Override(-22f);
+#endif
+            }
+
             AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>Adds a global Volume with 'profile' on top of the shared grade (higher priority wins).</summary>
+        public static Volume AddSceneVolume(Transform parent, VolumeProfile profile, string name, float priority = 10f)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            var volume = go.AddComponent<Volume>();
+            volume.isGlobal = true;
+            volume.priority = priority;
+            volume.sharedProfile = profile;
+            return volume;
         }
 
         private static VolumeProfile CreateProfile(string path)

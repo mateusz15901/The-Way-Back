@@ -1,0 +1,31 @@
+<size=44>THE WAY OUT</size>
+<i>Chapter 1: The Disappearance</i>
+
+
+
+<b>THIRD-PARTY ART</b>
+
+Textures and foliage from <b>Poly Haven</b> (polyhaven.com)
+CC0 1.0, public domain
+Asphalt 02, Brown Mud 02, Forest Leaves 04, Pine Bark, Mossy Rock,
+Fir Tree 01, Fern 02, Grass Medium 01, Floor Tiles 08, White Plaster 02,
+Concrete Floor Worn 001, Beige Wall 001, Brown Planks 04,
+Dark Wooden Planks, Poly Wool Herringbone, Cotton Jersey
+
+
+
+<b>THIRD-PARTY MUSIC AND SOUND</b>
+
+"Searching" by yd, opengameart.org (CC0 1.0)
+"Sadness" by Kistol, opengameart.org (CC0 1.0)
+"Rain on Window, Reverberant room" by silencyo, freesound.org (CC0 1.0)
+"small clock in room" by Yuval, freesound.org (CC0 1.0)
+
+
+
+<i>CC-BY assets, when added, are credited here with title, author, link,
+licence (creativecommons.org/licenses/by/4.0) and whether they were modified.</i>
+
+
+
+Thank you for playing.

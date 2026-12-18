@@ -95,6 +95,7 @@ namespace TheWayBack.EditorTools
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             build();
             if (SceneAdditions.TryGetValue(sceneName, out var additions)) additions?.Invoke();
+            ThirdPartyArt.ApplyWorldUvs(scene, sceneName);
             AssignSaveIds(scene);
             EditorSceneManager.SaveScene(scene, path);
         }
@@ -267,12 +268,29 @@ namespace TheWayBack.EditorTools
             var menu = new GameObject("[MainMenu]").AddComponent<MainMenuController>();
             var newGame = UIButton(canvas, "Button_NewGame", "New Game", new Vector2(0f, -60f), new Vector2(360f, 64f));
             var cont = UIButton(canvas, "Button_Continue", "Continue", new Vector2(0f, -140f), new Vector2(360f, 64f));
-            var quit = UIButton(canvas, "Button_Quit", "Quit", new Vector2(0f, -220f), new Vector2(360f, 64f));
+            var creditsButton = UIButton(canvas, "Button_Credits", "Credits", new Vector2(0f, -220f), new Vector2(360f, 64f));
+            var quit = UIButton(canvas, "Button_Quit", "Quit", new Vector2(0f, -300f), new Vector2(360f, 64f));
             UnityEditor.Events.UnityEventTools.AddPersistentListener(newGame.onClick, menu.NewGame);
             UnityEditor.Events.UnityEventTools.AddPersistentListener(cont.onClick, menu.Continue);
             UnityEditor.Events.UnityEventTools.AddPersistentListener(quit.onClick, menu.Quit);
             Set(menu, "continueButton", cont);
             Set(menu, "firstSelected", newGame.gameObject);
+
+            // Credits: full-screen panel over the menu, text from Resources/TheWayOut/Credits.txt (third-party licences).
+            var creditsPanel = UIStretch(canvas, "CreditsPanel");
+            UIImage(creditsPanel, new Color(0f, 0f, 0f, 0.97f)).raycastTarget = true; // blocks the menu underneath
+            var viewport = UIRect(creditsPanel, "Viewport", new Vector2(0.18f, 0.14f), new Vector2(0.82f, 0.94f));
+            viewport.gameObject.AddComponent<RectMask2D>();
+            var body = UIRect(viewport, "Body", new Vector2(0f, 1f), new Vector2(1f, 1f), pivot: new Vector2(0.5f, 1f));
+            var bodyText = UIText(body, "", 24, TextAnchor.UpperCenter, new Color(0.82f, 0.82f, 0.8f), FontStyle.Normal, shadow: false);
+            var back = UIButton(creditsPanel, "Button_Back", "Back", new Vector2(0f, -470f), new Vector2(300f, 60f));
+            var credits = menu.gameObject.AddComponent<CreditsScreen>();
+            Set(credits, "panel", creditsPanel.gameObject);
+            Set(credits, "body", bodyText);
+            Set(credits, "returnSelection", creditsButton.gameObject);
+            Set(credits, "backButton", back.gameObject);
+            UnityEditor.Events.UnityEventTools.AddPersistentListener(creditsButton.onClick, credits.Show);
+            UnityEditor.Events.UnityEventTools.AddPersistentListener(back.onClick, credits.Hide);
 
             var footer = UIRect(canvas, "BuildNote", new Vector2(0f, 0f), new Vector2(1f, 0.06f));
             UIText(footer, "Placeholder build: greybox art, synthesised audio, draft script", 20, TextAnchor.MiddleCenter, new Color(1f, 1f, 1f, 0.3f));
@@ -292,7 +310,15 @@ namespace TheWayBack.EditorTools
         private static void BuildDrive()
         {
             Lighting(new Color(0.022f, 0.026f, 0.034f), new Color(0.03f, 0.034f, 0.042f), 0.038f);
-            Segment(holdBlack: false);
+            // Sky, horizon and ground ambient instead of one flat colour: tree tops catch a little cold sky light,
+            // the forest floor and trunks stay dark.
+            RenderSettings.ambientMode = AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = new Color(0.034f, 0.042f, 0.058f);
+            RenderSettings.ambientEquatorColor = new Color(0.02f, 0.024f, 0.03f);
+            RenderSettings.ambientGroundColor = new Color(0.007f, 0.007f, 0.008f);
+            var segment = Segment(holdBlack: false);
+            if (RenderingSetup.DriveProfile != null)
+                RenderingSetup.AddSceneVolume(segment.transform, RenderingSetup.DriveProfile, "Volume (night drive grade)");
 
             var env = Header("Environment");
             var moon = Group(env, "Moonlight").AddComponent<Light>();
