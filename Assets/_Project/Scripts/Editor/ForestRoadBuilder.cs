@@ -165,10 +165,12 @@ namespace TheWayBack.EditorTools
 
         // ------------------------------------------------------------------ build
 
-        public static void Build(Transform parent, RoadPath road, CrashSite site, int seed)
+        /// <param name="assetPath">Where the generated meshes are saved; scenes sharing the default path would overwrite each other.</param>
+        public static void Build(Transform parent, RoadPath road, CrashSite site, int seed, string assetPath = null)
         {
-            ProjectPaths.EnsureFolder(AssetFolder);
-            AssetDatabase.DeleteAsset(AssetPath);
+            assetPath = string.IsNullOrEmpty(assetPath) ? AssetPath : assetPath;
+            ProjectPaths.EnsureFolder(assetPath.Substring(0, assetPath.LastIndexOf('/')));
+            AssetDatabase.DeleteAsset(assetPath);
             var meshes = new List<Mesh>();
             var index = new RoadIndex(road);
 
@@ -226,8 +228,8 @@ namespace TheWayBack.EditorTools
             // Save every mesh into one asset so the scene references them.
             if (meshes.Count > 0)
             {
-                AssetDatabase.CreateAsset(meshes[0], AssetPath);
-                for (int i = 1; i < meshes.Count; i++) AssetDatabase.AddObjectToAsset(meshes[i], AssetPath);
+                AssetDatabase.CreateAsset(meshes[0], assetPath);
+                for (int i = 1; i < meshes.Count; i++) AssetDatabase.AddObjectToAsset(meshes[i], assetPath);
                 AssetDatabase.SaveAssets();
             }
         }
