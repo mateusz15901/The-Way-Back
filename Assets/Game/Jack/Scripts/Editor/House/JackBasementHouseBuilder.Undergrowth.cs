@@ -97,7 +97,7 @@ namespace TheWayOut.Jack.EditorTools
                 var mats = r.sharedMaterials;
                 for (int i = 0; i < mats.Length; i++) mats[i] = fam.Material;
                 r.sharedMaterials = mats;
-                r.shadowCastingMode = r.name.Contains("LOD1") ? UnityEngine.Rendering.ShadowCastingMode.Off : UnityEngine.Rendering.ShadowCastingMode.On;
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 (r.name.Contains("LOD1") ? lod1 : lod0).Add(r);
             }
             var group = go.GetComponent<LODGroup>();

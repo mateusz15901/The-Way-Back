@@ -255,7 +255,7 @@ namespace TheWayOut.Jack.EditorTools
                 for (int i = 0; i < mats.Length; i++)
                     mats[i] = mats[i] != null && mats[i].name.ToLowerInvariant().Contains("branch") ? _branch : _bark;
                 r.sharedMaterials = mats;
-                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;   // canopy cards cast hard black shards on the ground; no shadows is also cheaper
                 (r.name.Contains("LOD1") ? lod1r : lod0).Add(r);
             }
             var group = go.GetComponent<LODGroup>();
