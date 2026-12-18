@@ -63,18 +63,18 @@ namespace TheWayOut.Jack.EditorTools
         }
 
         /// <summary>A timber handrail between two points with turned posts down to the floor (or tread).</summary>
-        private static void Rail(Transform parent, string name, Vector3 from, Vector3 to, float postHeight, int posts)
+        private static void Rail(Transform parent, string name, Vector3 from, Vector3 to, float postHeight, int posts, bool solid = false)
         {
             if ((to - from).sqrMagnitude < 1e-4f) return;
             var rail = Primitive(PrimitiveType.Cylinder, parent, name, (from + to) / 2f, new Vector3(0.05f, (to - from).magnitude / 2f, 0.05f), _timberDark,
-                collider: false);
+                collider: solid);
             rail.transform.rotation = Quaternion.FromToRotation(Vector3.up, (to - from).normalized);
             for (int i = 0; i <= posts; i++)
             {
                 Vector3 p = posts == 0 ? from : Vector3.Lerp(from, to, i / (float)posts);
                 // Post stands from the tread below the rail up to the rail.
                 var post = Primitive(PrimitiveType.Cylinder, parent, name + " Post", p - Vector3.up * (postHeight / 2f), new Vector3(0.035f, postHeight / 2f, 0.035f),
-                    _timberDark, collider: false);
+                    _timberDark, collider: solid);
             }
         }
 
@@ -230,12 +230,17 @@ namespace TheWayOut.Jack.EditorTools
             var pivot = new GameObject("Pickup_BenchKey");
             pivot.transform.SetParent(room, false);
             pivot.transform.position = hookAt + East * 0.045f + Vector3.down * 0.05f;
-            var model = Own("OldKey", pivot.transform, "Key", pivot.transform.position, 0f, 1.35f);
+            // The pickup and its save state stay on the (always active) root; only the visual child is hidden when taken,
+            // so the "taken" state is still saved afterwards.
+            var visual = new GameObject("Key Visual");
+            visual.transform.SetParent(pivot.transform, false);
+            var model = Own("OldKey", visual.transform, "Key", pivot.transform.position, 0f, 1.35f);
             if (model != null) model.transform.localRotation = Quaternion.Euler(0f, 0f, -90f);   // ring up, hanging from the hook
-            var box = pivot.AddComponent<BoxCollider>();
+            var box = visual.AddComponent<BoxCollider>();
             box.center = Vector3.zero;
             box.size = new Vector3(0.12f, 0.16f, 0.12f);
             var pickup = pivot.AddComponent<PickupItem>();
+            Set(pickup, "visual", visual);
             Set(pickup, "itemId", "bench_key");
             Set(pickup, "displayName", "Key");
             Set(pickup, "pickupSound", Sfx("sfx_pickup"));

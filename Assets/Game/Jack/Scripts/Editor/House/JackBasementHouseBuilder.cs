@@ -266,7 +266,13 @@ namespace TheWayOut.Jack.EditorTools
             slide.transform.position = b.center;
             slide.transform.rotation = Quaternion.LookRotation(-front, Vector3.up);   // local -Z points out of the front
             foreach (var p in parts) p.SetParent(slide.transform, true);
-            FitBox(slide);
+            // Collider on the drawer front only (local -Z is out of the front). A box round the whole drawer would
+            // swallow the interaction ray, so nothing lying in the open tray could be picked up.
+            var front = FitBox(slide);
+            float depth = 0.07f / Mathf.Max(Mathf.Abs(slide.transform.lossyScale.z), 1e-4f);
+            float zFront = front.center.z - front.size.z * 0.5f;
+            front.center = new Vector3(front.center.x, front.center.y, zFront + depth * 0.5f);
+            front.size = new Vector3(front.size.x, front.size.y, depth);
 
             var drawer = slide.AddComponent<Props.Drawer>();
             Set(drawer, "slide", slide.transform);
@@ -299,12 +305,20 @@ namespace TheWayOut.Jack.EditorTools
             if (go == null) return null;
             var box = FitBox(go);
             Pad(box, 0.02f);     // a little easier to aim at, in metres
-            var pickup = go.AddComponent<PickupItem>();
+            // The pickup and its save state live on a root that stays active; only the model (with its collider) is hidden
+            // when taken. Otherwise a taken item's state is never saved and it comes back on Continue.
+            var root = new GameObject(name);
+            root.transform.SetParent(go.transform.parent, false);
+            root.transform.position = go.transform.position;
+            go.transform.SetParent(root.transform, true);
+            go.name = name + " Model";
+            var pickup = root.AddComponent<PickupItem>();
+            Set(pickup, "visual", go);
             Set(pickup, "itemId", itemId);
             Set(pickup, "displayName", displayName);
             Set(pickup, "pickupSound", Sfx("sfx_pickup"));
             if (!string.IsNullOrEmpty(hint)) Set(pickup, "hintOnUse", hint);
-            go.AddComponent<SaveableEntity>();
+            root.AddComponent<SaveableEntity>();
             return pickup;
         }
     }

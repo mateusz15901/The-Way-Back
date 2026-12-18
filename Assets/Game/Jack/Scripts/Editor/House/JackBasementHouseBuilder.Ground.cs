@@ -112,8 +112,8 @@ namespace TheWayOut.Jack.EditorTools
             float zEnd = z0 + run * steps;
             Rail(stairs, "Stair Rail", new Vector3(x0 + 0.03f, 0.9f + rise, z0 + run), new Vector3(x0 + 0.03f, 0.9f + rise * steps, zEnd), 0.9f, 10);
             // And round the stairwell upstairs (west and south sides; the way on at the north end stays open).
-            Rail(stairs, "Landing Rail West", new Vector3(x0 + 0.03f, UpY + 0.9f, z0 + 0.1f), new Vector3(x0 + 0.03f, UpY + 0.9f, zEnd - 0.05f), 0.9f, 8);
-            Rail(stairs, "Landing Rail South", new Vector3(x0 + 0.03f, UpY + 0.9f, z0 + 0.1f), new Vector3(x1 - 0.03f, UpY + 0.9f, z0 + 0.1f), 0.9f, 3);
+            Rail(stairs, "Landing Rail West", new Vector3(x0 + 0.03f, UpY + 0.9f, z0 + 0.1f), new Vector3(x0 + 0.03f, UpY + 0.9f, zEnd - 0.05f), 0.9f, 8, solid: true);
+            Rail(stairs, "Landing Rail South", new Vector3(x0 + 0.03f, UpY + 0.9f, z0 + 0.1f), new Vector3(x1 - 0.03f, UpY + 0.9f, z0 + 0.1f), 0.9f, 3, solid: true);
         }
 
         // ------------------------------------------------------------------ hall
@@ -296,7 +296,7 @@ namespace TheWayOut.Jack.EditorTools
             Prop("wooden_stool_01", room, "Stool", Floor(8.0f, 4.55f), North, height: 0.45f);
 
             // Rail round the cellar stairs hole on its south edge.
-            Rail(room, "Cellar Hole Rail", new Vector3(CellarHole.xMin, 0.95f, CellarHole.yMin), new Vector3(CellarHole.xMax - 0.05f, 0.95f, CellarHole.yMin), 0.95f, 5);
+            Rail(room, "Cellar Hole Rail", new Vector3(CellarHole.xMin, 0.95f, CellarHole.yMin), new Vector3(CellarHole.xMax - 0.05f, 0.95f, CellarHole.yMin), 0.95f, 5, solid: true);
 
             Pendant("Utility Bulb", new Vector3(7.8f, Height, 5.6f), 0.1f, Cold, 1.0f, 5.5f, true, 0.2f);
             Quad(room, "Damp Utility", new Vector3(XB + 0.065f, 1.5f, 4.9f), East, new Vector2(1.3f, 1.2f), Decal("DampUtility", "Grime_Damp", new Color(1f, 1f, 1f, 0.8f)));
