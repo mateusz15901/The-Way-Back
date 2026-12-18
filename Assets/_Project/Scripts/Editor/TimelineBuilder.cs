@@ -57,6 +57,19 @@ namespace TheWayBack.EditorTools
             return t;
         }
 
+        /// <summary>
+        /// When line 'index' starts if the dialogue's lines are laid out from 'start' by <see cref="Lines"/>.
+        /// Use it to sync other tracks to a specific line.
+        /// </summary>
+        public static double LineStart(DialogueAsset dialogue, double start, int index)
+        {
+            double t = start;
+            if (dialogue == null) return t;
+            for (int i = 0; i < index && i < dialogue.lines.Count; i++)
+                t += dialogue.lines[i].GetDuration() + dialogue.lines[i].pauseAfter;
+            return t;
+        }
+
         public TimelineBuilder Fade(double start, double duration, float from, float to)
         {
             _fade ??= _timeline.CreateTrack<ScreenFadeTrack>(null, "Screen Fade");
