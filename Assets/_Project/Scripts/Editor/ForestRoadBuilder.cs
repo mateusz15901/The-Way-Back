@@ -234,6 +234,33 @@ namespace TheWayBack.EditorTools
             }
         }
 
+        /// <summary>
+        /// A few individual trees from the same spruce / dead-tree generators the road forest uses, for scenes that are not
+        /// on the road (the yard round the cottage in 07). Each tree is its own mesh, all saved into <paramref name="assetPath"/>.
+        /// </summary>
+        /// <param name="trees">World position (on the ground), height in metres, seed, and whether it is a dead tree.</param>
+        public static void BuildTrees(Transform parent, IList<(Vector3 position, float height, int seed, bool dead)> trees, string assetPath)
+        {
+            ProjectPaths.EnsureFolder(assetPath.Substring(0, assetPath.LastIndexOf('/')));
+            AssetDatabase.DeleteAsset(assetPath);
+            Material[] scatterMats = { M("M_Bark"), M("M_Needles"), M("M_Undergrowth"), M("M_Fern"), M("M_GrassBlades"), M("M_Rock"), M("M_SpruceBranch") };
+            var meshes = new List<Mesh>();
+            int n = 0;
+            foreach (var t in trees)
+            {
+                var b = new ForestMeshBuilder(ScatterSlots);
+                b.Transform = Matrix4x4.TRS(t.position, Quaternion.Euler(0f, (t.seed * 53) % 360, 0f), Vector3.one);
+                var rng = new System.Random(t.seed);
+                if (t.dead) DeadTree(b, t.height, rng);
+                else Spruce(b, t.height, Mathf.Lerp(0.16f, 0.3f, t.height / 22f), rng);
+                Emit(b, $"Tree_{n++:00}", parent, scatterMats, meshes, false, ShadowCastingMode.On);
+            }
+            if (meshes.Count == 0) return;
+            AssetDatabase.CreateAsset(meshes[0], assetPath);
+            for (int i = 1; i < meshes.Count; i++) AssetDatabase.AddObjectToAsset(meshes[i], assetPath);
+            AssetDatabase.SaveAssets();
+        }
+
         private static Material M(string name) => PlaceholderArtGenerator.Load(name);
 
         private static void Emit(ForestMeshBuilder builder, string name, Transform parent, Material[] materials,
