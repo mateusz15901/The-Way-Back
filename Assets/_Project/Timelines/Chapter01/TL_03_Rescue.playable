@@ -120,7 +120,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: TheWayBack.Narrative::TheWayBack.Narrative.Tracks.SubtitleClip
   speaker: {fileID: 11400000, guid: 0b99f0f320a99634295d63026d0fb478, type: 2}
   speakerNameOverride: 
-  text: ...Jack...
+  text: Jack!
 --- !u!114 &11400000
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -373,7 +373,7 @@ MonoBehaviour:
     m_PreExtrapolationMode: 0
     m_PostExtrapolationTime: 0
     m_PreExtrapolationTime: 0
-    m_DisplayName: ...Jack...
+    m_DisplayName: Jack!
   - m_Version: 1
     m_Start: 15.69814828634262
     m_ClipIn: 0
