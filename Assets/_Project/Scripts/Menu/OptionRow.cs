@@ -75,7 +75,7 @@ namespace TheWayBack.Menu
         public void OnPointerClick(PointerEventData eventData)
         {
             var rect = (RectTransform)transform;
-            RectTransformUtility.ScreenPointToLocalPointInRect(rect, eventData.position, eventData.pressEventCamera, out var local);
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(rect, eventData.position, eventData.pressEventCamera, out var local);
             // Clicking the left half of the value area steps back; anywhere else steps forward.
             bool left = valueLabel != null
                 ? local.x < valueLabel.transform.localPosition.x
