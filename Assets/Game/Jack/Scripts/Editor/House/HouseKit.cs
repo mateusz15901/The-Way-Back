@@ -166,7 +166,7 @@ namespace TheWayOut.Jack.EditorTools
             string path = $"{MaterialFolder}/{name}.mat";
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (material != null) return material;
-            material = new Material(Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard")) { enableInstancing = true };
+            material = new Material(Shader.Find("Universal Render Pipeline/Lit") != null ? Shader.Find("Universal Render Pipeline/Lit") : Shader.Find("Standard")) { enableInstancing = true };
             AssetDatabase.CreateAsset(material, path);
             return material;
         }
@@ -566,7 +566,8 @@ namespace TheWayOut.Jack.EditorTools
                     else b.Encapsulate(p);
                 }
             }
-            var box = go.GetComponent<BoxCollider>() ?? go.AddComponent<BoxCollider>();
+            var box = go.GetComponent<BoxCollider>();
+            if (box == null) box = go.AddComponent<BoxCollider>();
             if (any) { box.center = b.center; box.size = b.size; }
             return box;
         }
