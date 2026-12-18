@@ -109,7 +109,19 @@ namespace TheWayBack.Narrative
                     break;
                 }
             }
-            if (_shapes.Count > 0) return;
+            if (_shapes.Count > 0)
+            {
+                Debug.Log($"[LipSync] {name}: using real blendshape MouthOpen on {_shapes.Count} mesh(es) (+{System.Linq.Enumerable.Count(_shapes, s => s.wide >= 0)} with MouthWide)", this);
+                return;
+            }
+            {
+                var found = new System.Text.StringBuilder();
+                foreach (var r in renderers)
+                    if (r.sharedMesh != null && r.sharedMesh.blendShapeCount > 0)
+                        found.Append(r.name).Append(": ").Append(r.sharedMesh.blendShapeCount).Append(" shapes; ");
+                Debug.LogWarning($"[LipSync] {name}: NO MouthOpen blendshape found, using the generated jaw fallback (top lip will follow the bottom). " +
+                                 $"Blendshapes on the model: {(found.Length == 0 ? "none - reimport the character FBX (branch claude/face-shape-keys) and rerun Rebuild Placeholder Prefabs and Scenes" : found.ToString())}", this);
+            }
 
             GenerateJawShape(renderers);
         }
