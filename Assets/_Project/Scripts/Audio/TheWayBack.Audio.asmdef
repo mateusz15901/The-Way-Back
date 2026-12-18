@@ -1,0 +1,14 @@
+{
+    "name": "TheWayBack.Audio",
+    "rootNamespace": "TheWayBack.Audio",
+    "references": ["TheWayBack.Core"],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

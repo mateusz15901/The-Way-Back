@@ -1,0 +1,66 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4762448d86d46244186929ae565c6a5d, type: 3}
+  m_Name: Chapter01_TheDisappearance
+  m_EditorClassIdentifier: TheWayBack.Core::TheWayBack.Core.Flow.ChapterDefinition
+  chapterId: ch01
+  displayName: 'Chapter 1: The Disappearance'
+  segments:
+  - segmentId: drive
+    sceneName: 01_TheDrive
+    displayTitle: The Drive
+    isPlayable: 0
+    autosaveOnEnter: 1
+    fadeOutSeconds: 0
+    fadeInSeconds: 2.5
+  - segmentId: news_crash
+    sceneName: 02_NewsCrash
+    displayTitle: Breaking News
+    isPlayable: 0
+    autosaveOnEnter: 1
+    fadeOutSeconds: 0.5
+    fadeInSeconds: 0.8
+  - segmentId: rescue
+    sceneName: 03_EmergencyRescue
+    displayTitle: The Rescue
+    isPlayable: 0
+    autosaveOnEnter: 1
+    fadeOutSeconds: 1.5
+    fadeInSeconds: 0
+  - segmentId: hospital
+    sceneName: 04_Hospital
+    displayTitle: Ashby General
+    isPlayable: 0
+    autosaveOnEnter: 1
+    fadeOutSeconds: 2
+    fadeInSeconds: 0
+  - segmentId: police
+    sceneName: 05_PoliceInterview
+    displayTitle: The Interview
+    isPlayable: 0
+    autosaveOnEnter: 1
+    fadeOutSeconds: 1.5
+    fadeInSeconds: 2
+  - segmentId: news_missing
+    sceneName: 06_NewsMissing
+    displayTitle: Appeal
+    isPlayable: 0
+    autosaveOnEnter: 1
+    fadeOutSeconds: 1.5
+    fadeInSeconds: 0.8
+  - segmentId: jack_wakes
+    sceneName: 07_JackWakes
+    displayTitle: Jack
+    isPlayable: 1
+    autosaveOnEnter: 1
+    fadeOutSeconds: 3
+    fadeInSeconds: 0

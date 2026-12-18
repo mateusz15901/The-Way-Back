@@ -1,0 +1,95 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 969142b8f22372249ac487f259c425e5, type: 3}
+  m_Name: DLG_05_PoliceInterview
+  m_EditorClassIdentifier: TheWayBack.Narrative::TheWayBack.Narrative.DialogueAsset
+  dialogueId: 05_policeinterview
+  directorNotes: Interview room. DS Hale leads, calm and thorough. They believe him; they just need facts.
+  lines:
+  - speaker: {fileID: 11400000, guid: c0232030eb2e05c448da3995cb0db75c, type: 2}
+    text: Blake, I'm Detective Sergeant Hale, this is DC Moreno. Thanks for talking to us. Take your time.
+    voiceClip: {fileID: 0}
+    durationOverride: 0
+    pauseAfter: 0.45
+    setFlag: 
+  - speaker: {fileID: 11400000, guid: c0232030eb2e05c448da3995cb0db75c, type: 2}
+    text: Where were you travelling from last night?
+    voiceClip: {fileID: 0}
+    durationOverride: 0
+    pauseAfter: 0.45
+    setFlag: 
+  - speaker: {fileID: 11400000, guid: 0b99f0f320a99634295d63026d0fb478, type: 2}
+    text: Our dad's. In Fernley. We had dinner, left about half ten.
+    voiceClip: {fileID: 0}
+    durationOverride: 0
+    pauseAfter: 0.45
+    setFlag: 
+  - speaker: {fileID: 11400000, guid: 842b512c1bfd03048b69edaf8b37a7bb, type: 2}
+    text: And who was in the vehicle with you?
+    voiceClip: {fileID: 0}
+    durationOverride: 0
+    pauseAfter: 0.45
+    setFlag: 
+  - speaker: {fileID: 11400000, guid: 0b99f0f320a99634295d63026d0fb478, type: 2}
+    text: Jack. My brother. He was driving.
+    voiceClip: {fileID: 0}
+    durationOverride: 0
+    pauseAfter: 0.45
+    setFlag: 
+  - speaker: {fileID: 11400000, guid: c0232030eb2e05c448da3995cb0db75c, type: 2}
+    text: Can you tell us what happened before the crash?
+    voiceClip: {fileID: 0}
+    durationOverride: 0
+    pauseAfter: 0.45
+    setFlag: 
+  - speaker: {fileID: 11400000, guid: 0b99f0f320a99634295d63026d0fb478, type: 2}
+    text: There was a car behind us. Really close, full beams. It wouldn't overtake. Then... I don't know.
+    voiceClip: {fileID: 0}
+    durationOverride: 0
+    pauseAfter: 0.45
+    setFlag: 
+  - speaker: {fileID: 11400000, guid: c0232030eb2e05c448da3995cb0db75c, type: 2}
+    text: When the crews arrived, you were the only person in or near the car.
+    voiceClip: {fileID: 0}
+    durationOverride: 0
+    pauseAfter: 0.45
+    setFlag: 
+  - speaker: {fileID: 11400000, guid: 0b99f0f320a99634295d63026d0fb478, type: 2}
+    text: That's not possible. He was right there.
+    voiceClip: {fileID: 0}
+    durationOverride: 0
+    pauseAfter: 0.45
+    setFlag: 
+  - speaker: {fileID: 11400000, guid: c0232030eb2e05c448da3995cb0db75c, type: 2}
+    text: I'm not doubting you. We've got officers and a search team out on that road now.
+    voiceClip: {fileID: 0}
+    durationOverride: 0
+    pauseAfter: 0.45
+    setFlag: 
+  - speaker: {fileID: 11400000, guid: 842b512c1bfd03048b69edaf8b37a7bb, type: 2}
+    text: When was the last time you saw Jack?
+    voiceClip: {fileID: 0}
+    durationOverride: 0
+    pauseAfter: 0.45
+    setFlag: 
+  - speaker: {fileID: 11400000, guid: 0b99f0f320a99634295d63026d0fb478, type: 2}
+    text: Right before. He said my name. That's the last thing.
+    voiceClip: {fileID: 0}
+    durationOverride: 0
+    pauseAfter: 0.45
+    setFlag: 
+  - speaker: {fileID: 11400000, guid: c0232030eb2e05c448da3995cb0db75c, type: 2}
+    text: Okay. We're treating this as a missing person enquiry, and we'll keep you updated. Anything else you remember, you call me.
+    voiceClip: {fileID: 0}
+    durationOverride: 0
+    pauseAfter: 0.45
+    setFlag: 
