@@ -353,6 +353,10 @@ namespace TheWayBack.EditorTools
             instance.name = "Model";
             instance.transform.localPosition = Vector3.zero;
             instance.transform.localRotation = Quaternion.identity;
+            // Glass must let light through: otherwise headlights from behind (01_TheDrive) never reach the cabin.
+            foreach (var r in instance.GetComponentsInChildren<Renderer>(true))
+                if (r.name == "Glass" || Array.TrueForAll(r.sharedMaterials, m => m != null && m.name.StartsWith("Glass")))
+                    r.shadowCastingMode = ShadowCastingMode.Off;
             var dashGlow = PointLight(t, "DashGlow", new Vector3(0f, 1.0f, 1.0f), new Color(0.4f, 0.6f, 1f), 0.25f, 1.2f, LightShadows.None);
             dashGlow.name = "DashGlow";
             SpotLight(t, "Headlight_L", new Vector3(-0.6f, 0.75f, 2.9f), new Vector3(6f, 0f, 0f), new Color(1f, 0.95f, 0.85f), 12f, 45f, 50f);

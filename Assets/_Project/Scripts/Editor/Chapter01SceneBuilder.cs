@@ -304,16 +304,59 @@ namespace TheWayBack.EditorTools
             // Blake's eyes, passenger seat, glancing between Jack and the road.
             CinematicCamera(car.transform, new Vector3(0.38f, 1.12f, 0.05f), new Vector3(4f, -14f, 0f), 62f);
 
+            // The car that comes up behind them. Only its lights exist: nobody turns round, so no model is needed,
+            // but its beams have to flood the cabin and throw the brothers' shadow up the road ahead.
+            var follower = Group(env, "FollowingCar (lights only)");
+            var followerLights = new[]
+            {
+                SpotLight(follower.transform, "Headlight_L", new Vector3(-0.72f, 0.8f, 0f), Vector3.zero, new Color(0.92f, 0.95f, 1f), 0f, 30f, 60f),
+                SpotLight(follower.transform, "Headlight_R", new Vector3(0.72f, 0.8f, 0f), Vector3.zero, new Color(0.92f, 0.95f, 1f), 0f, 30f, 60f),
+            };
+            var headlights = follower.AddComponent<VehicleHeadlights>();
+            Set(headlights, "lights", followerLights);
+            Set(headlights, "followTarget", car.transform);
+
             var dialogue = D.LoadDialogue("DLG_01_TheDrive");
             var tl = TimelineBuilder.Create("TL_01_TheDrive");
-            double end = tl.Lines(dialogue, 2.5);
+            const double linesStart = 2.5;
+            double end = tl.Lines(dialogue, linesStart);
             double crash = end - 0.6; // Blake's last word is cut off by the impact
+
+            // Synced to Jack's "Someone's right up behind us. Full beams on.": dipped lights creep up from far back
+            // over the previous lines, then snap to full beam as he says it and sit close until the crash.
+            VehicleHeadlightsTrack headlightsTrack = null;
+            int fullBeamsLine = dialogue != null ? dialogue.lines.FindIndex(l => l.text.Contains("Full beams")) : -1;
+            if (fullBeamsLine >= 0)
+            {
+                double cue = TimelineBuilder.LineStart(dialogue, linesStart, fullBeamsLine);
+                headlightsTrack = tl.Asset.CreateTrack<VehicleHeadlightsTrack>(null, "Following Car Headlights");
+                HeadlightsClip(headlightsTrack, "Approaching (dipped)", cue - 9.0, 8.4, 0f, 1f, 0f, 0f, 70f, 9f);
+                HeadlightsClip(headlightsTrack, "Full beams", cue - 0.6, 0.8, 1f, 1f, 0f, 1f, 9f, 6f);
+                HeadlightsClip(headlightsTrack, "Tailgating", cue + 0.2, crash - cue - 0.2, 1f, 1f, 1f, 1f, 6f, 4.2f);
+            }
             tl.Shake(0, crash, 0.08f, 0.5, 0.1)                    // engine / road vibration
               .Shake(crash - 0.05, 1.6, 1f, 0.02, 1.0)             // impact
               .Audio("SFX", A("sfx_car_crash"), crash - 0.05)
               .Fade(crash + 0.12, 0.08, 0f, 1f)
               .Audio("SFX 2", A("sfx_tinnitus"), crash + 0.4, 0.6f);
-            Cinematic(tl.Finish(crash + 4.5), completeSegment: true);
+            var sequence = Cinematic(tl.Finish(crash + 4.5), completeSegment: true);
+            if (headlightsTrack != null) sequence.GetComponent<PlayableDirector>().SetGenericBinding(headlightsTrack, headlights);
+        }
+
+        private static void HeadlightsClip(VehicleHeadlightsTrack track, string name, double start, double duration,
+            float presenceFrom, float presenceTo, float highFrom, float highTo, float distanceFrom, float distanceTo)
+        {
+            var clip = track.CreateClip<VehicleHeadlightsClip>();
+            clip.start = System.Math.Max(0.0, start);
+            clip.duration = System.Math.Max(0.1, duration);
+            clip.displayName = name;
+            var asset = (VehicleHeadlightsClip)clip.asset;
+            asset.presenceFrom = presenceFrom;
+            asset.presenceTo = presenceTo;
+            asset.highBeamFrom = highFrom;
+            asset.highBeamTo = highTo;
+            asset.distanceFrom = distanceFrom;
+            asset.distanceTo = distanceTo;
         }
 
         // ------------------------------------------------------------------ 02/06 News
