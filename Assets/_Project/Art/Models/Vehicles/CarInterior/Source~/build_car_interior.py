@@ -239,6 +239,8 @@ def slab(p, corners, t, mat):
 # --------------------------------------------------------------------------- parts
 DX, PX = 0.38, -0.38          # driver (+X in Blender = Unity left), passenger
 SEAT_Y = -0.15                 # front seat centre (Unity z = +0.15)
+DRIVER_SEAT_Y = -0.47          # driver's seat further forward (Unity z = +0.47): ~0.5 m hip to wheel, ~0.9 m to pedals.
+                               # Unity's PrefabBuilder moves the seat there too until this FBX is re-exported.
 HUB = Vector((DX, -0.85, 0.92))
 WHEEL_N = Vector((0, math.cos(math.radians(25)), math.sin(math.radians(25))))   # towards driver
 WHEEL_U = Vector((0, -math.sin(math.radians(25)), math.cos(math.radians(25))))  # 12 o'clock
@@ -320,10 +322,9 @@ def build_column():
     return p
 
 
-def build_front_seat(name, cx):
+def build_front_seat(name, cx, y=SEAT_Y):
     s_out = 1 if cx > 0 else -1          # outboard direction (towards the door)
-    p = Part(name, origin=(cx, SEAT_Y, 0.0))
-    y = SEAT_Y
+    p = Part(name, origin=(cx, y, 0.0))
     box(p, (cx, y, 0.21), (0.40, 0.46, 0.20), PLA, bevel=0.02)                          # base riser
     for k in (-1, 1):
         beam(p, (cx + k * 0.17, y - 0.38, 0.125), (cx + k * 0.17, y + 0.34, 0.125), 0.03, 0.025, MET, bevel=0.005)
@@ -452,8 +453,9 @@ def build_seatbelts():
         beam(p, (s * 0.632, 0.215, 1.16), (s * 0.712, 0.215, 0.22), 0.045, 0.004, FAB, up=(s, 0, 0))
         box(p, (s * 0.635, 0.215, 1.17), (0.02, 0.06, 0.05), PLA, bevel=0.006)          # shoulder anchor
         bx = cx - s * 0.265
-        beam(p, (bx, SEAT_Y + 0.24, 0.32), (bx, SEAT_Y + 0.22, 0.44), 0.02, 0.012, PLA, up=(1, 0, 0))
-        box(p, (bx, SEAT_Y + 0.215, 0.47), (0.03, 0.03, 0.07), PLA, rot=(-15, 0, 0), bevel=0.008)
+        sy = DRIVER_SEAT_Y if cx == DX else SEAT_Y
+        beam(p, (bx, sy + 0.24, 0.32), (bx, sy + 0.22, 0.44), 0.02, 0.012, PLA, up=(1, 0, 0))
+        box(p, (bx, sy + 0.215, 0.47), (0.03, 0.03, 0.07), PLA, rot=(-15, 0, 0), bevel=0.008)
     return p
 
 
@@ -524,7 +526,7 @@ def build_glass():
 STEPS = [
     build_floor, build_dashboard, build_cluster, build_column, build_steering_wheel, build_pedals,
     build_console, build_gear_lever, build_handbrake,
-    lambda: build_front_seat("Seat_Driver", DX), lambda: build_front_seat("Seat_Passenger", PX), build_rear_seat,
+    lambda: build_front_seat("Seat_Driver", DX, DRIVER_SEAT_Y), lambda: build_front_seat("Seat_Passenger", PX), build_rear_seat,
     lambda: build_door("Door_FrontLeft_Driver", 1, True), lambda: build_door("Door_FrontRight", -1, True),
     lambda: build_door("Door_RearLeft", 1, False), lambda: build_door("Door_RearRight", -1, False),
     build_pillars, build_headliner, build_sun_visors, build_mirror, build_seatbelts, build_rear_trim,
