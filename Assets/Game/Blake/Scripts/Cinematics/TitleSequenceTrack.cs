@@ -19,16 +19,6 @@ namespace TheWayOut.Blake.Cinematics
             ScriptPlayable<TitleSequenceMixer>.Create(graph, inputCount);
     }
 
-    /// <summary>Marks the stretch of the Timeline during which the titles are drawn. Has no settings.</summary>
-    [Serializable]
-    public class TitleSequenceClip : PlayableAsset, ITimelineClipAsset
-    {
-        public ClipCaps clipCaps => ClipCaps.None;
-
-        public override Playable CreatePlayable(PlayableGraph graph, GameObject owner) =>
-            Playable.Create(graph);
-    }
-
     /// <summary>Feeds the Timeline time to the overlay while the clip is active, and hides it otherwise.</summary>
     public class TitleSequenceMixer : PlayableBehaviour
     {
