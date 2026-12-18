@@ -1,5 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
+using TheWayBack.Core;
+using TheWayBack.Narrative;
 
 namespace TheWayBack.Chapter01
 {
@@ -17,6 +19,9 @@ namespace TheWayBack.Chapter01
         [SerializeField, Tooltip("Displayed broadcast time, e.g. 06:12. Kept static and in-world, not the player's clock.")]
         private string broadcastTime = "06:12";
 
+        [SerializeField, Tooltip("How far subtitles are raised (1080p reference pixels) so they sit above the lower third and ticker.")]
+        private float subtitleRaise = 230f;
+
         [TextArea] public string headlineText;
         [TextArea] public string subheadlineText;
 
@@ -28,6 +33,12 @@ namespace TheWayBack.Chapter01
             if (subheadline != null) subheadline.text = subheadlineText;
             if (clock != null) clock.text = broadcastTime;
             if (ticker != null) _tickerStartX = ticker.anchoredPosition.x;
+            if (Services.Get<ISubtitleDisplay>() is SubtitleView subtitles) subtitles.SetVerticalOffset(subtitleRaise);
+        }
+
+        private void OnDestroy()
+        {
+            if (Services.Get<ISubtitleDisplay>() is SubtitleView subtitles) subtitles.ResetOffset();
         }
 
         private void Update()
