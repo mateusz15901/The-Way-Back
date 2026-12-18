@@ -26,6 +26,18 @@ NonCommercial (NC), NoDerivatives (ND) and ShareAlike (SA) licences are not allo
 | `Surfaces/dark_wooden_planks` | Dark Wooden Planks | https://polyhaven.com/a/dark_wooden_planks | CC0 | Mask packed, 1k | Dark wood |
 | `Surfaces/poly_wool_herringbone` | Poly Wool Herringbone | https://polyhaven.com/a/poly_wool_herringbone | CC0 | Mask packed, 1k | Upholstery, car seat cloth |
 | `Surfaces/cotton_jersey` | Cotton Jersey | https://polyhaven.com/a/cotton_jersey | CC0 | Mask packed, 1k | Bedding |
+| `Props/bleach_bottle` | Bleach Bottle (model) | https://polyhaven.com/a/bleach_bottle | CC0 | FBX + 1k maps, mask packed | Bleach on the table (07) |
+| `Props/cardboard_box_01` | Cardboard Box 01 (model) | https://polyhaven.com/a/cardboard_box_01 | CC0 | FBX + 1k maps, mask packed | Box by the dresser (07) |
+| `Props/painted_wooden_chair_02` | Painted Wooden Chair 02 (model) | https://polyhaven.com/a/painted_wooden_chair_02 | CC0 | FBX + 1k maps, mask packed | Chair in Jack's room (07) |
+| `Props/plastic_bottle_gallon` | Plastic Bottle Gallon (model) | https://polyhaven.com/a/plastic_bottle_gallon | CC0 | FBX + 1k maps, mask packed | Water jugs (07) |
+| `Props/trashbag` | Trashbag (model) | https://polyhaven.com/a/trashbag | CC0 | FBX + 1k maps, mask packed | Bin bag (07) |
+| `Props/wooden_bucket_01` | Wooden Bucket 01 (model) | https://polyhaven.com/a/wooden_bucket_01 | CC0 | FBX + 1k maps, mask packed | Bucket in the corner (07) |
+| `Props/wooden_table_02` | Wooden Table 02 (model) | https://polyhaven.com/a/wooden_table_02 | CC0 | FBX + 1k maps, mask packed | Table in Jack's room (07) |
+| `Props/small_plastic_torch` | Small Plastic Torch (model) | https://polyhaven.com/a/small_plastic_torch | CC0 | FBX + 1k maps, mask packed | The torch Jack picks up (07) |
+| `Props/rubber_boots` | Rubber Boots (model) | https://polyhaven.com/a/rubber_boots | CC0 | FBX + 1k maps, mask packed | Wellies under the coats (07) |
+| `Props/standing_picture_frame_01` | Standing Picture Frame 01 (model) | https://polyhaven.com/a/standing_picture_frame_01 | CC0 | FBX + 1k maps, mask packed | Photo frame on the dresser (07); its picture is replaced by our own |
+| (lighting of the photo in the frame, `Assets/Game/Jack/Art/Props/Textures/Photo_Porch.jpg`) | Veranda (HDRI, tonemapped JPG) | https://polyhaven.com/a/veranda | CC0 | Used as the sky light when rendering the photo (the couple are our own CC0 MPFB characters, rendered in Blender with `Assets/Game/Jack/Art/Props/Source~/render_porch_photo.py`) | Photo on the dresser (07) |
+| (newspaper photo, `Assets/Game/Jack/Art/Props/Textures/Newspaper.jpg`) | Garden Nook (HDRI, tonemapped JPG) | https://polyhaven.com/a/garden_nook | CC0 | Small greyscale crop | Old newspapers (07) |
 
 Mask format (`*_MaskMS.png`): R = metallic, G = ambient occlusion, A = smoothness (1 - roughness). Normal maps are OpenGL (Unity) style.
 

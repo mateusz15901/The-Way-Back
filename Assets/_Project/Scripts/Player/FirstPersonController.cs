@@ -1,5 +1,6 @@
 using UnityEngine;
 using TheWayBack.Core;
+using TheWayBack.Settings;
 
 namespace TheWayBack.Player
 {
@@ -72,13 +73,23 @@ namespace TheWayBack.Player
         {
             ControlLocks.Changed += OnControlLocksChanged;
             OnControlLocksChanged(ControlLocks.IsLocked);
+            GameSettings.Changed += ApplyFieldOfView;
+            ApplyFieldOfView();
         }
 
         private void OnDisable()
         {
             ControlLocks.Changed -= OnControlLocksChanged;
+            GameSettings.Changed -= ApplyFieldOfView;
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
+        }
+
+        // Player-chosen field of view (Settings screen). Cinematic cameras keep their authored FOV.
+        private void ApplyFieldOfView()
+        {
+            var cam = GetComponentInChildren<Camera>(true);
+            if (cam != null) cam.fieldOfView = GameSettings.FieldOfView;
         }
 
         private void OnControlLocksChanged(bool locked)
@@ -102,6 +113,9 @@ namespace TheWayBack.Player
             Vector2 degrees = input.LookIsFromGamepad
                 ? delta * (input.GamepadLookSpeed * Time.deltaTime)
                 : delta * mouseSensitivity;
+
+            if (!input.LookIsFromGamepad) degrees *= GameSettings.MouseSensitivity;
+            if (GameSettings.InvertY) degrees.y = -degrees.y;
 
             _yaw += degrees.x;
             _pitch = Mathf.Clamp(_pitch - degrees.y, minPitch, maxPitch);

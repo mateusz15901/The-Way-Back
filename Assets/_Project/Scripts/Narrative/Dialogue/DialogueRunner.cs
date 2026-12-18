@@ -18,6 +18,7 @@ namespace TheWayBack.Narrative
 
         private Coroutine _routine;
         private AudioSource _currentSource;
+        private readonly System.Collections.Generic.Dictionary<AudioSource, float> _baseVoiceVolume = new System.Collections.Generic.Dictionary<AudioSource, float>();
         private Action _onComplete;
         private bool _locksControl;
 
@@ -67,6 +68,10 @@ namespace TheWayBack.Narrative
                     if (_currentSource != null)
                     {
                         _currentSource.clip = line.voiceClip;
+                        // Voice slider: scale the source's own authored volume (remembered the first time it speaks).
+                        if (!_baseVoiceVolume.TryGetValue(_currentSource, out float baseVolume))
+                            _baseVoiceVolume[_currentSource] = baseVolume = _currentSource.volume;
+                        _currentSource.volume = baseVolume * TheWayBack.Settings.GameSettings.VoiceVolume;
                         _currentSource.Play();
                     }
                 }

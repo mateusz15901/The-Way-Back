@@ -12,6 +12,12 @@ Fir Tree 01, Fern 02, Grass Medium 01, Floor Tiles 08, White Plaster 02,
 Concrete Floor Worn 001, Beige Wall 001, Brown Planks 04,
 Dark Wooden Planks, Poly Wool Herringbone, Cotton Jersey
 
+Models from <b>Poly Haven</b> (polyhaven.com), CC0 1.0
+Wooden Table 02, Painted Wooden Chair 02, Small Plastic Torch,
+Plastic Bottle Gallon, Bleach Bottle, Wooden Bucket 01, Cardboard Box 01,
+Trashbag, Rubber Boots, Standing Picture Frame 01
+Lit with the Veranda HDRI; newspaper photo from the Garden Nook HDRI
+
 
 
 <b>THIRD-PARTY MUSIC AND SOUND</b>
@@ -26,6 +32,21 @@ Dark Wooden Planks, Poly Wool Herringbone, Cotton Jersey
 "Scary Hits & Risers 001" by Xinematix, freesound.org (CC0 1.0)
 "Cinematic Low Pitch Impact" by Jofae, freesound.org (CC0 1.0)
 "Sub Drop Smooth.wav" by newagesoup, freesound.org (CC0 1.0)
+
+
+
+<b>FONTS</b>
+
+Bebas Neue by Ryoichi Tsunekawa (Dharma Type), SIL Open Font License 1.1
+Courier Prime by Alan Dague-Greene (Quote-Unquote Apps), SIL Open Font License 1.1
+
+
+
+<b>MENU</b>
+
+Menu music is "Cavernous Drone" (credited above). Menu interface sounds are
+synthesised in the editor; the menu scene reuses the generated forest road
+from the opening drive.
 
 
 
