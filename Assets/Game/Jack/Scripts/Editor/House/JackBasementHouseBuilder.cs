@@ -48,8 +48,8 @@ namespace TheWayOut.Jack.EditorTools
         private const float UpY = 2.8f;                                     // upstairs floor level
         private const float BY = -2.6f;                                     // cellar floor level
 
-        // The cellar stairs run east along the north wall (x 8.42..11.2, z 6.2..7.2) and the house stairs run north along the hall's east wall.
-        private static readonly Rect CellarHole = new Rect(8.42f, 6.2f, 11.2f - 8.42f, 1.0f);       // x, z, width (x), depth (z)
+        // The cellar stairs rise east along the north wall (x 7.8..10.45, z 6.2..7.2) and the house stairs run north along the hall's east wall.
+        private static readonly Rect CellarHole = new Rect(7.75f, 6.2f, 10.45f - 7.75f, 1.0f);      // x, z, width (x), depth (z); ends at the cellar stairs' top riser
         private static readonly Rect HouseStairHole = new Rect(5.2f, 2.2f, 6.14f - 5.2f, 15 * 0.268f);   // top landing z 6.22..7.2 is a full metre deep
 
         private static readonly List<string> Report = new List<string>();
@@ -121,9 +121,13 @@ namespace TheWayOut.Jack.EditorTools
             BuildCellar();
             BuildGroundFloor();
             BuildUpstairs();
+            BuildGameplay();
+            // The layout numbers above make a small cottage; stretch it in plan so rooms and the hall feel like a real house.
+            // Doors, windows and wall thicknesses keep their size. Everything built after this uses warped coordinates.
+            EnlargeHouse(_cellar, _ground, _upper, _fixtures, _gameplay);
+            BuildStairRamps();
             BuildRoof();
             BuildOutside();
-            BuildGameplay();
 
             HouseKit.Finish();
             string summary = $"[JackHouse] 07_JackWakes built: {ModelsPlaced} models placed, {ModelsMissing} missing.";

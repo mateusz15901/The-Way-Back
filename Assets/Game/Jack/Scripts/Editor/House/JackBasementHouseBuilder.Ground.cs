@@ -107,7 +107,6 @@ namespace TheWayOut.Jack.EditorTools
                 var tread = SlabBox(stairs, $"Step {k}", new Vector3(x0, 0f, z0 + run * (k - 1)), new Vector3(x1, rise * k, z0 + run * k), _stairWood);
                 tread.AddComponent<SurfaceIdentifier>().footsteps = _stepsWood;
             }
-            StairRamp(stairs, "House Stair Ramp", new Vector3((x0 + x1) * 0.5f, 0f, z0), new Vector3((x0 + x1) * 0.5f, rise * steps, z0 + run * steps), x1 - x0, Vector3.right);
             // Balustrade on the open (west) side: newel posts, a sloped handrail and spindles.
             float zEnd = z0 + run * steps;
             Rail(stairs, "Stair Rail", new Vector3(x0 + 0.03f, 0.9f + rise, z0 + run), new Vector3(x0 + 0.03f, 0.9f + rise * steps, zEnd), 0.9f, 10);
@@ -160,8 +159,6 @@ namespace TheWayOut.Jack.EditorTools
 
             // Grandfather clock at the end of the hall, a coat of damp above the stairs.
             Prop("vintage_grandfather_clock_01", room, "Grandfather Clock", Floor(4.75f, 6.85f), South, height: 2.0f);
-            Quad(room, "Damp Hall", new Vector3(5.2f, 1.9f, Z1 - 0.105f), South, new Vector2(1.6f, 1.2f), Decal("DampHall", "Grime_Damp", new Color(1f, 1f, 1f, 0.8f)));
-            Quad(room, "Streaks Hall", new Vector3(XA + 0.065f, 1.2f, 4.7f), East, new Vector2(1.1f, 2.3f), Decal("StreaksHall", "Grime_Streaks", new Color(1f, 1f, 1f, 0.8f)));
         }
 
         // ------------------------------------------------------------------ lounge
@@ -186,7 +183,6 @@ namespace TheWayOut.Jack.EditorTools
             // A standard lamp by the sofa: the room's only light.
             var lamp = Own("FloorLamp", _fixtures, "Floor Lamp", Floor(3.55f, 3.7f), 0f);
             Lamp(lamp, Warm, 1.2f, 5.5f);
-            Quad(room, "Damp Lounge", new Vector3(X0 + 0.105f, 1.7f, 3.4f), East, new Vector2(1.5f, 1.3f), Decal("DampLounge", "Grime_Damp", new Color(1f, 1f, 1f, 0.75f)), 10f);
         }
 
         // ------------------------------------------------------------------ kitchen
@@ -255,7 +251,6 @@ namespace TheWayOut.Jack.EditorTools
 
             Prop("wicker_basket_01", room, "Basket", Floor(10.7f, 0.65f), North, height: 0.4f);
             CeilingLamp("Kitchen Light", new Vector3(8.7f, Height, 2.0f), 1.4f, 6.2f);
-            Quad(room, "Damp Kitchen", new Vector3(XB + 0.065f, 1.6f, 0.9f), East, new Vector2(1.5f, 1.3f), Decal("DampKitchen", "Grime_Damp", new Color(1f, 1f, 1f, 0.7f)));
         }
 
         // ------------------------------------------------------------------ dining room
@@ -280,7 +275,6 @@ namespace TheWayOut.Jack.EditorTools
                 var lamp = Own("TableLamp", _fixtures, "Dining Lamp", On(cabinet, 0.45f, 0f), 0f);
                 Lamp(lamp, Warm, 0.8f, 4.5f);
             }
-            Quad(room, "Damp Dining", new Vector3(XA - 0.065f, 1.7f, 6.0f), West, new Vector2(1.4f, 1.2f), Decal("DampDining", "Grime_Damp", new Color(1f, 1f, 1f, 0.7f)), 40f);
         }
 
         // ------------------------------------------------------------------ utility room (the cellar stairs go down here)
@@ -295,11 +289,11 @@ namespace TheWayOut.Jack.EditorTools
             Prop("rubber_boots", room, "Rubber Boots", Floor(9.6f, 4.45f), North, height: 0.34f, collider: false);
             Prop("wooden_stool_01", room, "Stool", Floor(8.0f, 4.55f), North, height: 0.45f);
 
-            // Rail round the cellar stairs hole on its south edge.
-            Rail(room, "Cellar Hole Rail", new Vector3(CellarHole.xMin, 0.95f, CellarHole.yMin), new Vector3(CellarHole.xMax - 0.05f, 0.95f, CellarHole.yMin), 0.95f, 5, solid: true);
+            // Rail round the cellar stairs hole on its south and west edges; the east end (the top step) stays open.
+            Rail(room, "Cellar Hole Rail", new Vector3(CellarHole.xMin + 0.03f, 0.95f, CellarHole.yMin + 0.03f), new Vector3(CellarHole.xMax - 0.05f, 0.95f, CellarHole.yMin + 0.03f), 0.95f, 5, solid: true);
+            Rail(room, "Cellar Hole Rail West", new Vector3(CellarHole.xMin + 0.03f, 0.95f, CellarHole.yMin + 0.03f), new Vector3(CellarHole.xMin + 0.03f, 0.95f, CellarHole.yMax - 0.05f), 0.95f, 2, solid: true);
 
             Pendant("Utility Bulb", new Vector3(7.8f, Height, 5.6f), 0.1f, Cold, 1.0f, 5.5f, true, 0.2f);
-            Quad(room, "Damp Utility", new Vector3(XB + 0.065f, 1.5f, 4.9f), East, new Vector2(1.3f, 1.2f), Decal("DampUtility", "Grime_Damp", new Color(1f, 1f, 1f, 0.8f)));
         }
     }
 }

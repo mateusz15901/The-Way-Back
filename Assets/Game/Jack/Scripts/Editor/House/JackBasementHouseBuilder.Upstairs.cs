@@ -73,7 +73,6 @@ namespace TheWayOut.Jack.EditorTools
             Pendant("Landing Bulb", new Vector3(5.2f, UpY + Height, 1.3f), 0.1f, Warm, 1.0f, 5f, true);
             Prop("hanging_picture_frame_01", room, "Picture", Floor(XA + 0.12f, 3.5f, UpY + 1.3f), East, height: 0.45f, collider: false);
             Prop("painted_wooden_nightstand", room, "Landing Table", Floor(4.55f, 0.55f, UpY), East, height: 0.65f);
-            Quad(room, "Streaks Landing", new Vector3(XB - 0.065f, UpY + 1.2f, 5.6f), West, new Vector2(1.1f, 2.3f), Decal("StreaksLanding", "Grime_Streaks", new Color(1f, 1f, 1f, 0.8f)));
         }
 
         // ------------------------------------------------------------------ master bedroom (the front door key is here)
@@ -154,7 +153,6 @@ namespace TheWayOut.Jack.EditorTools
             Prop("painted_wooden_chair_01", room, "Chair", Floor(2.9f, 4.8f, UpY), East, height: 0.9f, extraYaw: 20f);
             Prop("round_wooden_table_01", room, "Table", Floor(2.0f, 5.6f, UpY), South, height: 0.72f);
             Prop("vintage_oil_lamp", room, "Oil Lamp", Floor(2.0f, 5.6f, UpY + 0.74f), South, height: 0.28f, collider: false);
-            Quad(room, "Damp Spare Room", new Vector3(2.5f, UpY + 2.4f, 5.7f), Vector3.down, new Vector2(2.4f, 2.0f), Decal("DampSpare", "Grime_Damp", new Color(1f, 1f, 1f, 0.85f)), 15f);
         }
 
         // ------------------------------------------------------------------ study
@@ -175,7 +173,6 @@ namespace TheWayOut.Jack.EditorTools
             Prop("wooden_crate_01", room, "Crate", Floor(6.75f, 3.7f, UpY), East, longest: 0.5f, extraYaw: 8f);
             Prop("wall_clock", room, "Wall Clock", Floor(8.0f, ZM - 0.12f, UpY + 1.8f), South, height: 0.3f, collider: false);
             Prop("hanging_picture_frame_01", room, "Picture", Floor(10.3f, ZM - 0.12f, UpY + 1.4f), South, height: 0.5f, collider: false);
-            Quad(room, "Streaks Study", new Vector3(XB + 0.065f, UpY + 1.2f, 3.2f), East, new Vector2(1.2f, 2.3f), Decal("StreaksStudy", "Grime_Streaks", new Color(1f, 1f, 1f, 0.8f)));
         }
     }
 }
