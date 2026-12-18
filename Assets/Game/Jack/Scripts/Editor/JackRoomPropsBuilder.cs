@@ -1,41 +1,55 @@
 using System.Collections.Generic;
+using System.IO;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
+using TheWayBack.Audio;
 using TheWayBack.EditorTools;
 using D = TheWayBack.EditorTools.Chapter01DataBuilder;
 
 namespace TheWayOut.Jack.EditorTools
 {
     /// <summary>
-    /// Art pass on 07_JackWakes: swaps the greybox stand-ins in Jack's room and the hallway for real CC0 models from
-    /// Poly Haven (table, chair, torch, water jugs, framed photo, rubber boots) and adds lived-in clutter (bleach,
-    /// bucket, cardboard box, bin bag, old newspapers). Tins get printed labels, the shopping list becomes a torn
-    /// notebook page, the coats get wool fabric and sleeves, and the photo frame finally shows a photo.
+    /// Art pass on 07_JackWakes. Swaps the greybox stand-ins in Jack's room and the hallway for real models:
+    /// CC0 Poly Haven models (table, chair, torch, picture frame, rubber boots, water jugs, bleach, bucket, box,
+    /// bin bag) and our own Blender-built ones (hanging coats, a sealed water bottle, an old stained mattress with
+    /// pillow and blanket, the hall landline). Also gives the boarded window a real frame, glass and the night behind
+    /// it, prints labels on the tins, turns the shopping list into a torn notebook page, puts an old photo of an
+    /// older couple on their porch in the frame, and swaps the "someone upstairs" sound for muffled footsteps.
     /// <para>
     /// Gameplay is untouched: every interactable keeps its components, name and save id; only what it looks like
-    /// (and its collider, fitted to the new model) changes. Models live in
-    /// <c>Assets/Game/Shared/Art/ThirdParty/PolyHaven/Props</c>; our own textures in <c>Assets/Game/Jack/Art/Props</c>.
-    /// Materials are generated into <c>Assets/Game/Jack/Art/Generated</c> (not committed).
+    /// (and its collider, fitted to the new model) changes. A placeholder is only hidden once its model is in place,
+    /// and each item is dressed on its own, so one missing file never leaves a hole in the room.
+    /// </para>
+    /// <para>
+    /// Files: Poly Haven models in <c>Assets/Game/Shared/Art/ThirdParty/PolyHaven/Props</c>; our models, textures and
+    /// sounds in <c>Assets/Game/Jack/Art/Props</c> and <c>Assets/Game/Jack/Audio</c> (Blender sources in the
+    /// <c>Source~</c> folder there). Materials are generated into <c>Assets/Game/Jack/Art/Generated</c> (not committed).
     /// </para>
     /// <para>
     /// Runs automatically at the end of every 07_JackWakes rebuild, after the other scene 07 additions (bark props,
-    /// Fold hints), so it can dress what they built. "Tools > The Way Back > Chapter 1 > Dress Jack's Room (07)"
-    /// applies it to the existing scene.
+    /// Fold hints, hall phone), so it can dress what they built. "Tools > The Way Back > Chapter 1 > Dress Jack's
+    /// Room (07)" applies it to the existing scene.
     /// </para>
     /// </summary>
     [InitializeOnLoad]
     public static class JackRoomPropsBuilder
     {
         public const string RootName = "Jack Room Dressing";
-        private const string ModelRoot = "Assets/Game/Shared/Art/ThirdParty/PolyHaven/Props";
-        private const string TextureRoot = "Assets/Game/Jack/Art/Props/Textures";
+        private const string PolyHavenRoot = "Assets/Game/Shared/Art/ThirdParty/PolyHaven/Props";
+        private const string PropsRoot = "Assets/Game/Jack/Art/Props";
+        private const string OwnModels = PropsRoot + "/Models";
+        private const string TextureRoot = PropsRoot + "/Textures";
+        private const string SoundRoot = "Assets/Game/Jack/Audio/SFX/07_Upstairs";
         private const string MaterialFolder = "Assets/Game/Jack/Art/Generated/Materials";
         private const string WoolSet = "Assets/Game/Shared/Art/ThirdParty/PolyHaven/Surfaces/poly_wool_herringbone/poly_wool_herringbone";
+        private const string PlanksSet = "Assets/Game/Shared/Art/ThirdParty/PolyHaven/Surfaces/brown_planks_04/brown_planks_04";
 
         // Bedroom inner x -1.8..1.8, z -2.1..2.1, floor y 0 (see Chapter01SceneBuilder.BuildJack). Door: east wall, z 1.2.
+
+        private static int _dressed, _skipped;
 
         static JackRoomPropsBuilder()
         {
@@ -73,79 +87,118 @@ namespace TheWayOut.Jack.EditorTools
             EditorSceneManager.SaveScene(scene);
         }
 
-        /// <summary>Dresses the open 07_JackWakes scene. Anything it can't find is skipped with a warning.</summary>
+        /// <summary>Dresses the open 07_JackWakes scene. Anything it can't do is skipped with a warning naming why.</summary>
         public static void AddToOpenScene()
         {
+            _dressed = _skipped = 0;
+            if (LfsMissing()) return;
             var scene = SceneManager.GetActiveScene();
             var root = new GameObject(RootName).transform;
-            int missing = 0;
 
-            // --- Furniture: the greybox table and chair stay for their colliders, the models replace their look.
-            var table = FindByPrefix(scene, "PH_Table");
-            if (table != null)
+            Step("table", () => SwapPrefabLook(scene, "PH_Table", PolyHaven("wooden_table_02"), root, 0f, height: 0.76f));
+            Step("chair", () => SwapPrefabLook(scene, "PH_Chair", PolyHaven("painted_wooden_chair_02"), root, 180f, height: 0.92f));
+            Step("mattress", () => SwapPrefabLook(scene, "PH_Mattress", Own("OldMattress"), root, 0f, longest: 1.9f));
+
+            Step("water bottle", () => Reskin(Find(scene, "Water_Bottle"), Own("WaterBottle"), height: 0.325f, yaw: 20f));
+            Step("torch", () => Reskin(Find(scene, "Pickup_Torch"), PolyHaven("small_plastic_torch"), longest: 0.2f, yaw: 30f, upright: false));
+            Step("photo", () => DressPhoto(scene));
+            Step("note", () => DressNote(scene));
+            Step("tins", () => DressTins(scene));
+            Step("coats", () => DressCoats(scene));
+            Step("boots", () => DressBoots(scene));
+            Step("window", () => DressWindow(scene));
+            Step("phone", () => DressPhone(scene));
+            Step("upstairs sound", () => DressUpstairs(scene));
+
+            // Clutter. Everything someone keeping a person in this room for a while would leave behind.
+            Step("clutter", () =>
             {
-                var at = Bottom(table, 0f);
-                Hide(table);
-                Place("wooden_table_02", root, "Table", at, table.transform.eulerAngles.y, height: 0.76f);
-            }
-            else missing++;
+                // The rest of the water from the list, in gallon jugs by the mattress.
+                Place(PolyHaven("plastic_bottle_gallon"), root, "Water Jug (spare)", new Vector3(-0.1f, 0f, -1.9f), 200f, longest: 0.27f);
+                Place(PolyHaven("plastic_bottle_gallon"), root, "Water Jug (spare)", new Vector3(-0.02f, 0f, -1.62f), 160f, longest: 0.27f);
+                // "bleach" is on the shopping list; here it is, on the table.
+                Place(PolyHaven("bleach_bottle"), root, "Bleach", new Vector3(0.38f, 0.76f, -1.85f), 200f, height: 0.29f);
+                // A bucket in the corner. No one says what it's for.
+                Place(PolyHaven("wooden_bucket_01"), root, "Bucket", new Vector3(1.52f, 0f, -1.78f), 30f, height: 0.33f);
+                // North wall, beside the dresser: a box of stuff and a pile of old local papers.
+                Place(PolyHaven("cardboard_box_01"), root, "Cardboard Box", new Vector3(0.2f, 0f, 1.76f), 8f, height: 0.34f);
+                Newspapers(root, new Vector3(0.68f, 0f, 1.78f), -14f);
+                // A full bin bag by the window wall.
+                Place(PolyHaven("trashbag"), root, "Bin Bag", new Vector3(-1.48f, 0f, 0.9f), 70f, height: 0.5f);
+                return true;
+            });
 
-            var chair = FindByPrefix(scene, "PH_Chair");
-            if (chair != null)
+            string summary = $"[JackRoomProps] 07_JackWakes dressed: {_dressed} item(s) done, {_skipped} skipped.";
+            if (_skipped > 0) Debug.LogWarning(summary + " The messages above say why; skipped items keep their greybox look.");
+            else Debug.Log(summary);
+        }
+
+        private static void Step(string what, System.Func<bool> action)
+        {
+            try
             {
-                var at = Bottom(chair, 0f);
-                Hide(chair);
-                Place("painted_wooden_chair_02", root, "Chair", at, chair.transform.eulerAngles.y + 180f, height: 0.92f);
+                if (action()) _dressed++;
+                else { _skipped++; Debug.LogWarning($"[JackRoomProps] Skipped the {what}."); }
             }
-            else missing++;
+            catch (System.Exception e)
+            {
+                _skipped++;
+                Debug.LogError($"[JackRoomProps] The {what} failed: {e.Message}\n{e.StackTrace}");
+            }
+        }
 
-            // --- Interactables: keep the object (components, save id), swap what it looks like.
-            missing += Reskin(scene, "Water_Bottle", "plastic_bottle_gallon", longest: 0.27f, yaw: 25f) ? 0 : 1;
-            missing += Reskin(scene, "Pickup_Torch", "small_plastic_torch", longest: 0.2f, yaw: 30f, standUpright: false) ? 0 : 1;
-            missing += DressPhoto(scene) ? 0 : 1;
-            missing += DressNote(scene) ? 0 : 1;
-            missing += DressTins(scene) ? 0 : 1;
-            missing += DressCoatsAndBoots(scene) ? 0 : 1;
-
-            // --- Clutter. Everything a person keeping someone in this room for a while would leave behind.
-            // The rest of the six-pack of water from the list, by the mattress.
-            Place("plastic_bottle_gallon", root, "Water Jug (spare)", new Vector3(-0.1f, 0f, -1.9f), 200f, longest: 0.27f);
-            Place("plastic_bottle_gallon", root, "Water Jug (spare)", new Vector3(-0.02f, 0f, -1.62f), 160f, longest: 0.27f);
-            // "bleach" is on the shopping list; here it is, on the table.
-            Place("bleach_bottle", root, "Bleach", new Vector3(0.38f, 0.76f, -1.85f), 200f, height: 0.29f);
-            // A bucket in the corner. No one says what it's for.
-            Place("wooden_bucket_01", root, "Bucket", new Vector3(1.52f, 0f, -1.78f), 30f, height: 0.33f);
-            // North wall, beside the dresser: a box of stuff and a pile of old local papers.
-            Place("cardboard_box_01", root, "Cardboard Box", new Vector3(0.2f, 0f, 1.76f), 8f, height: 0.34f);
-            Newspapers(root, new Vector3(0.68f, 0f, 1.78f), -14f);
-            // A full bin bag by the window wall.
-            Place("trashbag", root, "Bin Bag", new Vector3(-1.48f, 0f, 0.9f), 70f, height: 0.5f);
-
-            if (missing > 0)
-                Debug.LogWarning($"[JackRoomProps] {missing} item(s) in 07_JackWakes weren't found and were left as greybox.");
-            else
-                Debug.Log("[JackRoomProps] Jack's room dressed with CC0 models (Poly Haven).");
+        /// <summary>
+        /// Model and texture files arrive through Git LFS. Without it they are small text pointers that Unity can't
+        /// import, which leaves white materials and missing models. Says so loudly instead.
+        /// </summary>
+        private static bool LfsMissing()
+        {
+            foreach (var path in new[] { PolyHaven("wooden_table_02"), Own("OldMattress"), TextureRoot + "/Photo_Porch.jpg" })
+            {
+                if (!File.Exists(path)) continue;
+                var head = new byte[24];
+                using (var f = File.OpenRead(path)) f.Read(head, 0, head.Length);
+                if (System.Text.Encoding.ASCII.GetString(head).StartsWith("version https://git-lfs"))
+                {
+                    Debug.LogError("[JackRoomProps] Model and texture files are Git LFS pointers, not the real files " +
+                                   $"({path}). Run 'git lfs install' then 'git lfs pull' (or pull again in GitHub Desktop), " +
+                                   "then Rebuild again. Jack's room was left as greybox.");
+                    return true;
+                }
+            }
+            return false;
         }
 
         // ------------------------------------------------------------------ individual items
+
+        private static bool SwapPrefabLook(Scene scene, string prefix, string model, Transform root, float extraYaw,
+            float height = 0f, float longest = 0f)
+        {
+            var target = FindByPrefix(scene, prefix);
+            if (target == null) return false;
+            var at = Bottom(target);
+            var placed = Place(model, root, target.name.Replace("PH_", ""), at, target.transform.eulerAngles.y + extraYaw, height, longest);
+            if (placed == null) return false;
+            Hide(target);          // only now: the greybox stays visible if the model couldn't be loaded
+            return true;
+        }
 
         private static bool DressPhoto(Scene scene)
         {
             var photo = Find(scene, "Photo_Frame");
             if (photo == null) return false;
-            var model = Reskin(photo, "standing_picture_frame_01", longest: 0.25f, yaw: 0f);
-            if (model == null) return false;
+            if (!Reskin(photo, PolyHaven("standing_picture_frame_01"), longest: 0.25f, yaw: 0f)) return false;
 
             // Turn the frame so the picture faces into the room (towards the mattress), whatever the model's axes.
+            var frame = photo.transform.GetChild(photo.transform.childCount - 1).gameObject;
             var facing = new Vector3(-0.15f, 0f, -1f).normalized;
-            var normal = SubmeshNormal(model, "artwork");
+            var normal = SubmeshNormal(frame, "photo");
             if (normal.sqrMagnitude > 0.01f)
             {
                 normal.y = 0f;
                 float turn = Vector3.SignedAngle(normal.normalized, facing, Vector3.up);
-                var bottom = WorldBounds(model).center;
-                model.transform.RotateAround(bottom, Vector3.up, turn);
-                FitCollider(photo, model);
+                frame.transform.RotateAround(WorldBounds(frame).center, Vector3.up, turn);
+                FitCollider(photo, frame);
             }
             return true;
         }
@@ -153,11 +206,9 @@ namespace TheWayOut.Jack.EditorTools
         private static bool DressNote(Scene scene)
         {
             var note = Find(scene, "Note_ShoppingList");
-            if (note == null) return false;
             var tex = LoadTexture(TextureRoot + "/Note_Page");
-            if (tex == null) return false;
-            var material = Lit("M_Jack_NotePage", tex, Color.white, 0.15f, alphaClip: true);
-            note.GetComponent<Renderer>().sharedMaterial = material;
+            if (note == null || tex == null) return false;
+            note.GetComponent<Renderer>().sharedMaterial = Lit("M_Jack_NotePage", tex, Color.white, 0.15f, alphaClip: true);
             return true;
         }
 
@@ -188,13 +239,38 @@ namespace TheWayOut.Jack.EditorTools
             return i > 0;
         }
 
-        private static bool DressCoatsAndBoots(Scene scene)
+        /// <summary>The three Fold coats: a modelled coat on each hook instead of the two boxes.</summary>
+        private static bool DressCoats(Scene scene)
         {
             var coats = Find(scene, "Fold Coats and Boots");
             if (coats == null) return false;
-            var wool = Lit("M_Jack_CoatWool", LoadTexture(WoolSet + "_BaseColor"), new Color(0.34f, 0.37f, 0.27f), 0.2f,
-                normal: LoadTexture(WoolSet + "_Normal"), tiling: 3f);
+            int done = 0;
+            var jackets = new List<Transform>();
+            foreach (Transform child in coats.transform)
+                if (child.name == "Jacket") jackets.Add(child);
+            foreach (var jacket in jackets)
+            {
+                // Hangs from the hook rail (1.78 m) down past the bench; front faces into the hallway (-X).
+                var hook = new Vector3(jacket.position.x + 0.02f, jacket.position.y + 1.8f, jacket.position.z);
+                var coat = Place(Own("HangingCoat"), jacket, "Coat", hook - new Vector3(0f, 1.08f, 0f),
+                    coats.transform.eulerAngles.y - 90f, height: 1.08f);
+                if (coat == null) continue;
+                foreach (var part in new[] { "Body", "Collar" })
+                {
+                    var t = jacket.Find(part);
+                    if (t != null) t.GetComponent<Renderer>().enabled = false;
+                }
+                done++;
+            }
+            return done > 0;
+        }
 
+        /// <summary>The same pair of muddy wellies under every coat.</summary>
+        private static bool DressBoots(Scene scene)
+        {
+            var coats = Find(scene, "Fold Coats and Boots");
+            if (coats == null) return false;
+            int done = 0;
             var jackets = new List<Transform>();
             foreach (Transform child in coats.transform)
                 if (child.name == "Jacket") jackets.Add(child);
@@ -202,27 +278,88 @@ namespace TheWayOut.Jack.EditorTools
             {
                 var boots = new List<GameObject>();
                 foreach (Transform part in jacket)
-                {
                     if (part.name == "Boot") boots.Add(part.gameObject);
-                    else if (part.name == "Body" || part.name == "Collar") part.GetComponent<Renderer>().sharedMaterial = wool;
-                }
-                // Sleeves hanging down the front of the coat, and a hood bunched behind the collar.
-                foreach (float side in new[] { -1f, 1f })
-                    GreyboxKit.Box(jacket, "Sleeve", new Vector3(-0.06f, 1.3f, side * 0.15f), new Vector3(0.09f, 0.66f, 0.1f), wool,
-                        new Vector3(side * 4f, 0f, 3f), collider: false);
-                GreyboxKit.Box(jacket, "Hood", new Vector3(0.05f, 1.66f, 0f), new Vector3(0.1f, 0.16f, 0.28f), wool,
-                    new Vector3(0f, 0f, -12f), collider: false);
-
-                // The same pair of muddy wellies under every coat.
                 if (boots.Count == 0) continue;
-                var at = Bottom(boots[0], 0f);
+                var at = Bottom(boots[0]);
                 at.z = jacket.position.z;
+                var pair = Place(PolyHaven("rubber_boots"), jacket, "Rubber Boots", at, coats.transform.eulerAngles.y + 90f,
+                    height: 0.36f, keepNodes: "dirt");
+                if (pair == null) continue;
                 foreach (var b in boots) b.GetComponent<Renderer>().enabled = false;
-                var pair = Place("rubber_boots", jacket, "Rubber Boots", at, coats.transform.eulerAngles.y + 90f, height: 0.36f,
-                    keepNodes: "dirt");
-                if (pair == null) foreach (var b in boots) b.GetComponent<Renderer>().enabled = true;
+                done++;
             }
-            return jackets.Count > 0;
+            return done > 0;
+        }
+
+        /// <summary>
+        /// The boards were just planks on a wall. Now there is a window behind them: frame, sill, glass on the room
+        /// side (the boards are screwed on from the outside, as Jack says) and the night showing through the gaps.
+        /// </summary>
+        private static bool DressWindow(Scene scene)
+        {
+            var window = Find(scene, "BoardedWindow");
+            if (window == null) return false;
+            var frameMat = Lit("M_Jack_WindowFrame", LoadTexture(PlanksSet + "_BaseColor"), new Color(0.85f, 0.82f, 0.75f), 0.35f, tiling: 0.4f);
+            var night = Lit("M_Jack_NightOutside", null, new Color(0.01f, 0.012f, 0.02f), 0.1f);
+            night.EnableKeyword("_EMISSION");
+            night.SetColor("_EmissionColor", new Color(0.02f, 0.03f, 0.06f));
+            night.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+
+            // The window group sits on the west wall (inner face at local x = -0.02); local +X points into the room.
+            var g = GreyboxKit.Group(window.transform, "Window", Vector3.zero).transform;
+            GreyboxKit.Box(g, "Night Behind Boards", new Vector3(-0.017f, 1.43f, 0f), new Vector3(0.002f, 1.0f, 1.12f), night, collider: false);
+            GreyboxKit.Box(g, "Frame Top", new Vector3(0f, 1.98f, 0f), new Vector3(0.07f, 0.08f, 1.32f), frameMat, collider: false);
+            GreyboxKit.Box(g, "Frame Bottom", new Vector3(0f, 0.9f, 0f), new Vector3(0.07f, 0.06f, 1.32f), frameMat, collider: false);
+            GreyboxKit.Box(g, "Frame Left", new Vector3(0f, 1.44f, -0.62f), new Vector3(0.07f, 1.14f, 0.08f), frameMat, collider: false);
+            GreyboxKit.Box(g, "Frame Right", new Vector3(0f, 1.44f, 0.62f), new Vector3(0.07f, 1.14f, 0.08f), frameMat, collider: false);
+            GreyboxKit.Box(g, "Sill", new Vector3(0.06f, 0.86f, 0f), new Vector3(0.14f, 0.035f, 1.4f), frameMat, collider: false);
+            GreyboxKit.Box(g, "Glazing Bar", new Vector3(0.03f, 1.44f, 0f), new Vector3(0.025f, 1.02f, 0.035f), frameMat, collider: false);
+            var glass = GreyboxKit.Box(g, "Glass", new Vector3(0.028f, 1.44f, 0f), new Vector3(0.004f, 1.02f, 1.16f), Glass(), collider: false);
+            glass.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+            return true;
+        }
+
+        /// <summary>The hall landline: a modelled base, keypad and coiled cord; the handset is a model too.</summary>
+        private static bool DressPhone(Scene scene)
+        {
+            var phone = Find(scene, "Landline");
+            if (phone == null) return false;
+            var baseObj = phone.transform.Find("Base");
+            var keypad = phone.transform.Find("Keypad");
+            var handset = phone.transform.Find("Handset (on cradle)");
+            if (baseObj == null || handset == null) return false;
+            var handsetAt = Bottom(handset.gameObject);
+            if (!Reskin(baseObj.gameObject, Own("Phone_Base"), longest: 0.25f, yaw: 0f)) return false;
+            if (keypad != null) keypad.GetComponent<Renderer>().enabled = false;
+            // The handset lies across the cradle forks; PhoneCall hides this object while it's off the hook.
+            handsetAt.y = phone.transform.position.y + 0.082f;
+            Reskin(handset.gameObject, Own("Phone_Handset"), longest: 0.21f, yaw: 0f, at: handsetAt);
+            return true;
+        }
+
+        /// <summary>
+        /// "Someone is upstairs" was a creak plus a thud every 14-32 s, which sounded like a door opening and closing.
+        /// Now it's slow, muffled footsteps through the ceiling, less often.
+        /// </summary>
+        private static bool DressUpstairs(Scene scene)
+        {
+            var upstairs = Find(scene, "Upstairs Presence");
+            var emitter = upstairs != null ? upstairs.GetComponent<RandomSoundEmitter>() : null;
+            if (emitter == null) return false;
+            var clips = new List<Object>();
+            foreach (var n in new[] { "01", "02", "03" })
+            {
+                var c = AssetDatabase.LoadAssetAtPath<AudioClip>($"{SoundRoot}/sfx_upstairs_steps_{n}.wav");
+                if (c != null) clips.Add(c);
+            }
+            if (clips.Count == 0) return false;
+            var so = new SerializedObject(emitter);
+            var list = so.FindProperty("clips");
+            list.arraySize = clips.Count;
+            for (int i = 0; i < clips.Count; i++) list.GetArrayElementAtIndex(i).objectReferenceValue = clips[i];
+            so.FindProperty("intervalSeconds").vector2Value = new Vector2(40f, 90f);
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return true;
         }
 
         private static void Newspapers(Transform parent, Vector3 position, float yaw)
@@ -234,66 +371,77 @@ namespace TheWayOut.Jack.EditorTools
                     new Vector3(0.3f, 0.01f, 0.4f), paper, new Vector3(0f, (i * 37 % 11) - 5f, 0f), collider: i == 5);
         }
 
-        // ------------------------------------------------------------------ helpers
+        // ------------------------------------------------------------------ placing models
+
+        private static string PolyHaven(string model) => $"{PolyHavenRoot}/{model}/{model}.fbx";
+        private static string Own(string model) => $"{OwnModels}/{model}.fbx";
 
         /// <summary>
         /// Swaps a greybox primitive's look for a model: the object keeps its components (interactable, pickup, save id)
         /// and gets the model as a child, a unit scale and a box collider around the model.
         /// </summary>
-        private static bool Reskin(Scene scene, string name, string model, float longest, float yaw, bool standUpright = true)
+        private static bool Reskin(GameObject target, string model, float height = 0f, float longest = 0f, float yaw = 0f,
+            bool upright = true, Vector3? at = null)
         {
-            var go = Find(scene, name);
-            return go != null && Reskin(go, model, longest, yaw, standUpright) != null;
-        }
-
-        private static GameObject Reskin(GameObject target, string model, float longest, float yaw, bool standUpright = true)
-        {
-            var bottom = Bottom(target, 0f);
+            if (target == null) return false;
+            var bottom = at ?? Bottom(target);
             float worldYaw = target.transform.eulerAngles.y + yaw;
-            var instance = Place(model, null, model, bottom, worldYaw, longest: longest);
-            if (instance == null) return null;
+            var instance = Place(model, null, Path.GetFileNameWithoutExtension(model), bottom, worldYaw, height, longest);
+            if (instance == null) return false;
 
             Object.DestroyImmediate(target.GetComponent<Collider>());
             Object.DestroyImmediate(target.GetComponent<MeshRenderer>());
             Object.DestroyImmediate(target.GetComponent<MeshFilter>());
             // Unit scale and upright, so the model child isn't skewed by the primitive's old non-uniform scale.
+            var keep = new List<Transform>();
+            foreach (Transform child in target.transform) keep.Add(child);
+            foreach (var c in keep) c.SetParent(null, true);
             target.transform.localScale = Vector3.one;
-            if (standUpright) target.transform.rotation = Quaternion.Euler(0f, target.transform.eulerAngles.y, 0f);
-            else target.transform.rotation = Quaternion.identity;
+            target.transform.rotation = upright ? Quaternion.Euler(0f, target.transform.eulerAngles.y, 0f) : Quaternion.identity;
+            foreach (var c in keep) c.SetParent(target.transform, true);
             instance.transform.SetParent(target.transform, true);
             FitCollider(target, instance);
-            return instance;
+            return true;
         }
 
         /// <summary>
-        /// Instantiates a Poly Haven model with its bottom centre at <paramref name="bottomCentre"/> (world), turned by
+        /// Instantiates a model with its bottom centre at <paramref name="bottomCentre"/> (world), turned by
         /// <paramref name="yaw"/> and scaled uniformly to a real-world size: its height, or its longest side.
         /// <paramref name="keepNodes"/> hides every mesh whose name doesn't contain it (models with variants).
         /// </summary>
-        private static GameObject Place(string model, Transform parent, string name, Vector3 bottomCentre, float yaw,
+        private static GameObject Place(string modelPath, Transform parent, string name, Vector3 bottomCentre, float yaw,
             float height = 0f, float longest = 0f, string keepNodes = null)
         {
-            var asset = AssetDatabase.LoadAssetAtPath<GameObject>($"{ModelRoot}/{model}/{model}.fbx");
+            var asset = AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
             if (asset == null)
             {
-                Debug.LogWarning($"[JackRoomProps] Model {model} not found (is Git LFS installed and pulled?).");
+                Debug.LogWarning($"[JackRoomProps] Can't load model {modelPath}" +
+                                 (File.Exists(modelPath) ? " (the file is there but Unity didn't import it; look for an import error in the Console)." : " (file missing)."));
                 return null;
             }
             var go = (GameObject)PrefabUtility.InstantiatePrefab(asset);
             go.name = name;
             if (parent != null) go.transform.SetParent(parent, false);
             go.transform.position = Vector3.zero;
-            go.transform.rotation = Quaternion.Euler(0f, yaw, 0f) * go.transform.rotation;
-            go.transform.localScale = Vector3.one;
+            go.transform.rotation = Quaternion.Euler(0f, yaw, 0f) * asset.transform.rotation;
+            go.transform.localScale = asset.transform.localScale;
 
+            string model = Path.GetFileNameWithoutExtension(modelPath);
+            int visible = 0;
             foreach (var r in go.GetComponentsInChildren<Renderer>(true))
             {
                 if (keepNodes != null && !r.name.ToLowerInvariant().Contains(keepNodes)) { r.enabled = false; continue; }
                 r.sharedMaterials = MaterialsFor(model, r.sharedMaterials);
+                visible++;
+            }
+            if (visible == 0)
+            {
+                Debug.LogWarning($"[JackRoomProps] {modelPath} has no visible meshes.");
+                Object.DestroyImmediate(go);
+                return null;
             }
 
             var b = WorldBounds(go);
-            if (b.size == Vector3.zero) return go;
             float size = height > 0f ? b.size.y : Mathf.Max(b.size.x, b.size.y, b.size.z);
             float target = height > 0f ? height : longest;
             if (size > 0.0001f && target > 0f) go.transform.localScale *= target / size;
@@ -302,27 +450,47 @@ namespace TheWayOut.Jack.EditorTools
             return go;
         }
 
+        // ------------------------------------------------------------------ materials
+
         /// <summary>Our URP materials for a model's slots, matched by the FBX material names.</summary>
         private static Material[] MaterialsFor(string model, Material[] slots)
         {
             var result = new Material[slots.Length];
             for (int i = 0; i < slots.Length; i++)
-            {
-                string slot = slots[i] != null ? slots[i].name.ToLowerInvariant() : "";
-                if (slot.Contains("glass")) result[i] = Glass();
-                else if (slot.Contains("artwork")) result[i] = Lit("M_Jack_PhotoPorch", LoadTexture(TextureRoot + "/Photo_Porch"), Color.white, 0.35f);
-                else if (model == "rubber_boots") result[i] = ModelMaterial(model, "rubber_boots_dirty");
-                else result[i] = ModelMaterial(model, model);
-            }
+                result[i] = MaterialFor(model, slots[i] != null ? slots[i].name.ToLowerInvariant() : "");
             return result;
         }
 
-        private static Material ModelMaterial(string model, string set)
+        private static Material MaterialFor(string model, string slot)
         {
-            string prefix = $"{ModelRoot}/{model}/{set}";
+            if (slot.Contains("artwork")) return Lit("M_Jack_Photo", LoadTexture(TextureRoot + "/Photo_Porch"), Color.white, 0.35f);
+            if (slot.Contains("glass")) return Glass();
+            if (slot.StartsWith("coat_wool"))
+                return Lit("M_Jack_CoatWool", LoadTexture(WoolSet + "_BaseColor"), new Color(0.36f, 0.38f, 0.28f), 0.15f,
+                    normal: LoadTexture(WoolSet + "_Normal"), tiling: 2.5f);
+            if (slot.StartsWith("blanket"))
+                return Lit("M_Jack_Blanket", LoadTexture(WoolSet + "_BaseColor"), new Color(0.42f, 0.38f, 0.33f), 0.1f,
+                    normal: LoadTexture(WoolSet + "_Normal"), tiling: 2f);
+            if (slot.StartsWith("mattress"))
+                return Lit("M_Jack_OldMattress", LoadTexture(TextureRoot + "/OldMattress_BaseColor"), new Color(0.75f, 0.72f, 0.64f), 0.12f);
+            if (slot.StartsWith("bottle_plastic")) return Transparent("M_Jack_BottlePlastic", new Color(0.78f, 0.88f, 0.95f, 0.32f));
+            if (slot.StartsWith("bottle_label")) return Lit("M_Jack_BottleLabel", LoadTexture(TextureRoot + "/WaterBottle_Label"), Color.white, 0.4f);
+            if (slot.StartsWith("bottle_cap")) return Lit("M_Jack_BottleCap", null, new Color(0.12f, 0.3f, 0.62f), 0.5f);
+            if (slot.StartsWith("phone_plastic")) return Lit("M_Jack_PhonePlastic", null, new Color(0.64f, 0.58f, 0.47f), 0.55f);
+            if (slot.StartsWith("phone_keys")) return Lit("M_Jack_PhoneKeys", null, new Color(0.86f, 0.84f, 0.78f), 0.45f);
+            if (slot.StartsWith("phone_cord")) return Lit("M_Jack_PhoneCord", null, new Color(0.6f, 0.55f, 0.45f), 0.5f);
+            if (model == "rubber_boots") return PolyHavenMaterial(model, "rubber_boots_dirty", new Color(0.12f, 0.16f, 0.1f));
+            return PolyHavenMaterial(model, model, new Color(0.5f, 0.5f, 0.5f));
+        }
+
+        /// <summary>A Poly Haven model's own texture set. If a texture didn't import, falls back to a plain colour, never white.</summary>
+        private static Material PolyHavenMaterial(string model, string set, Color fallback)
+        {
+            string prefix = $"{PolyHavenRoot}/{model}/{set}";
             var color = LoadTexture(prefix + "_BaseColor");
+            if (color == null) Debug.LogWarning($"[JackRoomProps] No colour texture for {set} ({prefix}_BaseColor.jpg/png).");
             bool clip = AssetDatabase.LoadAssetAtPath<Texture2D>(prefix + "_BaseColor.png") != null;
-            return Lit("M_PH_" + set, color, Color.white, 0.5f, normal: LoadTexture(prefix + "_Normal"),
+            return Lit("M_PH_" + set, color, color != null ? Color.white : fallback, 0.5f, normal: LoadTexture(prefix + "_Normal"),
                 mask: LoadTexture(prefix + "_MaskMS"), alphaClip: clip);
         }
 
@@ -348,13 +516,15 @@ namespace TheWayOut.Jack.EditorTools
             return material;
         }
 
-        private static Material Glass()
+        private static Material Glass() => Transparent("M_Jack_Glass", new Color(0.85f, 0.9f, 0.92f, 0.12f));
+
+        private static Material Transparent(string name, Color color)
         {
-            var material = LoadOrCreate("M_Jack_Glass");
-            material.color = new Color(0.85f, 0.9f, 0.92f, 0.12f);
+            var material = LoadOrCreate(name);
+            material.color = color;
             material.SetFloat("_Surface", 1f);
             material.SetFloat("_Blend", 0f);
-            material.SetFloat("_Smoothness", 0.95f);
+            material.SetFloat("_Smoothness", 0.92f);
             material.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
             material.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
             material.SetFloat("_ZWrite", 0f);
@@ -393,16 +563,18 @@ namespace TheWayOut.Jack.EditorTools
             return null;
         }
 
+        // ------------------------------------------------------------------ helpers
+
         private static void Hide(GameObject go)
         {
             foreach (var r in go.GetComponentsInChildren<Renderer>()) r.enabled = false;
         }
 
-        /// <summary>Bottom centre of an object's visible bounds, raised by <paramref name="lift"/>.</summary>
-        private static Vector3 Bottom(GameObject go, float lift)
+        /// <summary>Bottom centre of an object's visible bounds.</summary>
+        private static Vector3 Bottom(GameObject go)
         {
             var b = WorldBounds(go);
-            return new Vector3(b.center.x, b.min.y + lift, b.center.z);
+            return new Vector3(b.center.x, b.min.y, b.center.z);
         }
 
         private static Bounds WorldBounds(GameObject go)
@@ -411,7 +583,7 @@ namespace TheWayOut.Jack.EditorTools
             var bounds = new Bounds(go.transform.position, Vector3.zero);
             foreach (var r in go.GetComponentsInChildren<Renderer>())
             {
-                if (!r.enabled && r.gameObject != go) continue;
+                if (!r.enabled) continue;
                 if (!any) { bounds = r.bounds; any = true; }
                 else bounds.Encapsulate(r.bounds);
             }
@@ -421,7 +593,8 @@ namespace TheWayOut.Jack.EditorTools
         private static void FitCollider(GameObject target, GameObject model)
         {
             var b = WorldBounds(model);
-            var box = target.GetComponent<BoxCollider>() ?? target.AddComponent<BoxCollider>();
+            var box = target.GetComponent<BoxCollider>();
+            if (box == null) box = target.AddComponent<BoxCollider>();
             box.center = target.transform.InverseTransformPoint(b.center);
             var size = target.transform.InverseTransformVector(b.size);
             box.size = new Vector3(Mathf.Abs(size.x), Mathf.Abs(size.y), Mathf.Abs(size.z)) + Vector3.one * 0.02f;
@@ -432,12 +605,13 @@ namespace TheWayOut.Jack.EditorTools
         {
             foreach (var r in model.GetComponentsInChildren<MeshRenderer>())
             {
-                var mesh = r.GetComponent<MeshFilter>()?.sharedMesh;
+                var filter = r.GetComponent<MeshFilter>();
+                var mesh = filter != null ? filter.sharedMesh : null;
                 if (mesh == null) continue;
                 var mats = r.sharedMaterials;
                 for (int i = 0; i < mats.Length && i < mesh.subMeshCount; i++)
                 {
-                    if (mats[i] == null || !mats[i].name.ToLowerInvariant().Contains(slot == "artwork" ? "photoporch" : slot)) continue;
+                    if (mats[i] == null || !mats[i].name.ToLowerInvariant().Contains(slot)) continue;
                     var normals = mesh.normals;
                     var sum = Vector3.zero;
                     foreach (int index in mesh.GetTriangles(i)) sum += normals[index];

@@ -36,7 +36,7 @@ NonCommercial (NC), NoDerivatives (ND) and ShareAlike (SA) licences are not allo
 | `Props/small_plastic_torch` | Small Plastic Torch (model) | https://polyhaven.com/a/small_plastic_torch | CC0 | FBX + 1k maps, mask packed | The torch Jack picks up (07) |
 | `Props/rubber_boots` | Rubber Boots (model) | https://polyhaven.com/a/rubber_boots | CC0 | FBX + 1k maps, mask packed | Wellies under the coats (07) |
 | `Props/standing_picture_frame_01` | Standing Picture Frame 01 (model) | https://polyhaven.com/a/standing_picture_frame_01 | CC0 | FBX + 1k maps, mask packed | Photo frame on the dresser (07); its picture is replaced by our own |
-| (photo in the frame, `Assets/Game/Jack/Art/Props/Textures/Photo_Porch.jpg`) | Veranda (HDRI, tonemapped JPG) | https://polyhaven.com/a/veranda | CC0 | Perspective crop, faded and aged like an old print | Photo on the dresser (07) |
+| (lighting of the photo in the frame, `Assets/Game/Jack/Art/Props/Textures/Photo_Porch.jpg`) | Veranda (HDRI, tonemapped JPG) | https://polyhaven.com/a/veranda | CC0 | Used as the sky light when rendering the photo (the couple are our own CC0 MPFB characters, rendered in Blender with `Assets/Game/Jack/Art/Props/Source~/render_porch_photo.py`) | Photo on the dresser (07) |
 | (newspaper photo, `Assets/Game/Jack/Art/Props/Textures/Newspaper.jpg`) | Garden Nook (HDRI, tonemapped JPG) | https://polyhaven.com/a/garden_nook | CC0 | Small greyscale crop | Old newspapers (07) |
 
 Mask format (`*_MaskMS.png`): R = metallic, G = ambient occlusion, A = smoothness (1 - roughness). Normal maps are OpenGL (Unity) style.
