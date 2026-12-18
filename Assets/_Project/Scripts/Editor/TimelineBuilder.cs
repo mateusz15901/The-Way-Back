@@ -113,9 +113,13 @@ namespace TheWayBack.EditorTools
             var clip = track.CreateClip(audioClip);
             clip.start = start;
             if (duration > 0) clip.duration = duration;
-            var asset = (AudioPlayableAsset)clip.asset;
-            asset.volume = volume;
-            asset.loop = loop;
+            // AudioPlayableAsset keeps volume/loop in private serialized fields, so set them via SerializedObject.
+            var so = new SerializedObject(clip.asset);
+            var volumeProp = so.FindProperty("m_ClipProperties.volume");
+            if (volumeProp != null) volumeProp.floatValue = volume;
+            var loopProp = so.FindProperty("m_Loop");
+            if (loopProp != null) loopProp.boolValue = loop;
+            so.ApplyModifiedPropertiesWithoutUndo();
             return this;
         }
 
