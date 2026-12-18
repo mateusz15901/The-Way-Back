@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
+using TheWayBack.Chapter01;
 
 namespace TheWayBack.EditorTools
 {
@@ -21,8 +22,10 @@ namespace TheWayBack.EditorTools
 
         /// <param name="fallbackOffset">Where the capsule placeholder sits inside the prefab (e.g. sunk for "kneeling").</param>
         /// <param name="wheelCentre">Driving pose: steering wheel hub in the prefab's local space (hands are placed on its rim).</param>
+        /// <param name="rightFoot">Driving pose: accelerator pad centre, prefab space.</param>
+        /// <param name="leftFoot">Driving pose: where the left foot rests (foot rest or clutch), prefab space.</param>
         public static GameObject MakePerson(string prefabName, string character, Pose pose, Material clothing, Material skin,
-            Vector3 fallbackOffset = default, Vector3? wheelCentre = null)
+            Vector3 fallbackOffset = default, Vector3? wheelCentre = null, Vector3? rightFoot = null, Vector3? leftFoot = null)
         {
             var model = string.IsNullOrEmpty(character) ? null : LoadModel(character);
             if (model == null)
@@ -43,7 +46,13 @@ namespace TheWayBack.EditorTools
             foreach (var t in instance.GetComponentsInChildren<Transform>(true)) bones[t.name] = t;
 
             ApplyPose(instance.transform, bones, pose);
-            if (pose == Pose.Driving) HandsOnWheel(bones, wheelCentre ?? new Vector3(0f, 0.92f, 0.62f));
+            if (pose == Pose.Driving)
+            {
+                HandsOnWheel(root, wheelCentre ?? new Vector3(0f, 0.92f, 0.55f));
+                // After the hands: the grip may have slid him forward in the seat.
+                if (rightFoot.HasValue) FootOnPedal(bones, "r", rightFoot.Value, 35f, 17f);
+                if (leftFoot.HasValue) FootOnPedal(bones, "l", leftFoot.Value, 40f, 25f);
+            }
 
             // Collider sized to the pose.
             var col = root.AddComponent<CapsuleCollider>();
@@ -137,40 +146,54 @@ namespace TheWayBack.EditorTools
             if (pose == Pose.Seated) model.position += Vector3.back * 0.12f; // hips back into the seat
             if (pose == Pose.Driving)
             {
-                // Lean into the wheel a little so it's within reach.
+                // Back against the seat back (reclined about 14°), head brought level again.
                 var spine = B("spine_01");
-                if (spine != null) spine.rotation = Quaternion.AngleAxis(14f, Vector3.right) * spine.rotation;
+                if (spine != null) spine.rotation = Quaternion.AngleAxis(-13f, Vector3.right) * spine.rotation;
+                var neck = B("neck_01");
+                if (neck != null) neck.rotation = Quaternion.AngleAxis(10f, Vector3.right) * neck.rotation;
             }
         }
 
-        private static void HandsOnWheel(Dictionary<string, Transform> b, Vector3 hub)
+        /// <summary>Steering column tilt from vertical, matching the car interior model (Source~/build_car_interior.py).</summary>
+        public const float ColumnTiltDegrees = 25f;
+
+        /// <summary>
+        /// Wraps the hands round the rim with the same solver the scene uses at runtime (<see cref="SteeringWheelGrip"/>),
+        /// so the prefab already looks right; in 01_TheDrive the component then follows the turning wheel.
+        /// </summary>
+        private static void HandsOnWheel(GameObject root, Vector3 hub)
         {
-            foreach (var s in new[] { "l", "r" })
+            var grip = root.AddComponent<SteeringWheelGrip>();
+            float tilt = ColumnTiltDegrees * Mathf.Deg2Rad;
+            grip.Solve(new SteeringWheelGrip.WheelFrame
             {
-                if (!b.TryGetValue($"upperarm_{s}", out var upper) || !b.TryGetValue($"lowerarm_{s}", out var lower) ||
-                    !b.TryGetValue($"hand_{s}", out var hand)) continue;
-                float side = Mathf.Sign(upper.position.x - hub.x);
-                // Quarter-to-three grip, a little behind the rim so the fingers wrap it.
-                var grip = hub + new Vector3(side * 0.17f, 0.04f, -0.05f);
-                TwoBoneIK(upper, lower, hand, grip, new Vector3(side * 0.6f, -1f, -0.2f));
-            }
+                hub = hub,
+                towardsDriver = new Vector3(0f, Mathf.Sin(tilt), -Mathf.Cos(tilt)),
+                up = new Vector3(0f, Mathf.Cos(tilt), Mathf.Sin(tilt)),
+                radius = 0.183f,
+                thickness = 0.02f,
+                angle = 0f,
+            });
         }
 
-        /// <summary>Places hand at target (world) by bending upper/lower; hint is the direction the elbow should point.</summary>
-        private static void TwoBoneIK(Transform upper, Transform lower, Transform hand, Vector3 target, Vector3 hint)
+        /// <summary>
+        /// Puts the ball of the foot on a pedal pad (tilted 'padDegrees' back from vertical, facing the driver) with the
+        /// heel down towards the floor: two-bone leg IK to the ankle, then the foot aimed at the pad.
+        /// </summary>
+        private static void FootOnPedal(Dictionary<string, Transform> b, string s, Vector3 pad, float padDegrees, float footPitch)
         {
-            Vector3 root = upper.position;
-            float a = Vector3.Distance(upper.position, lower.position);
-            float c = Vector3.Distance(lower.position, hand.position);
-            Vector3 toT = target - root;
-            float d = Mathf.Clamp(toT.magnitude, 0.01f, a + c - 0.001f);
-            Vector3 dir = toT.normalized;
-            float cosA = Mathf.Clamp((a * a + d * d - c * c) / (2f * a * d), -1f, 1f);
-            float sinA = Mathf.Sqrt(1f - cosA * cosA);
-            Vector3 bend = (hint - Vector3.Dot(hint, dir) * dir).normalized;
-            Vector3 elbow = root + dir * (a * cosA) + bend * (a * sinA);
-            Aim(upper, lower, elbow - root);
-            Aim(lower, hand, target - lower.position);
+            if (!b.TryGetValue($"thigh_{s}", out var thigh) || !b.TryGetValue($"calf_{s}", out var calf) ||
+                !b.TryGetValue($"foot_{s}", out var foot) || !b.TryGetValue($"ball_{s}", out var ball)) return;
+            float a = padDegrees * Mathf.Deg2Rad;
+            Vector3 padNormal = new Vector3(0f, Mathf.Sin(a), -Mathf.Cos(a));          // faces up and back at the driver
+            Vector3 ballTarget = pad + padNormal * 0.03f;                                  // sole thickness
+            float p = footPitch * Mathf.Deg2Rad;
+            Vector3 footDir = new Vector3(0f, Mathf.Sin(p), Mathf.Cos(p));                // heel low, toes up on the pad
+            float footLength = Vector3.Distance(foot.position, ball.position);
+            Vector3 ankleTarget = ballTarget - footDir * footLength;
+            float side = s == "r" ? 1f : -1f;
+            SteeringWheelGrip.TwoBoneIK(thigh, calf, foot, ankleTarget, new Vector3(side * 0.15f, 1f, 0.6f)); // knees up, a little out
+            Aim(foot, ball, ballTarget - foot.position);
         }
 
         /// <summary>Rotates bone so that the direction bone -> child points along dir (world space).</summary>

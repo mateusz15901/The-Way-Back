@@ -49,7 +49,7 @@ namespace TheWayBack.EditorTools
             // People: the Blender/MPFB model when it's in Art/Models/Characters, else a capsule placeholder.
             PersonProp("PH_Person_Jack", "Jack", CharacterModels.Pose.Standing, "M_Fabric", rebuild);
             PersonProp("PH_Person_Jack_Driving", "Jack", CharacterModels.Pose.Driving, "M_Fabric", rebuild, new Vector3(0f, -0.25f, 0f),
-                SteeringWheelFrom(DriverSeat));
+                SteeringWheelFrom(DriverSeat), AcceleratorPedal - DriverSeat, FootRest - DriverSeat);
             PersonProp("PH_Person_Paramedic", "Paramedic", CharacterModels.Pose.Standing, "M_Uniform_Paramedic", rebuild);
             PersonProp("PH_Person_Paramedic_Kneeling", "Paramedic", CharacterModels.Pose.Kneeling, "M_Uniform_Paramedic", rebuild, new Vector3(0f, -0.55f, 0f));
             PersonProp("PH_Person_Nurse", "Nurse", CharacterModels.Pose.Standing, "M_Uniform_Medical", rebuild);
@@ -329,8 +329,8 @@ namespace TheWayBack.EditorTools
             Box(t, "Door_R", new Vector3(0.78f, 0.7f, 0.3f), new Vector3(0.06f, 0.7f, 1.8f), trim);
             Box(t, "APillar_L", new Vector3(-0.72f, 1.15f, 1.15f), new Vector3(0.06f, 0.5f, 0.06f), plastic, new Vector3(-30f, 0f, 0f), collider: false);
             Box(t, "APillar_R", new Vector3(0.72f, 1.15f, 1.15f), new Vector3(0.06f, 0.5f, 0.06f), plastic, new Vector3(-30f, 0f, 0f), collider: false);
-            Box(t, "SeatBase_Driver", new Vector3(-0.38f, 0.35f, 0.15f), new Vector3(0.52f, 0.15f, 0.55f), trim);
-            Box(t, "SeatBack_Driver", new Vector3(-0.38f, 0.75f, -0.15f), new Vector3(0.52f, 0.7f, 0.12f), trim, new Vector3(-12f, 0f, 0f));
+            Box(t, "SeatBase_Driver", new Vector3(-0.38f, 0.35f, DriverSeatZ), new Vector3(0.52f, 0.15f, 0.55f), trim);
+            Box(t, "SeatBack_Driver", new Vector3(-0.38f, 0.75f, DriverSeatZ - 0.3f), new Vector3(0.52f, 0.7f, 0.12f), trim, new Vector3(-12f, 0f, 0f));
             Box(t, "SeatBase_Passenger", new Vector3(0.38f, 0.35f, 0.15f), new Vector3(0.52f, 0.15f, 0.55f), trim);
             Box(t, "SeatBack_Passenger", new Vector3(0.38f, 0.75f, -0.15f), new Vector3(0.52f, 0.7f, 0.12f), trim, new Vector3(-12f, 0f, 0f));
             Primitive(PrimitiveType.Cylinder, t, "SteeringWheel", new Vector3(-0.38f, 0.92f, 0.85f), new Vector3(0.38f, 0.015f, 0.38f), plastic, new Vector3(65f, 0f, 0f), collider: false);
@@ -353,6 +353,14 @@ namespace TheWayBack.EditorTools
             instance.name = "Model";
             instance.transform.localPosition = Vector3.zero;
             instance.transform.localRotation = Quaternion.identity;
+            // Driver's seat forward to a realistic distance from the wheel and pedals. Idempotent: does nothing once the
+            // model itself has the seat there (see Source~/build_car_interior.py, DRIVER_SEAT_Y).
+            foreach (var part in instance.GetComponentsInChildren<Transform>(true))
+            {
+                if (part.name != "Seat_Driver") continue;
+                float z = part.position.z - instance.transform.position.z;
+                if (z < DriverSeatZ - 0.01f) part.position += Vector3.forward * (DriverSeatZ - z);
+            }
             // Glass must let light through: otherwise headlights from behind (01_TheDrive) never reach the cabin.
             foreach (var r in instance.GetComponentsInChildren<Renderer>(true))
                 if (r.name == "Glass" || Array.TrueForAll(r.sharedMaterials, m => m != null && m.name.StartsWith("Glass")))
@@ -441,11 +449,25 @@ namespace TheWayBack.EditorTools
         }
 
         private static void PersonProp(string name, string character, CharacterModels.Pose pose, string clothing, bool rebuild,
-            Vector3 fallbackOffset = default, Vector3? wheelCentre = null) =>
-            Prop(name, rebuild, () => CharacterModels.MakePerson(name, character, pose, M(clothing), M("M_Skin"), fallbackOffset, wheelCentre));
+            Vector3 fallbackOffset = default, Vector3? wheelCentre = null, Vector3? rightFoot = null, Vector3? leftFoot = null) =>
+            Prop(name, rebuild, () => CharacterModels.MakePerson(name, character, pose, M(clothing), M("M_Skin"), fallbackOffset,
+                wheelCentre, rightFoot, leftFoot));
 
-        /// <summary>Where the driver prefab sits inside PH_CarInterior (Chapter01SceneBuilder uses the same value).</summary>
-        public static readonly Vector3 DriverSeat = new Vector3(-0.38f, 0f, 0.1f);
+        /// <summary>
+        /// How far (car z) the driver's seat cushion centre sits. The Blender model had it at 0.15, which left the
+        /// driver 0.75 m from the wheel hub and 1.1 m from the pedals; 0.53 lets him sit back against the seat with a gentle bend in his arms, knees bent, feet on the pedals.
+        /// </summary>
+        public const float DriverSeatZ = 0.53f;
+
+        /// <summary>
+        /// Where the driver prefab sits inside PH_CarInterior (Chapter01SceneBuilder uses the same value): the hip
+        /// joint, about 13 cm in front of the bottom of the seat back.
+        /// </summary>
+        public static readonly Vector3 DriverSeat = new Vector3(-0.38f, 0f, DriverSeatZ - 0.12f);
+
+        /// <summary>Accelerator pad centre and the left foot rest (dead pedal), car space; from Source~/build_car_interior.py.</summary>
+        public static readonly Vector3 AcceleratorPedal = new Vector3(-0.25f, 0.225f, 1.265f);
+        public static readonly Vector3 FootRest = new Vector3(-0.62f, 0.20f, 1.24f);
 
         /// <summary>The car model's steering wheel hub relative to a person placed at seat, or null without the model.</summary>
         private static Vector3? SteeringWheelFrom(Vector3 seat)
