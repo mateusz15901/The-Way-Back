@@ -21,7 +21,7 @@ namespace TheWayBack.EditorTools
     /// Scene contents: Menu Camera (MenuCameraDrift), Environment (forest road, weather, passing headlights),
     /// [MenuAudio], [MainMenu] (MainMenuController, MenuScreenManager, MenuIntro), EventSystem, Menu Canvas.
     /// </summary>
-    internal static class MainMenuBuilder
+    internal static partial class MainMenuBuilder
     {
         private const string GenFolder = ProjectPaths.Root + "/Art/Generated/Menu";
         private const string BebasPath = "Assets/Game/Blake/Fonts/BebasNeue-Regular.ttf";

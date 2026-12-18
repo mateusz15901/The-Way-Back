@@ -69,6 +69,7 @@ namespace TheWayBack.EditorTools
                 "Jack, 27, has not been seen since Tuesday night's crash   •   Search teams working in woodland near Ashby Vale   •   Anyone with information is asked to contact police   •   Appeal shared more than 40,000 times online   •   ",
                 "18:47"));
             Build(D.JackScene, rebuild, BuildJack);
+            if (rebuild || !MainMenuBuilder.PauseMenuExists) BuildPauseMenu();
         }
 
         public static void ApplyBuildSettings()
@@ -248,6 +249,9 @@ namespace TheWayBack.EditorTools
         // ------------------------------------------------------------------ 00 Main menu
 
         private static void BuildMainMenu() => MainMenuBuilder.Build();
+
+        // In-game Escape menu prefab (Resources), built with the other generated assets on every Rebuild.
+        private static void BuildPauseMenu() => MainMenuBuilder.BuildPauseMenu();
 
         // ------------------------------------------------------------------ 01 The Drive
 

@@ -117,6 +117,8 @@ InitTestScene*.unity*
 # Rebuild recreates these on every run, so they are never committed.
 /[Aa]ssets/_Project.meta
 /[Aa]ssets/_Project/Art/Generated/
+/[Aa]ssets/_Project/Resources/TheWayBack/PauseMenu.prefab
+/[Aa]ssets/_Project/Resources/TheWayBack/PauseMenu.prefab.meta
 /[Aa]ssets/_Project/Art/Generated.meta
 /[Aa]ssets/_Project/Settings/Rendering/VP_Drive_Night.asset
 /[Aa]ssets/_Project/Settings/Rendering/VP_Drive_Night.asset.meta
