@@ -64,7 +64,7 @@ def export(name, objects):
     print("exported", name)
 
 
-def loft(name, rings, closed_bottom=False):
+def loft(name, rings, closed_bottom=False, closed_top=False):
     """rings: list of lists of (x, y, z) with the same count; bridges them into a tube."""
     me = bpy.data.meshes.new(name); bm = bmesh.new()
     vs = [[bm.verts.new(p) for p in ring] for ring in rings]
@@ -72,6 +72,11 @@ def loft(name, rings, closed_bottom=False):
     for a, b in zip(vs, vs[1:]):
         for i in range(n):
             bm.faces.new((a[i], a[(i + 1) % n], b[(i + 1) % n], b[i]))
+    if closed_bottom:
+        bm.faces.new(vs[-1])
+    if closed_top:
+        bm.faces.new(vs[0][::-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     bm.normal_update(); bm.to_mesh(me); bm.free()
     o = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(o)
     return o
@@ -128,9 +133,9 @@ def coat():
             z = -0.17 - t * 0.6
             x = s * (0.215 - t * 0.035)
             y = -0.03 - t * 0.045
-            r = 0.062 - t * 0.012
-            rs.append(ellipse(x, y, z, r * 0.85, r, n=16))
-        sl = loft(f"Sleeve_{'L' if s < 0 else 'R'}", rs)
+            r = 0.058 - t * 0.01
+            rs.append(ellipse(x, y, z, r, r * 0.92, n=20))
+        sl = loft(f"Sleeve_{'L' if s < 0 else 'R'}", rs, closed_bottom=True)
         finish(sl, mat("coat_wool"), subsurf=1); parts.append(sl)
     # Hood bunched up behind the collar.
     bpy.ops.mesh.primitive_uv_sphere_add(segments=20, ring_count=12, radius=1, location=(0, 0.035, -0.06))
@@ -208,19 +213,19 @@ def mattress():
     finish(p, mat("mattress")); uv_project(p, "cube")
 
     # Blanket: dropped on the bottom two thirds and shoved to one side (cloth simulation).
-    bpy.ops.mesh.primitive_grid_add(x_subdivisions=48, y_subdivisions=48, size=1, location=(0.1, -0.35, 0.45))
-    b = bpy.context.active_object; b.name = "Blanket"; b.scale = (1.25, 1.2, 1); bpy.ops.object.transform_apply(scale=True)
+    bpy.ops.mesh.primitive_grid_add(x_subdivisions=56, y_subdivisions=56, size=1, location=(0.05, -0.5, 0.32))
+    b = bpy.context.active_object; b.name = "Blanket"; b.scale = (1.0, 0.85, 1); bpy.ops.object.transform_apply(scale=True)
     b.rotation_euler = (0, 0, math.radians(8)); bpy.ops.object.transform_apply(rotation=True)
-    for v in b.data.vertices: v.co.z += 0.05 * math.sin(v.co.x * 7) * math.cos(v.co.y * 5)
+    for v in b.data.vertices: v.co.z += 0.06 * math.sin(v.co.x * 9 + 1) * math.cos(v.co.y * 7) + 0.03 * math.sin(v.co.x * 23) * math.sin(v.co.y * 19)
     floor = bpy.ops.mesh.primitive_plane_add(size=6, location=(0, 0, 0)); fl = bpy.context.active_object
     for o in (m, p, fl):
         o.modifiers.new("col", 'COLLISION'); o.collision.thickness_outer = 0.006; o.collision.cloth_friction = 8
     cl = b.modifiers.new("cloth", 'CLOTH'); cl.settings.quality = 6; cl.settings.mass = 0.4
-    cl.settings.tension_stiffness = 12; cl.settings.bending_stiffness = 0.6
+    cl.settings.tension_stiffness = 8; cl.settings.bending_stiffness = 0.15
     cl.collision_settings.distance_min = 0.006; cl.collision_settings.use_self_collision = False
-    sc = bpy.context.scene; sc.frame_start = 1; sc.frame_end = 45
-    cl.point_cache.frame_end = 45
-    for f in range(1, 46): sc.frame_set(f)
+    sc = bpy.context.scene; sc.frame_start = 1; sc.frame_end = 90
+    cl.point_cache.frame_end = 90
+    for f in range(1, 91): sc.frame_set(f)
     bpy.context.view_layer.objects.active = b
     bpy.ops.object.modifier_apply(modifier="cloth")
     for o in (m, p, fl):
@@ -245,7 +250,7 @@ def mattress():
         inside = np.clip(1 - d, 0, 1) ** 0.6
         rim = np.exp(-((d - 1.0) ** 2) / 0.004) * (d < 1.15)
         tint = np.array([0.78, 0.62, 0.38], np.float32)
-        base = base * (1 - (inside * strength)[..., None] * (1 - tint)) * (1 - (rim * strength * 0.5)[..., None])
+        base = base * (1 - (inside * strength)[..., None] * (1 - tint)) * (1 - (rim * strength * 0.12)[..., None])
     grime = smooth_noise(H, W, 16, 9)
     base *= (0.85 + 0.15 * grime)[..., None]
     save_tex("OldMattress_BaseColor.png", base)
@@ -300,25 +305,39 @@ def phone():
     for p in parts: uv_project(p, "cube")
     export("Phone_Base", parts)
 
-    # Handset: a bent bar with an earpiece and mouthpiece, lying across the cradle along X.
+    # Handset: an arched bar (wider than tall) with an earpiece and a mouthpiece cup at each end, cups facing down.
     reset()
     plastic = mat("phone_plastic", (0.78, 0.72, 0.6))
+    parts = []
     rings = []
-    for t in np.linspace(-1, 1, 25):
-        x = t * 0.105
-        z = 0.012 * (1 - t * t) * -1 + (0.008 if abs(t) > 0.75 else 0)
-        rx = 0.018 if abs(t) < 0.7 else 0.024
-        rings.append([(x, rx * 1.1 * math.cos(a), z + rx * 0.75 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 18, endpoint=False)])
-    # loft along X: rings are in YZ
-    me = bpy.data.meshes.new("Handset"); bm = bmesh.new()
-    vs = [[bm.verts.new(p) for p in r] for r in rings]
-    for a, b in zip(vs, vs[1:]):
-        for i in range(18): bm.faces.new((a[i], a[(i + 1) % 18], b[(i + 1) % 18], b[i]))
-    bm.faces.new(vs[0][::-1]); bm.faces.new(vs[-1])
-    bm.normal_update(); bm.to_mesh(me); bm.free()
-    h = bpy.data.objects.new("PhoneHandset", me); bpy.context.scene.collection.objects.link(h)
-    finish(h, plastic, subsurf=1); apply_mods(h); uv_project(h, "cube")
-    export("Phone_Handset", [h])
+    for t in np.linspace(-1, 1, 21):
+        x = t * 0.075
+        z = 0.03 + 0.012 * (1 - t * t)                     # arches up in the middle
+        ring = []
+        for a in np.linspace(0, 2 * math.pi, 20, endpoint=False):
+            c, sn = math.cos(a), math.sin(a)
+            # rounded rectangle: 4.4 cm wide (Y), 2.2 cm tall (Z)
+            ry = 0.022 * np.sign(c) * abs(c) ** 0.45
+            rz = 0.011 * np.sign(sn) * abs(sn) ** 0.45
+            ring.append((x, ry, z + rz))
+        rings.append(ring)
+    bar = loft("Bar", rings, closed_bottom=True, closed_top=True)
+    finish(bar, plastic); parts.append(bar)
+    for sx in (-1, 1):
+        # cup: a short wide cylinder, axis tilted down and outwards, joined to the end of the bar
+        bpy.ops.mesh.primitive_cylinder_add(vertices=28, radius=0.027, depth=0.028,
+            location=(sx * 0.088, 0, 0.022), rotation=(0, math.radians(-sx * 18), 0))
+        cup = bpy.context.active_object; cup.name = f"Cup_{sx}"
+        bv = cup.modifiers.new("bev", 'BEVEL'); bv.width = 0.006; bv.segments = 3
+        finish(cup, plastic, smooth=True); apply_mods(cup); parts.append(cup)
+        # speaker / mic holes: a slightly darker disc on the underside
+        bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=0.017, depth=0.002,
+            location=(sx * 0.091, 0, 0.0075), rotation=(0, math.radians(-sx * 18), 0))
+        grille = bpy.context.active_object; grille.name = f"Grille_{sx}"
+        finish(grille, mat("phone_keys", (0.9, 0.88, 0.82)), smooth=False); parts.append(grille)
+    for p in parts: uv_project(p, "cube")
+    export("Phone_Handset", parts)
+
 
 
 coat(); bottle(); mattress(); phone()
