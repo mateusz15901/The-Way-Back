@@ -122,9 +122,9 @@ namespace TheWayBack.EditorTools
                 ("jack", "Someone's right up behind us. Full beams on."),
                 ("blake", "Just let them pass."),
                 ("jack", "I'm trying to. There's nowhere to pull in."),
-                ("blake", "Jack, slow down a bit."),
+                ("blake", "Slow down a bit."),
                 ("jack", "They're not overtaking. Why aren't they overtaking?"),
-                ("blake", "Jack-"));
+                ("blake", "Look out!"));
 
             Dialogue("DLG_02_NewsCrash", "Early morning bulletin. Measured, factual, no speculation.",
                 ("anchor", "Good morning. Emergency services were called to a serious collision on Old Mill Road, near Ashby Vale, shortly before midnight."),
@@ -135,14 +135,14 @@ namespace TheWayBack.EditorTools
             Dialogue("DLG_03_Rescue", "Blake drifting in and out. Muffled, overlapping, professional calm.",
                 ("paramedic", "Can you hear me? Don't try to move. You've been in an accident."),
                 ("paramedic", "What's your name? Can you tell me your name?"),
-                ("blake", "...Jack..."),
+                ("blake", "Jack!"),
                 ("paramedic2", "GCS eleven. He's going in and out."),
                 ("paramedic", "Stay with me, mate. Keep your eyes open for me."),
                 ("radio", "Control, one casualty at the scene, conscious but confused. We're preparing to move him now."));
 
             Dialogue("DLG_04_Hospital", "Ward, early hours. Staff are kind, busy, and careful about what they say.",
                 ("nurse", "Blake? There you are. You're in Ashby General. You were in a car accident."),
-                ("blake", "Where's Jack?"),
+                ("blake", "Where's my brother?"),
                 ("nurse", "Let's get you settled first. Can you squeeze my hand for me?"),
                 ("blake", "My brother. He was driving. Where is he?"),
                 ("nurse", "I don't have any information about anyone else, love. I'll find someone who does."),
@@ -155,7 +155,7 @@ namespace TheWayBack.EditorTools
                 ("ds_hale", "Where were you travelling from last night?"),
                 ("blake", "Our dad's. In Fernley. We had dinner, left about half ten."),
                 ("dc_moreno", "And who was in the vehicle with you?"),
-                ("blake", "Jack. My brother. He was driving."),
+                ("blake", "My brother. He was driving."),
                 ("ds_hale", "Can you tell us what happened before the crash?"),
                 ("blake", "There was a car behind us. Really close, full beams. It wouldn't overtake. Then... I don't know."),
                 ("ds_hale", "When the crews arrived, you were the only person in or near the car."),
