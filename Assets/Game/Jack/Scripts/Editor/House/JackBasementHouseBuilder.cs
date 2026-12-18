@@ -121,9 +121,13 @@ namespace TheWayOut.Jack.EditorTools
             BuildCellar();
             BuildGroundFloor();
             BuildUpstairs();
+            BuildGameplay();
+            // The layout numbers above make a small cottage; stretch it in plan so rooms and the hall feel like a real house.
+            // Doors, windows and wall thicknesses keep their size. Everything built after this uses warped coordinates.
+            EnlargeHouse(_cellar, _ground, _upper, _fixtures, _gameplay);
+            BuildStairRamps();
             BuildRoof();
             BuildOutside();
-            BuildGameplay();
 
             HouseKit.Finish();
             string summary = $"[JackHouse] 07_JackWakes built: {ModelsPlaced} models placed, {ModelsMissing} missing.";

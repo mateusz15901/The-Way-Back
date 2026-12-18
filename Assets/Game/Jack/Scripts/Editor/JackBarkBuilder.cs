@@ -172,7 +172,7 @@ namespace TheWayOut.Jack.EditorTools
             // The unlit hall, once the torch is the only light.
             var darkTrigger = new GameObject("Trigger_DarkHallway");
             darkTrigger.transform.SetParent(root, false);
-            darkTrigger.transform.position = new Vector3(5.2f, 1f, 2.9f);
+            darkTrigger.transform.position = JackBasementHouseBuilder.Warp(new Vector3(4.7f, 1f, 2.9f));   // the hall, west of the stairs
             var box = darkTrigger.AddComponent<BoxCollider>();
             box.isTrigger = true;
             box.size = new Vector3(1.4f, 2f, 0.8f);

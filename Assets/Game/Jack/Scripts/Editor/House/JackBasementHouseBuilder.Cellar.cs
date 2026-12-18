@@ -39,7 +39,6 @@ namespace TheWayOut.Jack.EditorTools
             BuildCellarRoomA();
             BuildCellarDoor();
             BuildCellarLobby();
-            BuildCellarGrime();
         }
 
         // ------------------------------------------------------------------ stairs up to the utility room
@@ -56,10 +55,11 @@ namespace TheWayOut.Jack.EditorTools
                 var tread = SlabBox(stairs, $"Step {k}", new Vector3(xNear, BY, 6.2f), new Vector3(xFar, BY + rise * k, 7.2f), _stairWood);
                 tread.AddComponent<SurfaceIdentifier>().footsteps = _stepsWood;
             }
-            StairRamp(stairs, "Cellar Stair Ramp", new Vector3(xBottom, BY, 6.7f), new Vector3(xBottom - run * steps, BY + rise * steps, 6.7f), 1.0f, Vector3.forward);
             // A handrail along the open side (z 6.2) and a rail round the hole at the top.
             float yTop = -0.2f;
-            Rail(stairs, "Cellar Stair Rail", new Vector3(xBottom, BY + 0.9f, 6.22f), new Vector3(8.42f, yTop + 0.9f, 6.22f), 0.9f, 7);
+            // The bottom four steps stay open on the room side, so the flight can be stepped onto from the front or the side.
+            Vector3 railFrom = new Vector3(xBottom, BY + 0.9f, 6.22f), railTo = new Vector3(8.42f, yTop + 0.9f, 6.22f);
+            Rail(stairs, "Cellar Stair Rail", Vector3.Lerp(railFrom, railTo, 4f / steps), railTo, 0.9f, 5);
         }
 
         /// <summary>A timber handrail between two points with turned posts down to the floor (or tread).</summary>
@@ -298,28 +298,6 @@ namespace TheWayOut.Jack.EditorTools
             Prop("wooden_bucket_01", room, "Bucket", Floor(9.3f, 5.6f, BY), South, height: 0.33f);
 
             Pendant("Cellar Bulb B", new Vector3(8.2f, -0.3f, 5.2f), 0.16f, Warm, 1.1f, 6f, true, 0f);
-        }
-
-        // ------------------------------------------------------------------ dirt
-
-        private static void BuildCellarGrime()
-        {
-            var g = Group(_cellar, "Grime").transform;
-            var damp = Decal("Damp", "Grime_Damp", new Color(1f, 1f, 1f, 0.9f));
-            var streaks = Decal("Streaks", "Grime_Streaks", new Color(1f, 1f, 1f, 0.9f));
-            var floor = Decal("FloorStain", "Grime_Floor", new Color(1f, 1f, 1f, 0.95f));
-
-            Quad(g, "Damp West", new Vector3(6.305f, BY + 1.6f, 3.0f), East, new Vector2(1.7f, 1.4f), damp);
-            Quad(g, "Damp South", new Vector3(7.4f, BY + 1.2f, Z0 + 0.105f), North, new Vector2(1.5f, 1.3f), damp, 15f);
-            Quad(g, "Damp Ceiling", new Vector3(10.2f, -0.305f, 3.3f), Vector3.down, new Vector2(2.4f, 2.0f), damp, 30f);
-            Quad(g, "Damp Ceiling B", new Vector3(7.2f, -0.305f, 5.7f), Vector3.down, new Vector2(2.2f, 1.8f), damp, -20f);
-            Quad(g, "Streaks South", new Vector3(10.2f, BY + 1.25f, Z0 + 0.105f), North, new Vector2(1.3f, 2.3f), streaks);
-            Quad(g, "Streaks East", new Vector3(X1 - 0.105f, BY + 1.2f, 1.1f), West, new Vector2(1.3f, 2.3f), streaks);
-            Quad(g, "Streaks Partition", new Vector3(8.8f, BY + 1.2f, ZM - 0.065f), South, new Vector2(1.2f, 2.3f), streaks);
-            Quad(g, "Streaks North", new Vector3(9.6f, BY + 1.2f, Z1 - 0.105f), South, new Vector2(1.5f, 2.3f), streaks);
-            Quad(g, "Floor Stain A", new Vector3(8.4f, BY + 0.006f, 2.9f), Vector3.up, new Vector2(2.6f, 2.6f), floor);
-            Quad(g, "Floor Stain B", new Vector3(10.0f, BY + 0.007f, 1.4f), Vector3.up, new Vector2(1.8f, 1.8f), floor, 90f);
-            Quad(g, "Floor Stain C", new Vector3(8.6f, BY + 0.006f, 5.4f), Vector3.up, new Vector2(2.4f, 2.4f), floor, 200f);
         }
     }
 }
