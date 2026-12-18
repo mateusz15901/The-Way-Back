@@ -1183,7 +1183,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: TheWayBack.Narrative::TheWayBack.Narrative.Tracks.SubtitleClip
   speaker: {fileID: 11400000, guid: 0b99f0f320a99634295d63026d0fb478, type: 2}
   speakerNameOverride: 
-  text: Right before. He said my name. That's the last thing.
+  text: Right before we went off the road. I shouted his name, and he didn't answer. That's the last thing I remember.
 --- !u!114 &6520264415892939217
 MonoBehaviour:
   m_ObjectHideFlags: 1

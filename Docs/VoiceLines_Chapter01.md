@@ -81,7 +81,7 @@ _Interview room. DS Hale leads, calm and thorough. They believe him; they just n
 09. **blake**: That's not possible. He was right there.  → `VO_05_PoliceInterview_09_blake.mp3`
 10. **ds_hale**: I'm not doubting you. We've got officers and a search team out on that road now.  → `VO_05_PoliceInterview_10_ds_hale.mp3`
 11. **dc_moreno**: When was the last time you saw Jack?  → `VO_05_PoliceInterview_11_dc_moreno.mp3`
-12. **blake**: Right before. He said my name. That's the last thing.  → `VO_05_PoliceInterview_12_blake.mp3`
+12. **blake**: Right before we went off the road. I shouted his name, and he didn't answer. That's the last thing I remember.  → `VO_05_PoliceInterview_12_blake.mp3`
 13. **ds_hale**: Okay. We're treating this as a missing person enquiry, and we'll keep you updated. Anything else you remember, you call me.  → `VO_05_PoliceInterview_13_ds_hale.mp3`
 
 ## DLG_06_NewsMissing
