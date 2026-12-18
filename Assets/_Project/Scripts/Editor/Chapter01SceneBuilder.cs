@@ -268,7 +268,8 @@ namespace TheWayBack.EditorTools
         // tied to the Timeline so the crash bend arrives exactly on Blake's cut-off "Jack-".
         private const float DriveSpeed = 18f;           // m/s, about 40 mph: sensible for the road, too fast for the water
         private const float DriveStartDistance = 40f;   // metres into the road when the scene opens
-        private const double SlideDuration = 2.8;       // seconds from losing grip to hitting the tree
+        private const double SlideDuration = 2.8;       // seconds of authored slide (losing grip to the tree)
+        private const float OffRoadMargin = 0.3f;       // metres past the tarmac edge (car centre) where vision cuts out
         private const float SlideDeceleration = 2.6f;   // m/s² while sliding
         private const int ForestSeed = 1207;
 
@@ -290,8 +291,10 @@ namespace TheWayBack.EditorTools
             var tl = TimelineBuilder.Create("TL_01_TheDrive");
             const double linesStart = 2.5;
             double end = tl.Lines(dialogue, linesStart);
-            double crash = end - 0.6; // Blake's last word is cut off by the impact
-            double lossTime = System.Math.Max(1.0, crash - SlideDuration);
+            // The screen cuts straight to black the moment the car leaves the road, on Blake's cut-off "Jack-".
+            double crash = end - 0.6;
+            double offRoad = OffRoadTime();                       // seconds into the slide when it leaves the tarmac
+            double lossTime = System.Math.Max(1.0, crash - offRoad);
             float lossDistance = DriveStartDistance + DriveSpeed * (float)lossTime;
 
             // ---- Road and forest
@@ -301,7 +304,8 @@ namespace TheWayBack.EditorTools
             site.flatFrom = site.bendStart - 15f;
             site.flatTo = site.bendStart + 90f;
             var slide = BuildSlideClip(road, site, lossDistance);
-            CarOnRoad.State impact = slide.Evaluate(1f);
+            float playedFraction = (float)(offRoad / SlideDuration);
+            CarOnRoad.State atCut = slide.Evaluate(playedFraction);
             ForestRoadBuilder.Build(Group(env, "Forest Road").transform, road, site, ForestSeed);
 
             // ---- Car, driver, wheel
@@ -340,7 +344,7 @@ namespace TheWayBack.EditorTools
             LoopingSource(env, "Rain (2D bed)", Vector3.zero, A("amb_rain_loop"), 0.4f, 0f);
             Ambience(env, A("amb_car_interior_loop"), 0.7f);
 
-            // Engine: its own loop on the car, pitch follows speed and revs up in the slide, cuts out at the impact.
+            // Engine: its own loop on the car, pitch follows speed and revs up in the slide, cuts out with the picture.
             var engineSource = LoopingSource(car.transform, "Engine", new Vector3(0f, 0.6f, 1.6f), A("amb_engine_loop"), 0f, 0f);
             var engine = car.AddComponent<EngineSound>();
             Set(engine, "car", carOnRoad);
@@ -382,21 +386,23 @@ namespace TheWayBack.EditorTools
             var slideClip = route.CreateClip<CarRouteClip>();
             slideClip.displayName = "Loses grip, off the road";
             slideClip.start = lossTime;
-            slideClip.duration = SlideDuration;
+            slideClip.duration = offRoad;                 // only the part on the road is seen; the rest happens in the dark
             CopySlide(slide, (CarRouteClip)slideClip.asset);
+            ((CarRouteClip)slideClip.asset).playedFraction = playedFraction;
 
             var stopped = route.CreateClip<CarRouteClip>();
             stopped.displayName = "Stopped against the tree";
             stopped.start = crash;
             stopped.duration = 4.5;
             var stoppedAsset = (CarRouteClip)stopped.asset;
-            stoppedAsset.distanceFrom = stoppedAsset.distanceTo = impact.distance;
-            stoppedAsset.lateral = AnimationCurve.Constant(0f, 1f, impact.lateral);
-            stoppedAsset.yaw = AnimationCurve.EaseInOut(0f, impact.yaw, 0.08f, impact.yaw + 6f);
-            stoppedAsset.roll = AnimationCurve.EaseInOut(0f, impact.roll, 0.08f, impact.roll - 9f);
-            stoppedAsset.pitch = AnimationCurve.EaseInOut(0f, impact.pitch, 0.05f, impact.pitch + 7f);
-            stoppedAsset.heave = AnimationCurve.Constant(0f, 1f, impact.heave);
-            stoppedAsset.steer = AnimationCurve.Constant(0f, 1f, impact.extraSteer);
+            // Behind the black: hold where it left the road, so the engine note dies with the picture.
+            stoppedAsset.distanceFrom = stoppedAsset.distanceTo = atCut.distance;
+            stoppedAsset.lateral = AnimationCurve.Constant(0f, 1f, atCut.lateral);
+            stoppedAsset.yaw = AnimationCurve.Constant(0f, 1f, atCut.yaw);
+            stoppedAsset.roll = AnimationCurve.Constant(0f, 1f, atCut.roll);
+            stoppedAsset.pitch = AnimationCurve.Constant(0f, 1f, atCut.pitch);
+            stoppedAsset.heave = AnimationCurve.Constant(0f, 1f, atCut.heave);
+            stoppedAsset.steer = AnimationCurve.Constant(0f, 1f, atCut.extraSteer);
             EditorUtility.SetDirty(cruiseAsset);
             EditorUtility.SetDirty(slideClip.asset);
             EditorUtility.SetDirty(stoppedAsset);
@@ -416,13 +422,11 @@ namespace TheWayBack.EditorTools
                 HeadlightsClip(headlightsTrack, "Falls back", lossTime, crash - lossTime, 1f, 1f, 1f, 1f, 4.2f, 22f);
             }
             tl.Shake(0, lossTime, 0.08f, 0.5, 0.1)                 // engine / road vibration
-              .Shake(lossTime, SlideDuration - 0.7, 0.22f, 0.2, 0.1) // tyres skating on the water
-              .Shake(crash - 0.75, 0.7, 0.45f, 0.1, 0.05)          // into the ditch and the undergrowth
-              .Shake(crash - 0.05, 1.6, 1f, 0.02, 1.0)             // impact
-              .Audio("SFX 3", A("sfx_tyre_skid"), lossTime, 0.9f)    // water spray, tyre squeal, then gravel
-              .Audio("SFX", A("sfx_car_crash"), crash - 0.05)
-              .Fade(crash + 0.12, 0.08, 0f, 1f)
-              .Audio("SFX 2", A("sfx_tinnitus"), crash + 0.4, 0.6f);
+              .Shake(lossTime, offRoad, 0.25f, 0.2, 0.0)             // tyres skating on the water
+              .Audio("SFX 3", A("sfx_tyre_skid"), lossTime, 0.9f, offRoad) // spray and squeal, cut with the picture
+              .Fade(crash, 4.5, 1f, 1f)                              // hard cut to black, no fade, held to the end
+              .Audio("SFX", A("sfx_car_crash"), crash)               // the impact is heard, not seen
+              .Audio("SFX 2", A("sfx_tinnitus"), crash + 0.5, 0.6f);
             var sequence = Cinematic(tl.Finish(crash + 4.5), completeSegment: true);
             var director = sequence.GetComponent<PlayableDirector>();
             director.SetGenericBinding(route, carOnRoad);
@@ -591,7 +595,7 @@ namespace TheWayBack.EditorTools
             clip.distanceTo = lossDistance + travel;
 
             // Authored in seconds; converted to 0..1 of the clip.
-            clip.lateral = Curve(T, (0f, 0f), (0.35f, 0.05f), (0.8f, 0.45f), (1.3f, 1.2f), (1.8f, 2.6f), (2.3f, 4.8f), (2.8f, 7.4f));
+            clip.lateral = SlideLateral();
             clip.yaw = Curve(T, (0f, 0f), (0.35f, -9f), (0.8f, 12f), (1.3f, -7f), (1.8f, 19f), (2.3f, 29f), (2.8f, 33f));
             clip.steer = Curve(T, (0f, 0f), (0.3f, 70f), (0.75f, -150f), (1.25f, 120f), (1.7f, -90f), (2.1f, -210f), (2.8f, -230f));
 
@@ -634,6 +638,20 @@ namespace TheWayBack.EditorTools
             float across = Vector3.Dot(treeXZ - road.Position(end.distance), road.Right(end.distance));
             site.impactTree = ForestRoadBuilder.GroundPoint(road, end.distance + along, across, site);
             return clip;
+        }
+
+        /// <summary>Metres the car drifts right of its lane during the slide (keys in 0..1 of SlideDuration).</summary>
+        private static AnimationCurve SlideLateral() =>
+            Curve((float)SlideDuration, (0f, 0f), (0.35f, 0.05f), (0.8f, 0.45f), (1.3f, 1.2f), (1.8f, 2.6f), (2.3f, 4.8f), (2.8f, 7.4f));
+
+        /// <summary>Seconds into the slide when the car's centre is past the edge of the tarmac: the moment vision cuts out.</summary>
+        private static double OffRoadTime()
+        {
+            var lateral = SlideLateral();
+            float edge = ForestRoadBuilder.RoadHalfWidth + OffRoadMargin - ForestRoadBuilder.LaneOffset;
+            for (float t = 0f; t <= (float)SlideDuration; t += 0.02f)
+                if (lateral.Evaluate(t / (float)SlideDuration) >= edge) return t;
+            return SlideDuration;
         }
 
         /// <summary>Height (relative to the road centre at 'd') under each wheel of a car at (d, lateral, yaw); returns the mean.</summary>

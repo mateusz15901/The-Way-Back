@@ -25,7 +25,7 @@ namespace TheWayBack.Chapter01
         {
             double duration = self.GetDuration();
             float t = duration > 0 ? (float)(self.GetTime() / duration) : 1f;
-            return clip.Evaluate(t);
+            return clip.Evaluate(Mathf.Clamp01(t) * clip.playedFraction);
         }
     }
 
