@@ -44,13 +44,13 @@ namespace TheWayOut.Jack.EditorTools
             tone.mode.Override(TonemappingMode.ACES);
 
             var color = AddVc<ColorAdjustments>(profile);
-            color.postExposure.Override(0.25f);
-            color.contrast.Override(18f);
+            color.postExposure.Override(0.5f);
+            color.contrast.Override(12f);
             color.saturation.Override(-24f);
             color.colorFilter.Override(new Color(0.9f, 0.95f, 1f));
 
             var lgg = AddVc<LiftGammaGain>(profile);
-            lgg.lift.Override(new Vector4(0.97f, 0.99f, 1.04f, -0.02f));
+            lgg.lift.Override(new Vector4(0.98f, 0.99f, 1.03f, 0f));   // w stays 0: a negative lift crushes a night scene to black
             lgg.gain.Override(new Vector4(1.02f, 1f, 0.97f, 0f));
 
             var vignette = AddVc<Vignette>(profile);

@@ -151,9 +151,12 @@ namespace TheWayOut.Jack.EditorTools
             lamp.intensity = 0.8f;
             foreach (var (name, eye, at) in Shots)
             {
-                foreach (bool lit in new[] { false, true })
+                bool rawToo = name.StartsWith("09") || name.StartsWith("13") || name.StartsWith("21") || name.StartsWith("23") || name.StartsWith("24");
+                foreach (int variant in rawToo ? new[] { 0, 1, 2 } : new[] { 0, 1 })
                 {
+                    bool lit = variant == 1;
                     lamp.enabled = lit;
+                    SetPost(cam, variant != 2);   // variant 2: no post-processing, to tell the grade from the lighting
                     Vector3 e = Warp(eye), a = Warp(at);
                     if (_terrain != null && !_houseRect.Contains(new Vector2(e.x, e.z)))
                     {
@@ -168,7 +171,7 @@ namespace TheWayOut.Jack.EditorTools
                     tex.ReadPixels(new Rect(0, 0, 1280, 720), 0, 0);
                     tex.Apply();
                     RenderTexture.active = null;
-                    string file = Path.Combine(outDir, $"{name}{(lit ? "_flash" : "")}.jpg");
+                    string file = Path.Combine(outDir, $"{name}{(variant == 1 ? "_flash" : variant == 2 ? "_raw" : "")}.jpg");
                     File.WriteAllBytes(file, tex.EncodeToJPG(80));
                 }
                 report.AppendLine($"  {name}");
@@ -176,6 +179,13 @@ namespace TheWayOut.Jack.EditorTools
             cam.targetTexture = null;
             Object.DestroyImmediate(rt);
             Object.DestroyImmediate(go);
+        }
+
+        private static void SetPost(Camera cam, bool on)
+        {
+#if TWB_URP
+            UnityEngine.Rendering.Universal.CameraExtensions.GetUniversalAdditionalCameraData(cam).renderPostProcessing = on;
+#endif
         }
 
         // A walk through the whole slice with a capsule the size of the player, legs in layout coordinates (warped at run time).
