@@ -16,7 +16,7 @@ Models from <b>Poly Haven</b> (polyhaven.com), CC0 1.0
 Wooden Table 02, Painted Wooden Chair 02, Small Plastic Torch,
 Plastic Bottle Gallon, Bleach Bottle, Wooden Bucket 01, Cardboard Box 01,
 Trashbag, Rubber Boots, Standing Picture Frame 01
-Photos made from the Veranda and Garden Nook HDRIs
+Lit with the Veranda HDRI; newspaper photo from the Garden Nook HDRI
 
 
 
