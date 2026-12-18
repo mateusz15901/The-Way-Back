@@ -154,7 +154,7 @@ Future chapters get their own `TheWayBack.ChapterNN` assembly next to `Chapter01
 | Scene | What happens now |
 |---|---|
 | 00_MainMenu | New Game / Continue (enabled when a save exists) / Quit |
-| 01_TheDrive | Night, rain, car interior with the road scrolling past. Draft conversation on the Subtitle track; headlights behind them; impact, shake, cut to black, ringing |
+| 01_TheDrive | Night, rain, fog. The car drives a generated winding forest road (`RoadPath` + `CarOnRoad`, driven by the **Car Route** Timeline track). Jack's hands grip the wheel (`SteeringWheelGrip`), the wheel turns with the bends (`SteeringWheel`). Player can look round a little (`CinematicHeadLook`), centre dot always shown. The tailgater's lights come up behind; on standing water at a left-hander the car slides, Jack counter-steers, and it runs off the right into a tree; cut to black, ringing |
 | 02_NewsCrash | Studio with anchor, channel bug, lower third, ticker. News sting + bulletin |
 | 03_EmergencyRescue | Black, heartbeat; eyes struggle open on the road; blurred paramedics, ambulance lights, rain; passes out; radio: "one casualty at the scene" |
 | 04_Hospital | Eyes open in a ward bed; nurse and doctor; Blake asks for Jack; monitor beeping, a flickering tube |
@@ -163,6 +163,11 @@ Future chapters get their own `TheWayBack.ChapterNN` assembly next to `Chapter01
 | 07_JackWakes | **Playable.** Jack wakes in a boarded-up back bedroom. A torch, a water bottle someone left, a torn shopping list. Hallway, locked doors, noises upstairs. Reaching the front door ends the slice |
 
 The dialogue is a **first draft** for timing and tone. Edit the `DLG_*` assets freely. The generated timelines are a timing draft too; after editing a DLG asset, either adjust the Timeline by hand or rebuild that scene.
+
+### 01_TheDrive environment (generated)
+- `ForestRoadBuilder` (editor) lays out the road (seeded, `ForestSeed` in `Chapter01SceneBuilder`) so the crash bend lands where the car is when the dialogue ends. Road/verge/ground are chunk meshes; trees, ferns, grass, bushes, rocks and logs are ~20 template meshes drawn with GPU instancing by `InstancedScatter` (one component on `Environment/Forest Road/Forest`). All generated meshes live in `Art/Generated/01_TheDrive/ForestRoad.asset`, rebuilt with the scene.
+- Tuning: drive speed, slide timing and the slide curves are constants/curves at the top of `BuildDrive` / `BuildSlideClip`; grip angle, finger curl and lean are on the `SteeringWheelGrip` component; look range on `CinematicHeadLook`.
+- `ScrollingRoad` is no longer used by the drive.
 
 ## 7. Replacing placeholders
 

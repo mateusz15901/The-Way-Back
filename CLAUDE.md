@@ -65,7 +65,10 @@ Each Claude adds entries here at the **top of its own side's list**, newest firs
 
 ### Blake side (Leafze)
 - 2026-12-18 — in progress: Jack's phone call to his mum links scene 02 (phone buzzing on the table) and scene 07 (Jack rings from a hall phone). New files in `Assets/Game/Jack/` + `SceneAdditions` hook in `Chapter01SceneBuilder`; Jack side please review — [Heads-up] issue #10, branch `claude/project-thread-rdierl`
+- 2026-12-18 — done: CC0 score (drone + piano), real rain and a wall clock for scene 02; files in `Assets/Game/Blake/Audio/Music` and `Audio/SFX/02_NewsCrash`, sources and licenses in `Assets/Game/Blake/Audio/CREDITS.md` (only CC0 goes there) — branch `claude/project-thread-bz7kr0`
 - 2026-12-18 — in progress: scene 02 (first news report) redone as an in-world living-room cinematic (TV picture is live, light spill follows it, phone rings, brothers' photo); builder `Assets/Game/Blake/Scripts/Editor/NewsCrashHomeBuilder.cs`. [Heads-up] adds a small `Chapter01SceneBuilder.SceneOverrides` hook so Rebuild uses it — branch `claude/project-thread-deh2tz`
+- 2026-12-18 — in progress: 01_TheDrive rework on top of PR #5: generated winding forest road (fog, wet road, trees/undergrowth), car really drives it and slides off into a tree, wheel turns, Jack's hands grip it (IK), limited mouse look + crosshair. All in `Assets/_Project/Scripts/Chapter01`, `Editor`, plus `Narrative/Cinematics/CinematicHeadLook.cs`; rerun Rebuild Placeholder Prefabs and Scenes — branch `claude/project-thread-iophsh`
+- 2026-12-18 — in progress: 01_TheDrive, the tailgating car's full beams now light the cabin and road, synced to Jack's "Full beams on" line (new `VehicleHeadlights` + Timeline track in `Scripts/Chapter01/`; rerun Rebuild Placeholder Prefabs and Scenes) — branch `claude/project-thread-zv8sri`
 - 2026-12-18 — done: set up this CLAUDE.md coordination file — branch `claude/project-thread-0mn1oc`
 
 ### Jack side (friend)

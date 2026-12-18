@@ -22,12 +22,14 @@ namespace TheWayBack.EditorTools
             Make("amb_rain_loop", 12f, overwrite, Rain, loopFade: 1.5f);
             Make("amb_wind_loop", 12f, overwrite, Wind, loopFade: 2f);
             Make("amb_car_interior_loop", 8f, overwrite, CarInterior, loopFade: 1f);
+            Make("amb_engine_loop", 6f, overwrite, Engine, loopFade: 0.5f);
             Make("amb_siren_distant_loop", 8f, overwrite, SirenDistant, loopFade: 0.8f);
             Make("amb_hospital_roomtone_loop", 10f, overwrite, HospitalRoomTone, loopFade: 1f);
             Make("amb_house_night_loop", 12f, overwrite, HouseNight, loopFade: 2f);
             Make("amb_newsroom_loop", 6f, overwrite, NewsroomBed, loopFade: 0.5f);
 
             Make("sfx_car_crash", 3.5f, overwrite, CarCrash);
+            Make("sfx_tyre_skid", 3.0f, overwrite, TyreSkid);
             Make("sfx_heartbeat_loop", 2f, overwrite, Heartbeat);
             Make("sfx_monitor_beep", 0.18f, overwrite, MonitorBeep);
             Make("amb_monitor_loop", 1f, overwrite, MonitorLoop); // one beep per second, ~60 bpm
@@ -234,6 +236,84 @@ namespace TheWayBack.EditorTools
             LowPass(tyre, 1500f);
             HighPass(tyre, 300f);
             Mix(d, tyre, 0.05f);
+        }
+
+        /// <summary>
+        /// Four-cylinder petrol engine at a steady cruise (~2200 rpm, 73 Hz firing): harmonic body, a pulse per
+        /// firing, and a little combustion rasp. Played on its own source so EngineSound can bend its pitch with speed.
+        /// </summary>
+        private static void Engine(float[] d)
+        {
+            const float firing = 220f / 3f; // whole cycles in 6 s
+            var rasp = WhiteNoise(d.Length, 42);
+            LowPass(rasp, 2200f);
+            HighPass(rasp, 250f);
+            for (int i = 0; i < d.Length; i++)
+            {
+                float t = i / (float)Rate;
+                float phase = firing * t;
+                float s = 0f;
+                s += Mathf.Sin(2f * Mathf.PI * phase * 0.5f) * 0.45f;            // crank rotation
+                s += Mathf.Sin(2f * Mathf.PI * phase) * 0.9f;                    // firing
+                s += Mathf.Sin(2f * Mathf.PI * phase * 2f + 0.7f) * 0.45f;
+                s += Mathf.Sin(2f * Mathf.PI * phase * 3f + 1.9f) * 0.22f;
+                s += Mathf.Sin(2f * Mathf.PI * phase * 4f + 0.3f) * 0.12f;
+                float pulse = Mathf.Pow(0.5f + 0.5f * Mathf.Cos(2f * Mathf.PI * phase), 6f); // each cylinder firing
+                d[i] = s * (0.6f + 0.4f * pulse) + rasp[i] * 0.35f * pulse;
+            }
+            LowPass(d, 1400f);
+            // Cabin muffling and a bit of body resonance.
+            var hum = BrownNoise(d.Length, 43);
+            LowPass(hum, 120f);
+            Mix(d, hum, 1.5f);
+        }
+
+        /// <summary>
+        /// Losing grip on a wet road, timed to the 2.8 s slide in 01_TheDrive: water spray hiss from the start, tyre
+        /// squeal in bursts as the back swings each way, then gravel and undergrowth as it leaves the road.
+        /// </summary>
+        private static void TyreSkid(float[] d)
+        {
+            var spray = WhiteNoise(d.Length, 51);
+            HighPass(spray, 1200f);
+            LowPass(spray, 7000f);
+            var gravel = WhiteNoise(d.Length, 52);
+            LowPass(gravel, 900f);
+            var rng = new System.Random(53);
+            float phase = 0f, wobble = 0f, grain = 0f;
+            (float start, float end, float pitch)[] squeals = { (0.25f, 0.95f, 1050f), (1.15f, 1.75f, 880f), (1.9f, 2.45f, 980f) };
+            for (int i = 0; i < d.Length; i++)
+            {
+                float t = i / (float)Rate;
+                float sprayEnv = Mathf.Clamp01(t / 0.25f) * (t < 2.35f ? 1f : Mathf.Clamp01((2.7f - t) / 0.35f));
+                float s = spray[i] * 0.22f * sprayEnv;
+
+                foreach (var (start, end, pitch) in squeals)
+                {
+                    if (t < start || t > end) continue;
+                    float u = (t - start) / (end - start);
+                    float env = Mathf.Sin(Mathf.PI * u);
+                    env *= env;
+                    wobble += ((float)rng.NextDouble() - 0.5f) * 0.02f;
+                    wobble *= 0.999f;
+                    float freq = pitch * (1f + 0.06f * Mathf.Sin(2f * Mathf.PI * 3.1f * t) + wobble) * (1f - 0.12f * u);
+                    phase += freq / Rate;
+                    // Stick-slip: the rubber grabs and lets go dozens of times a second.
+                    float chatter = 0.55f + 0.45f * Mathf.Sin(2f * Mathf.PI * 47f * t + Mathf.Sin(2f * Mathf.PI * 7f * t) * 3f);
+                    float tone = Mathf.Sin(2f * Mathf.PI * phase) + 0.45f * Mathf.Sin(4f * Mathf.PI * phase + 0.5f) + 0.2f * Mathf.Sin(6f * Mathf.PI * phase);
+                    s += tone * env * chatter * 0.5f;
+                }
+
+                // Off the tarmac: gravel spits, then grass and branches dragging.
+                if (t > 2.2f)
+                {
+                    grain = (float)rng.NextDouble() < 0.004f ? 1f : grain * 0.995f;
+                    float off = Mathf.Clamp01((t - 2.2f) / 0.15f);
+                    s += gravel[i] * off * (0.35f + 0.6f * grain);
+                }
+                d[i] = s;
+            }
+            Room(d, 0.25f, 0.6f);
         }
 
         private static void SirenDistant(float[] d)

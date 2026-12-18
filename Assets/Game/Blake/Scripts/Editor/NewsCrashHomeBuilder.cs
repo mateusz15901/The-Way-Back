@@ -36,6 +36,16 @@ namespace TheWayOut.Blake.EditorTools
         private const string Dialogue = "DLG_02_NewsCrash";
         private const string TimelineName = "TL_02_NewsCrash";
 
+        // CC0 music and sounds (sources and licenses: Assets/Game/Blake/Audio/CREDITS.md). Missing files are skipped.
+        private const string MusicFolder = "Assets/Game/Blake/Audio/Music";
+        private const string SfxFolder = "Assets/Game/Blake/Audio/SFX/02_NewsCrash";
+        private const string ScoreDrone = MusicFolder + "/MUS_Searching_yd_CC0.ogg";
+        private const string ScorePiano = MusicFolder + "/MUS_Sadness_Kistol_CC0.ogg";
+        /// <summary>Piano level under the anchor: -18 dB.</summary>
+        private const float PianoVolume = 0.126f;
+        /// <summary>The drone sits a little lower (-21 dB): it is a bed, not a tune.</summary>
+        private const float DroneVolume = 0.09f;
+
         // Out-of-sight sets the broadcast and photo cameras film.
         private static readonly Vector3 StudioOrigin = new Vector3(500f, 0f, 0f);
         private static readonly Vector3 FootageOrigin = new Vector3(560f, 0f, 0f);
@@ -103,7 +113,9 @@ namespace TheWayOut.Blake.EditorTools
             BuildPhotoSet(photoFrame);
 
             var camera = RoomCamera();
-            BuildTimeline(camera, feedCamera, ringing, tvSpeaker);
+            var drone = ScoreSource(camera.transform, "Score Drone");
+            var piano = ScoreSource(camera.transform, "Score Piano");
+            BuildTimeline(camera, feedCamera, ringing, tvSpeaker, drone, piano);
         }
 
         private static void SceneLighting()
@@ -303,8 +315,37 @@ namespace TheWayOut.Blake.EditorTools
             Set(zone, "volume", 0.35f);
             Set(zone, "applyOnStart", true);
 
-            var rain = LoopingSource(room, "Rain on the window", new Vector3(2.6f, 1.4f, -0.3f), A("amb_rain_loop"), 0.45f, 0.5f, 14f);
+            var rainClip = Clip(SfxFolder + "/SFX_RainOnWindow_CC0.ogg") ?? A("amb_rain_loop");
+            var rain = LoopingSource(room, "Rain on the window", new Vector3(2.6f, 1.4f, -0.3f), rainClip, 0.45f, 0.5f, 14f);
             rain.gameObject.AddComponent<AudioLowPassFilter>().cutoffFrequency = 1400f; // heard through glass
+
+            // A wall clock in the quiet room: the only steady thing while the news plays.
+            var tick = Clip(SfxFolder + "/SFX_ClockTick_CC0.ogg");
+            if (tick != null)
+            {
+                var clock = Group(room, "Wall Clock", new Vector3(-1.4f, 1.95f, 2.12f)).transform;
+                Primitive(PrimitiveType.Cylinder, clock, "Face", Vector3.zero, new Vector3(0.28f, 0.01f, 0.28f), M("M_Paper"),
+                    new Vector3(90f, 0f, 0f), false);
+                var source = LoopingSource(clock, "Tick", Vector3.zero, tick, 0.22f, 0.9f, 7f);
+                source.minDistance = 0.8f;
+            }
+        }
+
+        private static AudioClip Clip(string path) => AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+
+        /// <summary>
+        /// Non-diegetic score: a 2D source on the camera (one per score track), exempt from dialogue ducking so it
+        /// sits at a steady level under the anchor instead of pumping with every line.
+        /// </summary>
+        private static AudioSource ScoreSource(Transform camera, string name)
+        {
+            var go = Group(camera, name);
+            var source = go.AddComponent<AudioSource>();
+            source.playOnAwake = false;
+            source.spatialBlend = 0f;
+            source.priority = 64;
+            go.AddComponent<VoiceMixExempt>();
+            return source;
         }
 
         private static Camera RoomCamera()
@@ -470,7 +511,8 @@ namespace TheWayOut.Blake.EditorTools
 
         // ------------------------------------------------------------------ timeline
 
-        private static void BuildTimeline(Camera roomCamera, Camera feedCamera, GameObject ringing, AudioSource tvSpeaker)
+        private static void BuildTimeline(Camera roomCamera, Camera feedCamera, GameObject ringing, AudioSource tvSpeaker,
+            AudioSource scoreDrone, AudioSource scorePiano)
         {
             var dialogue = D.LoadDialogue(Dialogue);
             var tl = TimelineBuilder.Create(TimelineName);
@@ -499,6 +541,12 @@ namespace TheWayOut.Blake.EditorTools
             double ring2Start = ring1Start + ring1Length + 6.0, ring2Length = 3.2;
             double length = System.Math.Max(end + 1.8, ring2Start + ring2Length + 0.6);
             var timeline = tl.Asset;
+
+            // --- Score (not from the TV): a low drone from the first shot, then a sparse piano from the photo of
+            // the brothers to the end. -21 / -18 dB, eased in and out so it never starts or stops abruptly.
+            double pianoIn = starts[2] - 0.6;
+            ScoreClip(tl, "Score Drone", Clip(ScoreDrone), 0.4, length - 0.4, 4.0, 2.5, DroneVolume);
+            ScoreClip(tl, "Score Piano", Clip(ScorePiano), pianoIn, length - pianoIn, 3.0, 2.5, PianoVolume);
 
             // --- Room shots
             var room = timeline.CreateTrack<CameraShotTrack>(null, "Room Camera");
@@ -569,6 +617,10 @@ namespace TheWayOut.Blake.EditorTools
             foreach (var track in finished.GetOutputTracks())
                 if (track is AudioTrack && (track.name == "Music" || track.name == "Bed"))
                     director.SetGenericBinding(track, tvSpeaker);
+                else if (track is AudioTrack && track.name == "Score Drone")
+                    director.SetGenericBinding(track, scoreDrone);
+                else if (track is AudioTrack && track.name == "Score Piano")
+                    director.SetGenericBinding(track, scorePiano);
             EditorUtility.SetDirty(director);
         }
 
@@ -589,6 +641,27 @@ namespace TheWayOut.Blake.EditorTools
             shot.handheld = handheld;
             shot.ease = ease;
             clip.displayName = $"Shot {start:0.0}s";
+        }
+
+        /// <summary>One looping score clip on its own track, with ease-in/out as the fades.</summary>
+        private static void ScoreClip(TimelineBuilder tl, string trackName, AudioClip clip, double start, double duration,
+            double fadeIn, double fadeOut, float volume)
+        {
+            if (clip == null)
+            {
+                Debug.LogWarning($"[Blake] {trackName}: music file missing under {MusicFolder}; scene builds without it.");
+                return;
+            }
+            tl.Audio(trackName, clip, start, volume, duration, loop: true);
+            foreach (var track in tl.Asset.GetOutputTracks())
+            {
+                if (track.name != trackName) continue;
+                foreach (var c in track.GetClips())
+                {
+                    c.easeInDuration = System.Math.Min(fadeIn, c.duration * 0.4);
+                    c.easeOutDuration = System.Math.Min(fadeOut, c.duration * 0.4);
+                }
+            }
         }
 
         private static void Ring(ActivationTrack track, double start, double duration)
