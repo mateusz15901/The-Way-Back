@@ -257,7 +257,8 @@ namespace TheWayOut.Jack.EditorTools
                 r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
                 (r.name.Contains("LOD1") ? lod1r : lod0).Add(r);
             }
-            var group = go.AddComponent<LODGroup>();
+            var group = go.GetComponent<LODGroup>();
+            if (group == null) group = go.AddComponent<LODGroup>();
             group.SetLODs(new[] { new LOD(lod1, lod0.ToArray()), new LOD(cull, lod1r.ToArray()) });
             group.RecalculateBounds();
             if (collider)
@@ -357,8 +358,24 @@ namespace TheWayOut.Jack.EditorTools
                             (p.x - _terrain.transform.position.x) / TerrainSize, (p.y - _terrain.transform.position.z) / TerrainSize) : Vector3.up;
                         go.transform.rotation = Quaternion.FromToRotation(Vector3.up, Vector3.Slerp(Vector3.up, nrm, 0.7f)) * go.transform.rotation;
                     }
-                    var lod = go.AddComponent<LODGroup>();
-                    lod.SetLODs(new[] { new LOD(cull, go.GetComponentsInChildren<Renderer>()) });
+                    // Some Poly Haven FBX files come with their own LOD group (meshes named *_LOD0..n): keep their levels
+                    // and only make the last one cull at our distance.
+                    var lod = go.GetComponent<LODGroup>();
+                    if (lod == null)
+                    {
+                        lod = go.AddComponent<LODGroup>();
+                        lod.SetLODs(new[] { new LOD(cull, go.GetComponentsInChildren<Renderer>()) });
+                    }
+                    else
+                    {
+                        var levels = lod.GetLODs();
+                        if (levels.Length > 0)
+                        {
+                            float before = levels.Length > 1 ? levels[levels.Length - 2].screenRelativeTransitionHeight : 1f;
+                            levels[levels.Length - 1].screenRelativeTransitionHeight = Mathf.Min(cull, before * 0.9f);
+                            lod.SetLODs(levels);
+                        }
+                    }
                     lod.RecalculateBounds();
                     go.isStatic = true;
                     placed++;
