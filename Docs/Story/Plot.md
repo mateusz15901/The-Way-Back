@@ -60,7 +60,7 @@ Blake's buried memory (returns in Chapter 2): headlights, then Jack's door opene
 | **The word "Fernley"** | Ledger entry Jack finds in Chapter 1; Blake hears the same name from DS Hale in Chapter 2 when their dad is questioned. |
 | **Ned** | The one inside the Fold who can open a gate for Jack and testify for Beth. |
 
-> **Update:** Jack's playable story is now a 9-part, ~3-hour campaign in `JackCampaign.md`, which supersedes the Chapter 2 to 6 sketch below for Jack's side. It adds a deeper secret (Roy hid that the Fold's land is rented; Beth took the accounts), so the Fold also wants Beth's papers. Blake's scenes and Jack's Part 1 below are unchanged.
+> **Update:** Jack's playable story is now a 9-part campaign in `JackCampaign.md` (Chapter 1 = scenes 1 to 6 + Parts 1 to 5, about 2 hours; Chapter 2 = Parts 6 to 9 + Blake interludes), which supersedes the Chapter 2 to 6 sketch below for Jack's side. It adds a deeper secret (Roy hid that the Fold's land is rented; Beth took the accounts), so the Fold also wants Beth's papers. Blake's scenes and Jack's Part 1 below are unchanged.
 
 ## 6. Structure: three acts over six chapters
 

@@ -1,7 +1,12 @@
-# Jack's playable story: full campaign (9 parts, about 3 hours)
+# Jack's playable story: Chapter 1 (2 hours) and Chapter 2 (9 parts in total)
 
 Replaces the short "Chapter 1 Jack section" idea. **Scenes 1 to 6 (Blake) stay exactly as built.** The cottage (Part 1) is the existing scene 07 plus `Chapter1_JackGameplayPlan.md`; everything after is new. Plan only, nothing built. Canon sources: `Plot.md`, `TheFold.md`, `JackBarks_Scene07.md`.
 Names marked *(proposed)* need Leafze's OK. Rules: grounded, no supernatural, nobody dies on screen in Jack's parts, no cliché dialogue, the Fold are ordinary people doing a wrong thing, Jack never whispers.
+
+## 0. Chapter split (updated after Leafze: Chapter 1 should be 2 hours)
+
+**Chapter 1, The Disappearance, is about 2 hours:** Blake's scenes 1 to 6 as built (about 20 min of cinematics, no new work) plus Jack's **Parts 1 to 5** (about 100 min). It ends on the Gate House cliffhanger at the end of Part 5: Jack has just learned the Fold's land isn't theirs and Dennis catches him, saying *"Roy won't like this."*
+**Chapter 2, The Fold, is about 75 min:** Jack's Parts 6 to 9, plus Blake's interludes (section 5), which start in Chapter 2 so Chapter 1 stays Jack's.
 
 ## 1. The deeper secret (new, makes the middle work)
 
@@ -40,18 +45,19 @@ Outside the Fold: **the Plough's landlady** (*proposed: Mrs Okafor*, only local 
 
 Timeline: Part 1 starts Friday 05:50, sunrise 07:55. Parts end Saturday night. Time is first-time play with exploring.
 
-| # | Part | Time | Tension type | In-game time |
-|---|---|---|---|---|
-| 1 | The Cottage | 25 min | Exploring, puzzle, stealth | Fri 05:50 to 07:25 |
-| 2 | Cold Ash Wood | 15 min | Survival, evasion | Fri 07:25 to 09:30 |
-| 3 | Hollin Farm | 20 min | Quiet drama, social | Fri 10:00 to 15:00 |
-| 4 | The Rota | 20 min | Routine stealth, phone call | Fri 15:00 to 23:00 |
-| 5 | The Gate House | 20 min | Break-in stealth, investigation | Fri night |
-| 6 | The Dairy | 15 min | Captivity, character | Sat 01:00 to 06:00 |
-| 7 | Ashby Vale | 20 min | Chase through a village, social deduction | Sat 08:00 to 13:00 |
-| 8 | The Old Mill | 20 min | Set piece, flood puzzle | Sat 14:00 to 18:00 |
-| 9 | The Gate | 20 min | Storm escape, finale | Sat night |
-| | **Total** | **2 h 55** | | |
+| Ch | # | Part | Time | Tension type | In-game time |
+|---|---|---|---|---|---|
+| 1 | 1 | The Cottage | 25 min | Exploring, puzzle, stealth | Fri 05:50 to 07:25 |
+| 1 | 2 | Cold Ash Wood | 15 min | Survival, evasion | Fri 07:25 to 09:30 |
+| 1 | 3 | Hollin Farm | 20 min | Quiet drama, social | Fri 10:00 to 15:00 |
+| 1 | 4 | The Rota | 20 min | Routine stealth, phone call | Fri 15:00 to 23:00 |
+| 1 | 5 | The Gate House | 20 min | Break-in stealth, investigation | Fri night |
+| 2 | 6 | The Dairy | 15 min | Captivity, character | Sat 01:00 to 06:00 |
+| 2 | 7 | Ashby Vale | 20 min | Chase through a village, social deduction | Sat 08:00 to 13:00 |
+| 2 | 8 | The Old Mill | 20 min | Set piece, flood puzzle | Sat 14:00 to 18:00 |
+| 2 | 9 | The Gate | 20 min | Storm escape, finale | Sat night |
+| 1 | **Scenes 1 to 6 (Blake) + Parts 1 to 5** | **about 2 h 00** (20 + 100) | | |
+| 2 | **Parts 6 to 9 + Blake interludes** | **about 2 h 00** (75 + 50) | | |
 
 ### Part 1: The Cottage (25 min)
 Exactly `Plot.md` section 8 and `Chapter1_JackGameplayPlan.md`: wake, search room, hall, phone calls to Mum (rings out), first check and locked door, hinge puzzle, house, radio, sneak upstairs for house keys, run into the woods.
@@ -108,7 +114,7 @@ Exactly `Plot.md` section 8 and `Chapter1_JackGameplayPlan.md`: wake, search roo
 
 ## 5. How Blake's story hooks in
 
-Blake's own scenes 1 to 6 stay first. After Part 1 he becomes playable in short interludes (10 to 15 min each, 50 min total) that are **not required for the 3-hour Jack count**. Each interlude gives the player something that pays off in Jack's next part.
+Blake's own scenes 1 to 6 stay first and make up Chapter 1's opening. From Chapter 2 he becomes playable in short interludes (10 to 15 min each, about 50 min total). Each interlude gives the player something that pays off in Jack's next part.
 
 | After | Blake interlude | What it gives Jack's side |
 |---|---|---|
@@ -128,4 +134,4 @@ Stealth (1, 5), survival (2), social/quiet (3, 6), routine infiltration (4), cha
 2. The deeper secret (the Fold's land is rented and Roy hid it): keep? It makes Beth's papers the Fold's real fear.
 3. Blake interludes: playable (as listed) or non-playable cutscenes?
 4. Tilly (a child) in a story with a hostage: OK for tone? She is the reason the ending is non-violent.
-5. Total about 2 h 55 for Jack; add anything or trim?
+5. Chapter 1 ends after Part 5 on the Gate House capture: good cliffhanger, or end it elsewhere?
