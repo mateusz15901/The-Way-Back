@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 using TheWayBack.Core;
+using TheWayBack.Settings;
 
 namespace TheWayBack.Narrative
 {
@@ -16,21 +17,33 @@ namespace TheWayBack.Narrative
 
         private RectTransform _rect;
         private Vector2 _defaultPosition;
+        private int _baseFontSize;
 
         private void Awake()
         {
             _rect = (RectTransform)transform;
             _defaultPosition = _rect.anchoredPosition;
             EnsureReadable();
+            if (text != null) _baseFontSize = text.fontSize;
+            ApplyUserSettings();
             Hide();
             Services.Register<ISubtitleDisplay>(this);
         }
 
+        private void OnEnable() => GameSettings.Changed += ApplyUserSettings;
+        private void OnDisable() => GameSettings.Changed -= ApplyUserSettings;
+
         private void OnDestroy() => Services.Unregister<ISubtitleDisplay>(this);
+
+        // Subtitle size from the Settings screen.
+        private void ApplyUserSettings()
+        {
+            if (text != null && _baseFontSize > 0) text.fontSize = Mathf.RoundToInt(_baseFontSize * GameSettings.SubtitleScale);
+        }
 
         public void Show(string speaker, string line, Color speakerColor)
         {
-            if (text == null) return;
+            if (text == null || !GameSettings.SubtitlesEnabled) return;
             if (showSpeakerNames && !string.IsNullOrEmpty(speaker))
             {
                 string hex = ColorUtility.ToHtmlStringRGB(speakerColor);

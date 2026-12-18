@@ -133,7 +133,7 @@ namespace TheWayBack.EditorTools
             return go;
         }
 
-        private static void Lighting(Color ambient, Color fogColor, float fogDensity)
+        internal static void Lighting(Color ambient, Color fogColor, float fogDensity)
         {
             RenderSettings.skybox = null;
             RenderSettings.ambientMode = AmbientMode.Flat;
@@ -193,7 +193,7 @@ namespace TheWayBack.EditorTools
             return sequence;
         }
 
-        private static void Rain(Transform parent, Vector3 position, Vector2 area, int rate)
+        internal static void Rain(Transform parent, Vector3 position, Vector2 area, int rate)
         {
             var go = Group(parent, "Rain", position);
             go.transform.localRotation = Quaternion.Euler(90f, 0f, 0f); // emit downwards
@@ -247,54 +247,7 @@ namespace TheWayBack.EditorTools
 
         // ------------------------------------------------------------------ 00 Main menu
 
-        private static void BuildMainMenu()
-        {
-            Lighting(Color.black, Color.black, 0f);
-            var camera = CinematicCamera(null, new Vector3(0f, 1f, -10f), Vector3.zero, 60f);
-            camera.name = "Menu Camera";
-            Object.DestroyImmediate(camera.GetComponent<CameraShake>());
-
-            var eventSystem = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
-            eventSystem.transform.SetAsLastSibling();
-
-            var canvas = UICanvas(null, "Menu Canvas", 0).transform;
-            canvas.gameObject.AddComponent<GraphicRaycaster>();
-
-            var title = UIRect(canvas, "Title", new Vector2(0f, 0.6f), new Vector2(1f, 0.8f));
-            UIText(title, "THE WAY BACK", 96, TextAnchor.MiddleCenter, new Color(0.85f, 0.84f, 0.8f), FontStyle.Normal);
-            var subtitle = UIRect(canvas, "Subtitle", new Vector2(0f, 0.53f), new Vector2(1f, 0.6f));
-            UIText(subtitle, "Chapter 1: The Disappearance", 32, TextAnchor.MiddleCenter, new Color(0.6f, 0.6f, 0.58f), FontStyle.Italic);
-
-            var menu = new GameObject("[MainMenu]").AddComponent<MainMenuController>();
-            var newGame = UIButton(canvas, "Button_NewGame", "New Game", new Vector2(0f, -60f), new Vector2(360f, 64f));
-            var cont = UIButton(canvas, "Button_Continue", "Continue", new Vector2(0f, -140f), new Vector2(360f, 64f));
-            var creditsButton = UIButton(canvas, "Button_Credits", "Credits", new Vector2(0f, -220f), new Vector2(360f, 64f));
-            var quit = UIButton(canvas, "Button_Quit", "Quit", new Vector2(0f, -300f), new Vector2(360f, 64f));
-            UnityEditor.Events.UnityEventTools.AddPersistentListener(newGame.onClick, menu.NewGame);
-            UnityEditor.Events.UnityEventTools.AddPersistentListener(cont.onClick, menu.Continue);
-            UnityEditor.Events.UnityEventTools.AddPersistentListener(quit.onClick, menu.Quit);
-            Set(menu, "continueButton", cont);
-            Set(menu, "firstSelected", newGame.gameObject);
-
-            // Credits: full-screen panel over the menu, text from Resources/TheWayOut/Credits.txt (third-party licences).
-            var creditsPanel = UIStretch(canvas, "CreditsPanel");
-            UIImage(creditsPanel, new Color(0f, 0f, 0f, 0.97f)).raycastTarget = true; // blocks the menu underneath
-            var viewport = UIRect(creditsPanel, "Viewport", new Vector2(0.18f, 0.14f), new Vector2(0.82f, 0.94f));
-            viewport.gameObject.AddComponent<RectMask2D>();
-            var body = UIRect(viewport, "Body", new Vector2(0f, 1f), new Vector2(1f, 1f), pivot: new Vector2(0.5f, 1f));
-            var bodyText = UIText(body, "", 24, TextAnchor.UpperCenter, new Color(0.82f, 0.82f, 0.8f), FontStyle.Normal, shadow: false);
-            var back = UIButton(creditsPanel, "Button_Back", "Back", new Vector2(0f, -470f), new Vector2(300f, 60f));
-            var credits = menu.gameObject.AddComponent<CreditsScreen>();
-            Set(credits, "panel", creditsPanel.gameObject);
-            Set(credits, "body", bodyText);
-            Set(credits, "returnSelection", creditsButton.gameObject);
-            Set(credits, "backButton", back.gameObject);
-            UnityEditor.Events.UnityEventTools.AddPersistentListener(creditsButton.onClick, credits.Show);
-            UnityEditor.Events.UnityEventTools.AddPersistentListener(back.onClick, credits.Hide);
-
-            var footer = UIRect(canvas, "BuildNote", new Vector2(0f, 0f), new Vector2(1f, 0.06f));
-            UIText(footer, "Placeholder build: greybox art, synthesised audio, draft script", 20, TextAnchor.MiddleCenter, new Color(1f, 1f, 1f, 0.3f));
-        }
+        private static void BuildMainMenu() => MainMenuBuilder.Build();
 
         // ------------------------------------------------------------------ 01 The Drive
 
@@ -750,7 +703,7 @@ namespace TheWayBack.EditorTools
         }
 
         /// <summary>Low mist drifting through the headlights: big faint particles around the car, simulated in world space.</summary>
-        private static void GroundMist(Transform car)
+        internal static void GroundMist(Transform car)
         {
             var go = Group(car, "Ground Mist", new Vector3(0f, 0.6f, 25f));
             var ps = go.AddComponent<ParticleSystem>();

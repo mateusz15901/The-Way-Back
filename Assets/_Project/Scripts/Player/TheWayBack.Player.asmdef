@@ -1,7 +1,7 @@
 {
     "name": "TheWayBack.Player",
     "rootNamespace": "TheWayBack.Player",
-    "references": ["TheWayBack.Core", "TheWayBack.Audio", "Unity.InputSystem"],
+    "references": ["TheWayBack.Core", "TheWayBack.Settings", "TheWayBack.Audio", "Unity.InputSystem"],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,
