@@ -4,7 +4,7 @@ Source: draft script in `Assets/_Project/Scripts/Editor/Chapter01DataBuilder.cs`
 
 ## Proposed cast (ElevenLabs voices)
 
-- Blake — Oliver (young London, conversational)
+- Blake — Seth (young, deep; replaced Oliver after feedback)
 - Jack — Chris (around 30, warm, a bit of grit)
 - News anchor — Daniel (steady broadcaster)
 - Reporter — Emily E. (news/true-crime)
