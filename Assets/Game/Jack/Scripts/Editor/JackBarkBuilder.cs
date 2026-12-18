@@ -6,6 +6,7 @@ using TheWayBack.Core;
 using TheWayBack.Core.Save;
 using TheWayBack.Core.Triggers;
 using TheWayBack.EditorTools;
+using TheWayBack.Interaction;
 using TheWayBack.Narrative;
 using TheWayBack.Audio;
 using TheWayOut.Jack.Barks;
