@@ -31,8 +31,12 @@ BLEND_PATH = os.path.join(SRC_DIR, "Characters.blend")
 STEP_SECONDS = 2.0
 SPACING = 0.9                                          # metres between characters in the line-up
 
-mpfb = __import__("bl_ext.blender_org.mpfb.services", fromlist=["HumanService"])
-HumanService = mpfb.HumanService
+try:
+    mpfb = __import__("bl_ext.blender_org.mpfb.services", fromlist=["HumanService"])
+    HumanService = mpfb.HumanService
+except ImportError:
+    # MPFB is only needed to build characters from scratch. --reexport and --face-preview work on Characters.blend without it.
+    HumanService = None
 
 
 def race(c=0.0, a=0.0, s=0.0):
@@ -298,8 +302,174 @@ def simplify_materials(rig):
                 nt.links.new(nm.outputs["Normal"], bsdf.inputs["Normal"])
 
 
+# ----------------------------------------------------------------------------- face shape keys
+FACE_SHAPES = ("MouthOpen", "MouthWide", "MouthPucker", "MouthSmile")
+
+
+def _smooth(a, e0, e1):
+    """Hermite smoothstep of array a between e0 and e1 (works for e0 > e1 too)."""
+    t = np.clip((a - e0) / (e1 - e0), 0.0, 1.0)
+    return t * t * (3.0 - 2.0 * t)
+
+
+def _group_weights(obj, name):
+    w = np.zeros(len(obj.data.vertices), np.float32)
+    if name not in obj.vertex_groups:
+        return w
+    idx = obj.vertex_groups[name].index
+    for v in obj.data.vertices:
+        for g in v.groups:
+            if g.group == idx:
+                w[v.index] = g.weight
+    return w
+
+
+def add_face_shapes(rig):
+    """Adds mouth shape keys to the character's body mesh so Unity imports them as blendshapes
+    (CharacterLipSync drives 'MouthOpen' from the voice line; the others are for finer visemes).
+
+      MouthOpen   jaw drops (rotation about the ear hinge), lower lip and chin follow, upper lip stays
+      MouthWide   mouth corners pulled sideways (E / I)
+      MouthPucker lips drawn together and pushed forward (O / U)
+      MouthSmile  mouth corners lifted
+
+    Located from the body's own vertex groups ('lips', 'ears', 'Head'), so it works for every cast member.
+    Safe to call twice: does nothing if the shapes exist. Blender faces -Y, so the face is toward -Y."""
+    body = next((o for o in export_meshes(rig) if o.name.endswith("_Body")), None)
+    if body is None:
+        print(f"  [face] {rig.name}: no body mesh, skipped")
+        return False
+    me = body.data
+    if me.shape_keys and all(n in me.shape_keys.key_blocks for n in FACE_SHAPES):
+        return True
+    if "lips" not in body.vertex_groups or "ears" not in body.vertex_groups:
+        print(f"  [face] {rig.name}: body has no lips/ears vertex groups, skipped")
+        return False
+
+    # The FBX exporter drops shape keys when modifiers change the vertex count, so bake the helper masks in first.
+    for mod in [m for m in body.modifiers if m.type == 'MASK']:
+        with bpy.context.temp_override(object=body, active_object=body, selected_objects=[body]):
+            bpy.ops.object.modifier_move_to_index(modifier=mod.name, index=0)
+            bpy.ops.object.modifier_apply(modifier=mod.name)
+    me = body.data
+    n = len(me.vertices)
+    co = np.empty(n * 3, np.float32)
+    me.vertices.foreach_get("co", co)
+    co = co.reshape(n, 3)
+    x, y, z = co[:, 0], co[:, 1], co[:, 2]
+
+    lips, ears, head = _group_weights(body, "lips"), _group_weights(body, "ears"), _group_weights(body, "Head")
+    L, E = co[lips > 0.1], co[ears > 0.1]
+    if len(L) < 20 or len(E) < 20:
+        print(f"  [face] {rig.name}: lips/ears groups empty after masking, skipped")
+        return False
+    cx = float((L[:, 0].min() + L[:, 0].max()) * 0.5)
+    slit = float((L[:, 2].min() + L[:, 2].max()) * 0.5)                  # mouth line
+    hinge = np.array([cx, float(E[:, 1].mean()) + 0.004, float(E[:, 2].mean()) - 0.012])   # jaw joint, just under the ears
+    chin_sel = (head > 0.3) & (y < L[:, 1].min() + 0.03) & (np.abs(x - cx) < 0.025) & (z < slit)
+    chin_z = float(z[chin_sel].min()) if chin_sel.any() else slit - 0.05
+    mouth_w = float(L[:, 0].max() - L[:, 0].min())
+
+    # ---- MouthOpen: weighted rotation of the lower face about the jaw hinge (X axis)
+    front = _smooth(y, hinge[1] - 0.005, hinge[1] - 0.045)            # in front of the ears only
+    below = _smooth(z, slit + 0.003, slit - 0.007)                    # lower lip and jaw, not the upper lip
+    under = _smooth(z, chin_z - 0.045, chin_z + 0.004)                # throat fades out under the chin
+    side = 1.0 - 0.65 * _smooth(np.abs(x - cx), 0.04, 0.085)          # cheeks follow less than the middle
+    w_jaw = (front * below * under * side).astype(np.float32)
+    ang = 0.24 * w_jaw
+    rel_y, rel_z = y - hinge[1], z - hinge[2]
+    jaw = co.copy()
+    jaw[:, 1] = hinge[1] + rel_y * np.cos(ang) - rel_z * np.sin(ang)
+    jaw[:, 2] = hinge[2] + rel_y * np.sin(ang) + rel_z * np.cos(ang)
+
+    # ---- Mouth-area falloff for the lip shapes: 1 at the mouth centre, 0 about 4.5 cm out, front of the face only
+    r = np.sqrt(((x - cx) / (0.5 * mouth_w + 0.016)) ** 2 + ((z - slit) / 0.036) ** 2)
+    ring = _smooth(r, 1.0, 0.25) * _smooth(y, hinge[1] - 0.045, hinge[1] - 0.085)
+    sgn = np.sign(x - cx)
+    corner = np.clip(np.abs(x - cx) / (0.5 * mouth_w), 0.0, 1.0)
+
+    wide = co.copy()
+    wide[:, 0] += sgn * 0.013 * ring * corner
+    wide[:, 2] += -0.0015 * ring * corner                             # a flatter, thinner mouth
+
+    pucker = co.copy()
+    pucker[:, 0] = cx + (x - cx) * (1.0 - 0.5 * ring)
+    pucker[:, 2] = slit + (z - slit) * (1.0 - 0.12 * ring)
+    pucker[:, 1] -= 0.014 * ring                                      # lips push forward
+
+    smile = co.copy()
+    cr = ring * _smooth(corner, 0.35, 0.95)
+    smile[:, 2] += 0.007 * cr
+    smile[:, 0] += sgn * 0.0035 * cr
+    smile[:, 1] += 0.002 * cr
+
+    if me.shape_keys is None:
+        body.shape_key_add(name="Basis", from_mix=False)
+    for name, target in (("MouthOpen", jaw), ("MouthWide", wide), ("MouthPucker", pucker), ("MouthSmile", smile)):
+        key = me.shape_keys.key_blocks.get(name) or body.shape_key_add(name=name, from_mix=False)
+        key.data.foreach_set("co", target.astype(np.float32).ravel())
+        key.value = 0.0
+        key.slider_min, key.slider_max = 0.0, 1.0
+    moved = int((w_jaw > 0.01).sum())
+    print(f"  [face] {rig.name}: shape keys {', '.join(FACE_SHAPES)} on {body.name} "
+          f"(slit z={slit:.3f}, chin z={chin_z:.3f}, jaw verts={moved})")
+    return True
+
+
+def render_face_shapes(rig, outdir):
+    """QA: renders a close-up of the head with each shape key at 1.0 into outdir/<Name>_face_<Shape>.png."""
+    body = next(o for o in export_meshes(rig) if o.name.endswith("_Body"))
+    sc = bpy.context.scene
+    for eng in ('BLENDER_EEVEE', 'BLENDER_EEVEE_NEXT'):
+        try:
+            sc.render.engine = eng
+            break
+        except TypeError:
+            continue
+    sc.render.resolution_x, sc.render.resolution_y = 640, 640
+    if sc.world is None:
+        sc.world = bpy.data.worlds.new("World")
+    head = rig.data.bones["Head"]
+    centre = rig.matrix_world @ Vector((0, head.head_local.y - 0.075, head.head_local.z + 0.05))
+    cam_d = bpy.data.cameras.new("FaceCam")
+    cam_d.lens = 85
+    cam = bpy.data.objects.new("FaceCam", cam_d)
+    sc.collection.objects.link(cam)
+    cam.location = centre + Vector((0.35, -0.75, 0.0))                 # three-quarter view from the front
+    cam.rotation_euler = (centre - cam.location).to_track_quat('-Z', 'Y').to_euler()
+    sc.camera = cam
+    lights = []
+    for nm, loc, e in (("Key", (1.0, -1.6, centre.z + 0.5), 260), ("Fill", (-1.4, -1.2, centre.z), 90)):
+        ld = bpy.data.lights.new(nm, 'AREA')
+        ld.energy, ld.size = e, 1.5
+        lo = bpy.data.objects.new(nm, ld)
+        sc.collection.objects.link(lo)
+        lo.location = loc
+        lo.rotation_euler = (centre - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
+        lights.append(lo)
+    hidden = []
+    for o in sc.objects:
+        if o.type in ('MESH', 'ARMATURE') and o is not rig and o.parent is not rig and not o.hide_render:
+            o.hide_render = True
+            hidden.append(o)
+    os.makedirs(outdir, exist_ok=True)
+    keys = body.data.shape_keys.key_blocks
+    for shape in ("Basis",) + FACE_SHAPES:
+        for k in keys:
+            k.value = 1.0 if (k.name == shape and shape != "Basis") else 0.0
+        sc.render.filepath = os.path.join(outdir, f"{rig.name}_face_{shape}.png")
+        bpy.ops.render.render(write_still=True)
+    for k in keys:
+        k.value = 0.0
+    for o in hidden:
+        o.hide_render = False
+    for o in lights + [cam]:
+        bpy.data.objects.remove(o, do_unlink=True)
+
+
 def export_character(rig):
     name = rig.name
+    add_face_shapes(rig)
     fit_budget(rig)
     simplify_materials(rig)
     folder = os.path.join(OUT_ROOT, name)
@@ -467,6 +637,16 @@ def live_step():
     return None
 
 
+def face_preview():
+    """blender -b Characters.blend --python build_characters.py -- --face-preview OUTDIR [NAME ...]
+    Adds the face shape keys in memory (nothing is saved or exported) and renders each one for a visual check."""
+    args = sys.argv[sys.argv.index("--face-preview") + 1:]
+    outdir, names = args[0], args[1:] or [c["name"] for c in CAST]
+    for rig in [o for o in bpy.data.objects if o.type == 'ARMATURE' and o.name in names]:
+        if add_face_shapes(rig):
+            render_face_shapes(rig, outdir)
+
+
 def reexport():
     """blender -b Characters.blend --python build_characters.py -- --reexport : re-exports every rig in the file."""
     names = [c["name"] for c in CAST]
@@ -477,6 +657,9 @@ def reexport():
 
 
 def main():
+    if "--face-preview" in sys.argv:
+        face_preview()
+        return
     if "--reexport" in sys.argv:
         reexport()
         return

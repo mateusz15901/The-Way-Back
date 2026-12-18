@@ -12,8 +12,8 @@ namespace TheWayBack.Narrative
     /// track or on a plain AudioSource (DialogueRunner), so it works with the shared VoiceMix source.</item>
     /// <item>Loudness comes from a 50 Hz envelope read once per clip (<see cref="AudioClip.GetData(float[], int)"/>).
     /// If the clip data cannot be read it flaps with a speech-like rhythm while the line plays.</item>
-    /// <item>Mouth: uses a blendshape called MouthOpen / jawOpen / viseme_aa if the mesh has one. The MPFB models
-    /// have none, so one is generated at runtime on the head vertices (jaw and lower lip drop). If that fails
+    /// <item>Mouth: drives the blendshape MouthOpen (also jawOpen / viseme_aa) and mixes in MouthWide / MouthPucker. The character FBXes
+    /// carry these as real shape keys (Source~/build_characters.py). A model without one gets a jaw shape generated at runtime (needs Read/Write). If that fails
     /// (mesh not readable, no Head bone) the Head bone nods very slightly instead.</item>
     /// </list>
     /// Added to person prefabs by <c>CharacterModels.MakePerson</c>.
@@ -30,8 +30,10 @@ namespace TheWayBack.Narrative
         [Range(0f, 0.5f)] public float noiseGate = 0.08f;
         public float openSpeed = 18f;
         public float closeSpeed = 10f;
+        [Tooltip("How much of MouthWide / MouthPucker is mixed in while talking (0 = jaw only). Needs the shapes in the model.")]
+        [Range(0f, 1f)] public float visemeAmount = 0.35f;
 
-        [Header("Generated jaw shape (only used when the model has no mouth blendshape)")]
+        [Header("Generated jaw shape (fallback: only used when the model has no mouth blendshape; the character FBXes now do)")]
         [Tooltip("Mouth line, as a fraction of the head-weighted vertex height measured from the bottom.")]
         [Range(0.1f, 0.6f)] public float mouthHeight = 0.32f;
         [Tooltip("Below this fraction the neck is left alone.")]
@@ -49,7 +51,26 @@ namespace TheWayBack.Narrative
         private static readonly Dictionary<AudioClip, float[]> Envelopes = new Dictionary<AudioClip, float[]>();
         private static readonly float[] NoEnvelope = new float[0];
 
-        private struct ShapeTarget { public SkinnedMeshRenderer renderer; public int index; }
+        // Extra mouth shapes that ship with the character FBXes (Source~/build_characters.py). Optional.
+        private const string WideName = "MouthWide";
+        private const string PuckerName = "MouthPucker";
+
+        private struct ShapeTarget { public SkinnedMeshRenderer renderer; public int index, wide, pucker; }
+
+        /// <summary>Index of a blendshape by name. Unity may import Blender shape keys as "Mesh.Name", so the suffix counts too.</summary>
+        private static int FindShape(Mesh mesh, string shape)
+        {
+            int i = mesh.GetBlendShapeIndex(shape);
+            if (i >= 0) return i;
+            string suffix = "." + shape;
+            for (int k = 0; k < mesh.blendShapeCount; k++)
+            {
+                string n = mesh.GetBlendShapeName(k);
+                if (string.Equals(n, shape, System.StringComparison.OrdinalIgnoreCase) ||
+                    n.EndsWith(suffix, System.StringComparison.OrdinalIgnoreCase)) return k;
+            }
+            return -1;
+        }
         private readonly List<ShapeTarget> _shapes = new List<ShapeTarget>();
         private Transform _head;
         private Quaternion _headRest;
@@ -82,8 +103,10 @@ namespace TheWayBack.Narrative
                 if (r.sharedMesh == null) continue;
                 foreach (string n in ShapeNames)
                 {
-                    int i = r.sharedMesh.GetBlendShapeIndex(n);
-                    if (i >= 0) { _shapes.Add(new ShapeTarget { renderer = r, index = i }); break; }
+                    int i = FindShape(r.sharedMesh, n);
+                    if (i < 0) continue;
+                    _shapes.Add(new ShapeTarget { renderer = r, index = i, wide = FindShape(r.sharedMesh, WideName), pucker = FindShape(r.sharedMesh, PuckerName) });
+                    break;
                 }
             }
             if (_shapes.Count > 0) return;
@@ -163,7 +186,7 @@ namespace TheWayBack.Narrative
                 copy.name = mesh.name + " (lipsync)";
                 copy.AddBlendShapeFrame(GeneratedName, 100f, delta, null, null);
                 r.sharedMesh = copy;
-                _shapes.Add(new ShapeTarget { renderer = r, index = copy.GetBlendShapeIndex(GeneratedName) });
+                _shapes.Add(new ShapeTarget { renderer = r, index = copy.GetBlendShapeIndex(GeneratedName), wide = -1, pucker = -1 });
             }
         }
 
@@ -187,8 +210,18 @@ namespace TheWayBack.Narrative
         {
             if (_shapes.Count > 0)
             {
+                // Slow, uneven drift between a wide "ee" and a rounded "oo" while the mouth is open; keeps the flap from
+                // looking like one hinge. Only models that carry MouthWide / MouthPucker use it.
+                float t = Time.time;
+                float mix = 0.5f + 0.5f * Mathf.Sin(t * 7.3f) * Mathf.Sin(t * 2.9f + 0.8f);
+                float wide = v * visemeAmount * mix * 100f, pucker = v * visemeAmount * (1f - mix) * 100f;
                 foreach (var s in _shapes)
-                    if (s.renderer != null) s.renderer.SetBlendShapeWeight(s.index, v * 100f);
+                {
+                    if (s.renderer == null) continue;
+                    s.renderer.SetBlendShapeWeight(s.index, v * 100f);
+                    if (s.wide >= 0) s.renderer.SetBlendShapeWeight(s.wide, wide);
+                    if (s.pucker >= 0) s.renderer.SetBlendShapeWeight(s.pucker, pucker);
+                }
             }
             else if (_head != null)
             {

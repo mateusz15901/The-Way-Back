@@ -21,7 +21,7 @@ namespace TheWayBack.EditorTools
         private const string LitShader = "Universal Render Pipeline/Lit";
 
         // Bump this when the rules change so existing models are reimported with them.
-        public override uint GetVersion() => 5;
+        public override uint GetVersion() => 6;
 
         // Run after the render pipeline's own material description preprocessor.
         public override int GetPostprocessOrder() => 100;
@@ -37,8 +37,8 @@ namespace TheWayBack.EditorTools
                 importer.animationType = ModelImporterAnimationType.Human;
                 importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
                 importer.importAnimation = false;
-                importer.importBlendShapes = false;
-                importer.isReadable = true; // CharacterLipSync builds its mouth shape from the head vertices at runtime
+                importer.importBlendShapes = true; // face shape keys (MouthOpen, MouthWide, MouthPucker, MouthSmile) from Source~/build_characters.py
+                importer.isReadable = true; // only the fallback in CharacterLipSync (model without a mouth shape key) needs this
                 importer.materialImportMode = ModelImporterMaterialImportMode.ImportViaMaterialDescription;
                 importer.materialLocation = ModelImporterMaterialLocation.InPrefab;
                 importer.materialSearch = ModelImporterMaterialSearch.Local;
