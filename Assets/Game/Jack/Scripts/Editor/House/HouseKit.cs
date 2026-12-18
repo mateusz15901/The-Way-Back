@@ -94,6 +94,10 @@ namespace TheWayOut.Jack.EditorTools
             m.EnableKeyword("_EMISSION");
             m.SetColor("_EmissionColor", emission);
             m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+            // Two-sided: the lathed bulb and shade meshes can come out with inward-facing triangles, which Unity culls from outside,
+            // leaving a dark back face. Emission doesn't depend on the normal, so showing both sides makes the glow read either way.
+            m.SetFloat("_Cull", 0f);
+            m.SetFloat("_Smoothness", 0.2f);
             EditorUtility.SetDirty(m);
             return m;
         }
