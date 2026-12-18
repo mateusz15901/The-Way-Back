@@ -268,11 +268,11 @@ namespace TheWayOut.Jack.EditorTools
             foreach (var p in parts) p.SetParent(slide.transform, true);
             // Collider on the drawer front only (local -Z is out of the front). A box round the whole drawer would
             // swallow the interaction ray, so nothing lying in the open tray could be picked up.
-            var front = FitBox(slide);
+            var frontBox = FitBox(slide);
             float depth = 0.07f / Mathf.Max(Mathf.Abs(slide.transform.lossyScale.z), 1e-4f);
-            float zFront = front.center.z - front.size.z * 0.5f;
-            front.center = new Vector3(front.center.x, front.center.y, zFront + depth * 0.5f);
-            front.size = new Vector3(front.size.x, front.size.y, depth);
+            float zFront = frontBox.center.z - frontBox.size.z * 0.5f;
+            frontBox.center = new Vector3(frontBox.center.x, frontBox.center.y, zFront + depth * 0.5f);
+            frontBox.size = new Vector3(frontBox.size.x, frontBox.size.y, depth);
 
             var drawer = slide.AddComponent<Props.Drawer>();
             Set(drawer, "slide", slide.transform);
