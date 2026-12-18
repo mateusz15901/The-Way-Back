@@ -38,6 +38,63 @@ NonCommercial (NC), NoDerivatives (ND) and ShareAlike (SA) licences are not allo
 | `Props/standing_picture_frame_01` | Standing Picture Frame 01 (model) | https://polyhaven.com/a/standing_picture_frame_01 | CC0 | FBX + 1k maps, mask packed | Photo frame on the dresser (07); its picture is replaced by our own |
 | (lighting of the photo in the frame, `Assets/Game/Jack/Art/Props/Textures/Photo_Porch.jpg`) | Veranda (HDRI, tonemapped JPG) | https://polyhaven.com/a/veranda | CC0 | Used as the sky light when rendering the photo (the couple are our own CC0 MPFB characters, rendered in Blender with `Assets/Game/Jack/Art/Props/Source~/render_porch_photo.py`) | Photo on the dresser (07) |
 | (newspaper photo, `Assets/Game/Jack/Art/Props/Textures/Newspaper.jpg`) | Garden Nook (HDRI, tonemapped JPG) | https://polyhaven.com/a/garden_nook | CC0 | Small greyscale crop | Old newspapers (07) |
+| `Surfaces/decrepit_wallpaper` | Decrepit Wallpaper | https://polyhaven.com/a/decrepit_wallpaper | CC0 | Mask packed, 1k | Wallpaper in the lounge, dining room and bedrooms (07) |
+| `Surfaces/dirty_concrete` | Dirty Concrete | https://polyhaven.com/a/dirty_concrete | CC0 | Mask packed, 1k | Cellar partition and ceiling (07) |
+| `Surfaces/concrete_block_wall` | Concrete Block Wall | https://polyhaven.com/a/concrete_block_wall | CC0 | Mask packed, 1k | Cellar walls (07) |
+| `Surfaces/old_wood_floor` | Old Wood Floor | https://polyhaven.com/a/old_wood_floor | CC0 | Mask packed, 1k | House floors (07) |
+| `Surfaces/dirty_carpet` | Dirty Carpet | https://polyhaven.com/a/dirty_carpet | CC0 | Mask packed, 1k | Rugs and carpet (07) |
+| `Surfaces/old_linoleum_flooring_01` | Old Linoleum Flooring 01 | https://polyhaven.com/a/old_linoleum_flooring_01 | CC0 | Mask packed, 1k | Kitchen and utility floor (07) |
+| `Surfaces/ceiling_interior` | Ceiling Interior | https://polyhaven.com/a/ceiling_interior | CC0 | Mask packed, 1k | Ceilings (07) |
+| `Surfaces/worn_cracked_plaster` | Worn Cracked Plaster | https://polyhaven.com/a/worn_cracked_plaster | CC0 | Mask packed, 1k | Kitchen and utility walls (07) |
+| `Surfaces/concrete_floor_damaged_01` | Concrete Floor Damaged 01 | https://polyhaven.com/a/concrete_floor_damaged_01 | CC0 | Mask packed, 1k | Cellar floor, front track (07) |
+| `Surfaces/plastered_wall_03` | Plastered Wall 03 | https://polyhaven.com/a/plastered_wall_03 | CC0 | Mask packed, 1k | Hall walls, front door paint (07) |
+| `Surfaces/grey_roof_tiles` | Grey Roof Tiles | https://polyhaven.com/a/grey_roof_tiles | CC0 | Mask packed, 1k | Roof (07) |
+| `Surfaces/brick_wall_005` | Brick Wall 005 | https://polyhaven.com/a/brick_wall_005 | CC0 | Mask packed, 1k | Outside walls, gable ends, chimney (07) |
+| `Props/ArmChair_01` | Arm Chair 01 (model) | https://polyhaven.com/a/ArmChair_01 | CC0 | FBX + 1k maps, mask packed | Lounge (07 house rebuild) |
+| `Props/Barrel_02` | Barrel 02 (model) | https://polyhaven.com/a/Barrel_02 | CC0 | FBX + 1k maps, mask packed | Cellar (07 house rebuild) |
+| `Props/CoffeeTable_01` | Coffee Table 01 (model) | https://polyhaven.com/a/CoffeeTable_01 | CC0 | FBX + 1k maps, mask packed | Lounge (07 house rebuild) |
+| `Props/Rockingchair_01` | Rocking Chair 01 (model) | https://polyhaven.com/a/Rockingchair_01 | CC0 | FBX + 1k maps, mask packed | Lounge (07 house rebuild) |
+| `Props/Sofa_01` | Sofa 01 (model) | https://polyhaven.com/a/Sofa_01 | CC0 | FBX + 1k maps, mask packed | Lounge (07 house rebuild) |
+| `Props/ceramic_vase_01` | Ceramic Vase 01 (model) | https://polyhaven.com/a/ceramic_vase_01 | CC0 | FBX + 1k maps, mask packed | Lounge (07 house rebuild) |
+| `Props/cross_pein_hammer` | Cross Pein Hammer (model) | https://polyhaven.com/a/cross_pein_hammer | CC0 | FBX + 1k maps, mask packed | The hammer Jack finds in the drawer (07) (07 house rebuild) |
+| `Props/flathead_screwdriver` | Flathead Screwdriver (model) | https://polyhaven.com/a/flathead_screwdriver | CC0 | FBX + 1k maps, mask packed | Cellar tool (07) (07 house rebuild) |
+| `Props/pliers` | Pliers (model) | https://polyhaven.com/a/pliers | CC0 | FBX + 1k maps, mask packed | Workbench (07) (07 house rebuild) |
+| `Props/metal_toolbox` | Metal Toolbox (model) | https://polyhaven.com/a/metal_toolbox | CC0 | FBX + 1k maps, mask packed | Workbench (07) (07 house rebuild) |
+| `Props/small_oil_can_01` | Small Oil Can 01 (model) | https://polyhaven.com/a/small_oil_can_01 | CC0 | FBX + 1k maps, mask packed | Workbench (07) (07 house rebuild) |
+| `Props/tool_cart` | Tool Cart (model) | https://polyhaven.com/a/tool_cart | CC0 | FBX + 1k maps, mask packed | Cellar (07) (07 house rebuild) |
+| `Props/dining_chair_02` | Dining Chair 02 (model) | https://polyhaven.com/a/dining_chair_02 | CC0 | FBX + 1k maps, mask packed | Dining room, kitchen (07 house rebuild) |
+| `Props/dining_table` | Dining Table (model) | https://polyhaven.com/a/dining_table | CC0 | FBX + 1k maps, mask packed | Dining room (07 house rebuild) |
+| `Props/electric_stove` | Electric Stove (model) | https://polyhaven.com/a/electric_stove | CC0 | FBX + 1k maps, mask packed | Kitchen (07 house rebuild) |
+| `Props/hanging_picture_frame_01` | Hanging Picture Frame 01 (model) | https://polyhaven.com/a/hanging_picture_frame_01 | CC0 | FBX + 1k maps, mask packed | Walls (07 house rebuild) |
+| `Props/hanging_picture_frame_02` | Hanging Picture Frame 02 (model) | https://polyhaven.com/a/hanging_picture_frame_02 | CC0 | FBX + 1k maps, mask packed | Walls (07 house rebuild) |
+| `Props/mantel_clock_01` | Mantel Clock 01 (model) | https://polyhaven.com/a/mantel_clock_01 | CC0 | FBX + 1k maps, mask packed | Bedroom, lounge (07 house rebuild) |
+| `Props/alarm_clock_01` | Alarm Clock 01 (model) | https://polyhaven.com/a/alarm_clock_01 | CC0 | FBX + 1k maps, mask packed | Bedside (07 house rebuild) |
+| `Props/metal_jerrycan` | Metal Jerrycan (model) | https://polyhaven.com/a/metal_jerrycan | CC0 | FBX + 1k maps, mask packed | Utility room (07 house rebuild) |
+| `Props/old_bed_frame` | Old Bed Frame (model) | https://polyhaven.com/a/old_bed_frame | CC0 | FBX + 1k maps, mask packed | Master bedroom, cellar (07 house rebuild) |
+| `Props/ornate_mirror_01` | Ornate Mirror 01 (model) | https://polyhaven.com/a/ornate_mirror_01 | CC0 | FBX + 1k maps, mask packed | Hall, bedroom (07 house rebuild) |
+| `Props/painted_wooden_cabinet` | Painted Wooden Cabinet (model) | https://polyhaven.com/a/painted_wooden_cabinet | CC0 | FBX + 1k maps, mask packed | Kitchen, dining room (07 house rebuild) |
+| `Props/painted_wooden_chair_01` | Painted Wooden Chair 01 (model) | https://polyhaven.com/a/painted_wooden_chair_01 | CC0 | FBX + 1k maps, mask packed | Study, kitchen (07 house rebuild) |
+| `Props/painted_wooden_nightstand` | Painted Wooden Nightstand (model) | https://polyhaven.com/a/painted_wooden_nightstand | CC0 | FBX + 1k maps, mask packed | Bedroom (07 house rebuild) |
+| `Props/painted_wooden_shelves` | Painted Wooden Shelves (model) | https://polyhaven.com/a/painted_wooden_shelves | CC0 | FBX + 1k maps, mask packed | Study, utility (07 house rebuild) |
+| `Props/pot_enamel_01` | Pot Enamel 01 (model) | https://polyhaven.com/a/pot_enamel_01 | CC0 | FBX + 1k maps, mask packed | Kitchen (07 house rebuild) |
+| `Props/power_box_01` | Power Box 01 (model) | https://polyhaven.com/a/power_box_01 | CC0 | FBX + 1k maps, mask packed | Utility room fuse box (07 house rebuild) |
+| `Props/round_wooden_table_01` | Round Wooden Table 01 (model) | https://polyhaven.com/a/round_wooden_table_01 | CC0 | FBX + 1k maps, mask packed | Kitchen (07 house rebuild) |
+| `Props/russian_food_cans_01` | Russian Food Cans 01 (model) | https://polyhaven.com/a/russian_food_cans_01 | CC0 | FBX + 1k maps, mask packed | Cellar tins (07 house rebuild) |
+| `Props/side_table_01` | Side Table 01 (model) | https://polyhaven.com/a/side_table_01 | CC0 | FBX + 1k maps, mask packed | Hall (07 house rebuild) |
+| `Props/steel_frame_shelves_01` | Steel Frame Shelves 01 (model) | https://polyhaven.com/a/steel_frame_shelves_01 | CC0 | FBX + 1k maps, mask packed | Cellar (07 house rebuild) |
+| `Props/throw_pillows_01` | Throw Pillows 01 (model) | https://polyhaven.com/a/throw_pillows_01 | CC0 | FBX + 1k maps, mask packed | Sofa (07 house rebuild) |
+| `Props/vintage_electric_kettle` | Vintage Electric Kettle (model) | https://polyhaven.com/a/vintage_electric_kettle | CC0 | FBX + 1k maps, mask packed | Kitchen (07 house rebuild) |
+| `Props/vintage_grandfather_clock_01` | Vintage Grandfather Clock 01 (model) | https://polyhaven.com/a/vintage_grandfather_clock_01 | CC0 | FBX + 1k maps, mask packed | Hall (07 house rebuild) |
+| `Props/vintage_oil_lamp` | Vintage Oil Lamp (model) | https://polyhaven.com/a/vintage_oil_lamp | CC0 | FBX + 1k maps, mask packed | Shelves (07 house rebuild) |
+| `Props/vintage_radio_transceiver` | Vintage Radio Transceiver (model) | https://polyhaven.com/a/vintage_radio_transceiver | CC0 | FBX + 1k maps, mask packed | Study (07 house rebuild) |
+| `Props/wall_clock` | Wall Clock (model) | https://polyhaven.com/a/wall_clock | CC0 | FBX + 1k maps, mask packed | Rooms (07 house rebuild) |
+| `Props/wicker_basket_01` | Wicker Basket 01 (model) | https://polyhaven.com/a/wicker_basket_01 | CC0 | FBX + 1k maps, mask packed | Kitchen (07 house rebuild) |
+| `Props/wooden_bookshelf_worn` | Wooden Bookshelf Worn (model) | https://polyhaven.com/a/wooden_bookshelf_worn | CC0 | FBX + 1k maps, mask packed | Lounge, study (07 house rebuild) |
+| `Props/wooden_crate_01` | Wooden Crate 01 (model) | https://polyhaven.com/a/wooden_crate_01 | CC0 | FBX + 1k maps, mask packed | Cellar (07 house rebuild) |
+| `Props/wooden_crate_02` | Wooden Crate 02 (model) | https://polyhaven.com/a/wooden_crate_02 | CC0 | FBX + 1k maps, mask packed | Cellar (07 house rebuild) |
+| `Props/wooden_stool_01` | Wooden Stool 01 (model) | https://polyhaven.com/a/wooden_stool_01 | CC0 | FBX + 1k maps, mask packed | Kitchen, cellar (07 house rebuild) |
+| `Props/wooden_table_02` | Wooden Table 02 (model) | https://polyhaven.com/a/wooden_table_02 | CC0 | FBX + 1k maps, mask packed | Study (07 house rebuild) |
+| `Assets/Game/Jack/Art/House/` | (our own models: key, door, workbench, lamps, window, units, radiator, notebook, chest of drawers) | n/a | ours (Blender, sources in `Source~`) | n/a | The 07 house |
 
 Mask format (`*_MaskMS.png`): R = metallic, G = ambient occlusion, A = smoothness (1 - roughness). Normal maps are OpenGL (Unity) style.
 

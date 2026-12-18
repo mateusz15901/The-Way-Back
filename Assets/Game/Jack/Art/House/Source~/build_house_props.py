@@ -12,6 +12,8 @@ Nodes (mesh objects) are named so the builder can find them: "Bulb", "Drawer", "
   TableLamp         - ceramic base, cloth shade, bulb, origin on the table top
   FloorLamp         - standard lamp, origin on the floor
   PanelDoor         - four-panel door leaf, origin at the bottom of the hinge edge, leaf along +X; hinges + pins as nodes
+  ChestOfDrawers    - three-drawer chest; nodes "Drawer_Top", "Drawer_Mid", "Drawer_Bottom" (+ "_Handle" each)
+  Notebook          - an exercise book
   Workbench         - basement workbench with a real sliding drawer ("Drawer" node)
   WallHook          - an iron hook on a backplate
   Window            - sash window in a frame, origin bottom centre of the opening
@@ -226,10 +228,33 @@ def workbench():
     dr.box((0.70, 0.5, 0.012), (0, -0.07, dz - 0.055))                          # bottom
     dr.box((0.012, 0.5, 0.1), (-0.345, -0.07, dz - 0.01)).box((0.012, 0.5, 0.1), (0.345, -0.07, dz - 0.01))
     dr.box((0.70, 0.012, 0.1), (0, 0.18, dz - 0.01))
-    handle = Part("Drawer Handle", "iron").cyl(0.006, 0.006, 0.12, (0, -0.335, dz), axis='X', segs=8) \
+    handle = Part("Drawer_Handle", "iron").cyl(0.006, 0.006, 0.12, (0, -0.335, dz), axis='X', segs=8) \
         .cyl(0.005, 0.005, 0.03, (-0.055, -0.322, dz), axis='Y', segs=8).cyl(0.005, 0.005, 0.03, (0.055, -0.322, dz), axis='Y', segs=8)
     vice_plate = Part("Vice Plate", "iron").box((0.14, 0.08, 0.012), (-0.62, 0.0, 0.896))
     export("Workbench", [wood, dr, handle, vice_plate])
+
+
+def chest_of_drawers():
+    reset()
+    w, d, h = 0.95, 0.46, 0.98
+    body = Part("Chest", "chest_wood")
+    body.box((w, d, 0.08), (0, 0, 0.04))                                         # plinth
+    body.box((0.04, d, h - 0.08), (-w / 2 + 0.02, 0, 0.08 + (h - 0.08) / 2)).box((0.04, d, h - 0.08), (w / 2 - 0.02, 0, 0.08 + (h - 0.08) / 2))
+    body.box((w - 0.08, 0.02, h - 0.1), (0, d / 2 - 0.01, 0.08 + (h - 0.1) / 2))   # back
+    body.box((w + 0.04, d + 0.03, 0.035), (0, -0.005, h + 0.0175))                 # top
+    body.box((w - 0.08, d - 0.04, 0.02), (0, -0.01, 0.09))                          # inner floor
+    parts = [body]
+    for name, zc in (("Drawer_Top", 0.80), ("Drawer_Mid", 0.52), ("Drawer_Bottom", 0.24)):
+        dr = Part(name, "chest_wood_dark")
+        dr.box((w - 0.09, 0.02, 0.255), (0, -d / 2 + 0.01, zc))                    # front
+        dr.box((w - 0.13, d - 0.08, 0.012), (0, -0.04, zc - 0.105))                 # tray bottom
+        dr.box((0.012, d - 0.08, 0.17), (-(w - 0.13) / 2, -0.04, zc - 0.03)).box((0.012, d - 0.08, 0.17), ((w - 0.13) / 2, -0.04, zc - 0.03))
+        dr.box((w - 0.13, 0.012, 0.17), (0, d / 2 - 0.05, zc - 0.03))
+        hd = Part(name + "_Handle", "brass")
+        hd.cyl(0.007, 0.007, 0.12, (0, -d / 2 - 0.02, zc), axis='X', segs=8)
+        hd.cyl(0.005, 0.005, 0.03, (-0.05, -d / 2 - 0.005, zc), axis='Y', segs=8).cyl(0.005, 0.005, 0.03, (0.05, -d / 2 - 0.005, zc), axis='Y', segs=8)
+        parts += [dr, hd]
+    export("ChestOfDrawers", parts)
 
 
 def window():
@@ -319,6 +344,6 @@ def notebook():
     export("Notebook", [cover, pages])
 
 
-for fn in (notebook, old_key, wall_hook, pendant_bulb, ceiling_light, table_lamp, floor_lamp, panel_door, workbench, window,
+for fn in (chest_of_drawers, notebook, old_key, wall_hook, pendant_bulb, ceiling_light, table_lamp, floor_lamp, panel_door, workbench, window,
            kitchen_unit, sink_unit, fridge, radiator):
     fn()

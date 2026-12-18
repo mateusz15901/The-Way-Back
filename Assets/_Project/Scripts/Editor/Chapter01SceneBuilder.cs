@@ -133,7 +133,7 @@ namespace TheWayBack.EditorTools
             return go;
         }
 
-        internal static void Lighting(Color ambient, Color fogColor, float fogDensity)
+        public static void Lighting(Color ambient, Color fogColor, float fogDensity)
         {
             RenderSettings.skybox = null;
             RenderSettings.ambientMode = AmbientMode.Flat;
@@ -146,7 +146,7 @@ namespace TheWayBack.EditorTools
 
         private static Transform Header(string name) => new GameObject($"--- {name} ---").transform;
 
-        private static SegmentController Segment(bool holdBlack)
+        public static SegmentController Segment(bool holdBlack)
         {
             var go = new GameObject("[Segment]");
             var segment = go.AddComponent<SegmentController>();
@@ -155,7 +155,7 @@ namespace TheWayBack.EditorTools
             return segment;
         }
 
-        private static void Ambience(Transform parent, AudioClip clip, float volume)
+        public static void Ambience(Transform parent, AudioClip clip, float volume)
         {
             var go = Group(parent, "Ambience");
             var zone = go.AddComponent<AmbienceZone>();
@@ -180,7 +180,7 @@ namespace TheWayBack.EditorTools
             return camera;
         }
 
-        private static CinematicSequence Cinematic(TimelineAsset timeline, bool completeSegment, bool lockControl = true)
+        public static CinematicSequence Cinematic(TimelineAsset timeline, bool completeSegment, bool lockControl = true)
         {
             var go = new GameObject("[Cinematic]");
             var director = go.AddComponent<PlayableDirector>();
