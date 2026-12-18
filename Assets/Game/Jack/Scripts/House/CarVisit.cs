@@ -24,6 +24,11 @@ namespace TheWayOut.Jack.House
         [SerializeField] private AudioClip stopSound;
         [SerializeField] private Light[] headlights = new Light[0];
         [SerializeField] private float heartbeatVolume = 0.8f;
+        [Tooltip("Faint light cones in the mist in front of the headlights; they fade with the lights.")]
+        [SerializeField] private Renderer[] beams = new Renderer[0];
+        [SerializeField] private Color beamColor = new Color(0.9f, 0.88f, 0.78f, 0.35f);
+
+        private MaterialPropertyBlock _mpb;
 
         private bool _started;
 
@@ -44,6 +49,7 @@ namespace TheWayOut.Jack.House
         {
             yield return new WaitForSeconds(startDelay);
             car.gameObject.SetActive(true);
+            SetBeams(1f);
             car.position = path[0];
             car.rotation = Quaternion.LookRotation(Flat(path[1] - path[0]), Vector3.up);
             float[] full = new float[headlights.Length];
@@ -92,6 +98,7 @@ namespace TheWayOut.Jack.House
                     car.position = Vector3.Lerp(from, to, Mathf.Clamp01(t / len));
                     float fade = i == 1 ? 1f - Mathf.Clamp01(t / len) : 1f;
                     for (int k = 0; k < headlights.Length; k++) headlights[k].intensity = full[k] * fade;
+                    SetBeams(fade);
                     if (engine != null) engine.volume = Mathf.Min(engine.volume, 0.2f + 0.8f * fade);
                     if (heartbeat != null) heartbeat.volume = Mathf.MoveTowards(heartbeat.volume, i == 1 ? 0f : heartbeatVolume * 0.7f, Time.deltaTime * 0.15f);
                     yield return null;
@@ -104,6 +111,20 @@ namespace TheWayOut.Jack.House
                 heartbeat.Stop();
             }
             car.gameObject.SetActive(false);
+        }
+
+        private void SetBeams(float fade)
+        {
+            if (beams == null) return;
+            if (_mpb == null) _mpb = new MaterialPropertyBlock();
+            var c = beamColor; c.a *= fade;
+            foreach (var b in beams)
+            {
+                if (b == null) continue;
+                b.GetPropertyBlock(_mpb);
+                _mpb.SetColor("_BaseColor", c);
+                b.SetPropertyBlock(_mpb);
+            }
         }
 
         private static Vector3 Flat(Vector3 v) { v.y = 0f; return v.sqrMagnitude < 1e-6f ? Vector3.forward : v.normalized; }

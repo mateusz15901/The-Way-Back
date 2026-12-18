@@ -26,6 +26,7 @@ Vintage Grandfather Clock 01, Vintage Radio Transceiver, Vintage Electric Kettle
 Old Bed Frame, Ornate Mirror 01, Steel Frame Shelves 01, Wooden Bookshelf Worn,
 Fern 02, Dry Branches Medium 01, Tree Stump 01, Dead Tree Trunk,
 Rock Moss Set 01, Rock 07, Boulder 01,
+Shrub 02, Shrub 04, Nettle Plant, Grass Medium 02, Weed Plant 02,
 and more (full list in the project's third-party credits file)
 Lit with the Veranda HDRI; newspaper photo from the Garden Nook HDRI
 
