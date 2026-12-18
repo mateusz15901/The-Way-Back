@@ -56,6 +56,7 @@ namespace TheWayOut.Jack.EditorTools
                 var tread = SlabBox(stairs, $"Step {k}", new Vector3(xNear, BY, 6.2f), new Vector3(xFar, BY + rise * k, 7.2f), _stairWood);
                 tread.AddComponent<SurfaceIdentifier>().footsteps = _stepsWood;
             }
+            StairRamp(stairs, "Cellar Stair Ramp", new Vector3(xBottom, BY, 6.7f), new Vector3(xBottom - run * steps, BY + rise * steps, 6.7f), 1.0f, Vector3.forward);
             // A handrail along the open side (z 6.2) and a rail round the hole at the top.
             float yTop = -0.2f;
             Rail(stairs, "Cellar Stair Rail", new Vector3(xBottom, BY + 0.9f, 6.22f), new Vector3(8.42f, yTop + 0.9f, 6.22f), 0.9f, 7);
