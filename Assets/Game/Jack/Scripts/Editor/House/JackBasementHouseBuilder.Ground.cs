@@ -121,7 +121,7 @@ namespace TheWayOut.Jack.EditorTools
         private static void BuildHall()
         {
             var room = Group(_ground, "Hall").transform;
-            Pendant("Hall Bulb", new Vector3(5.2f, Height, 2.1f), 0f, Warm, 1.15f, 5.5f);
+            Pendant("Hall Bulb", new Vector3(4.7f, Height, 1.7f), 0f, Warm, 1.15f, 5.5f);
 
             // Hall table with the phone, and a mirror above it.
             var table = Prop("side_table_01", room, "Hall Table", Floor(4.5f, 1.25f), East, height: 0.75f);
@@ -141,8 +141,9 @@ namespace TheWayOut.Jack.EditorTools
                 Prop("rubber_boots", coats.transform, "Rubber Boots", Floor(4.42f, z), East, height: 0.34f, collider: false);
             }
             var coatBox = coats.AddComponent<BoxCollider>();
-            coatBox.center = new Vector3(0.05f, 1.2f, 0f);
-            coatBox.size = new Vector3(0.45f, 1.4f, 1.3f);
+            // Kept flat against the wall: the hall between the coats and the stairs is under a metre wide.
+            coatBox.center = new Vector3(-0.05f, 1.2f, 0f);
+            coatBox.size = new Vector3(0.2f, 1.4f, 1.3f);
             var coatUse = Examine(coats, "Examine", null, "ch01.jack_saw_fold_coats");
             Say(coats, coatUse, Lines("DLG_07_Fold_Coats", "Three identical coats and boots by the door. First sign there is more than one of them.",
                 ("Coats_01", "Three coats. All the same.", 0.5f),

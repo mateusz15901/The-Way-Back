@@ -102,6 +102,26 @@ namespace TheWayOut.Jack.EditorTools
             return m;
         }
 
+        /// <summary>
+        /// A self-lit material on URP's Unlit shader, colour in HDR. Used for bulbs and lit shades: it glows whatever the
+        /// lighting, keywords or mesh normals do (the Lit + emission version rendered dark in testing).
+        /// </summary>
+        public static Material UnlitGlow(string name, Color hdrColor)
+        {
+            var m = LoadOrCreate("M_H_" + name);
+            var unlit = Shader.Find("Universal Render Pipeline/Unlit");
+            if (unlit != null) m.shader = unlit;
+            m.SetColor("_BaseColor", hdrColor);
+            m.color = hdrColor;
+            m.SetTexture("_BaseMap", null);
+            m.SetFloat("_Cull", 0f);
+            m.SetFloat("_Surface", 0f);
+            m.renderQueue = -1;
+            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
         public static readonly Color BulbEmission = new Color(1f, 0.78f, 0.45f) * 5f;
         public static readonly Color ShadeEmission = new Color(1f, 0.72f, 0.4f) * 0.9f;
 
@@ -486,10 +506,10 @@ namespace TheWayOut.Jack.EditorTools
             if (slot.StartsWith("steel")) return Flat("Steel", new Color(0.6f, 0.6f, 0.62f), 0.7f, 0.9f);
             if (slot.StartsWith("cord_black")) return Flat("Cord", new Color(0.07f, 0.065f, 0.06f), 0.3f);
             if (slot.StartsWith("plastic_white")) return Flat("PlasticWhite", new Color(0.72f, 0.7f, 0.63f), 0.35f);
-            if (slot.StartsWith("bulb_filament")) return Glow("BulbFilament", new Color(1f, 0.8f, 0.5f), new Color(1f, 0.6f, 0.2f) * 8f);
-            if (slot.StartsWith("bulb")) return Glow("Bulb", new Color(1f, 0.95f, 0.8f), BulbEmission);
-            if (slot.StartsWith("shade_glass")) return Glow("OpalGlass", new Color(0.9f, 0.87f, 0.78f), ShadeEmission * 0.6f);
-            if (slot.StartsWith("lamp_shade")) return Glow("LampShade", new Color(0.78f, 0.68f, 0.5f), ShadeEmission);
+            if (slot.StartsWith("bulb_filament")) return UnlitGlow("BulbFilamentUnlit", new Color(1f, 0.7f, 0.35f) * 6f);
+            if (slot.StartsWith("bulb")) return UnlitGlow("BulbUnlit", BulbEmission);
+            if (slot.StartsWith("shade_glass")) return UnlitGlow("OpalGlassUnlit", new Color(1f, 0.85f, 0.62f) * 1.6f);
+            if (slot.StartsWith("lamp_shade")) return UnlitGlow("LampShadeUnlit", new Color(0.95f, 0.72f, 0.45f) * 1.3f);
             if (slot.StartsWith("ceramic")) return Flat("Ceramic", new Color(0.5f, 0.55f, 0.5f), 0.7f);
             if (slot.StartsWith("door_paint")) return Surface("plastered_wall_03", 0.5f, new Color(0.72f, 0.7f, 0.62f), 0.35f);
             if (slot.StartsWith("window_paint")) return Surface("plastered_wall_03", 0.5f, new Color(0.78f, 0.77f, 0.72f), 0.35f);
@@ -567,6 +587,17 @@ namespace TheWayOut.Jack.EditorTools
             if (size > 0.0001f && target > 0f) go.transform.localScale *= target / size;
             b = WorldBounds(go);
             go.transform.position += floorPoint - new Vector3(b.center.x, b.min.y, b.center.z);
+        }
+
+        /// <summary>
+        /// Grows a box collider by <paramref name="metres"/> in world units. BoxCollider.size is in the object's local units,
+        /// and imported models often carry a large scale (FBX centimetres, or scaled up to fit), so adding to size directly
+        /// can blow a 3 cm margin up to metres.
+        /// </summary>
+        public static void Pad(BoxCollider box, float metres)
+        {
+            Vector3 s = box.transform.lossyScale;
+            box.size += new Vector3(metres / Mathf.Max(Mathf.Abs(s.x), 1e-4f), metres / Mathf.Max(Mathf.Abs(s.y), 1e-4f), metres / Mathf.Max(Mathf.Abs(s.z), 1e-4f));
         }
 
         /// <summary>One box collider around all renderers, measured in the object's own space (so it stays tight when turned).</summary>
