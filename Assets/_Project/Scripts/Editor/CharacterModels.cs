@@ -138,9 +138,10 @@ namespace TheWayBack.EditorTools
             if (pose == Pose.Seated) model.position += Vector3.back * 0.12f; // hips back into the seat
             if (pose == Pose.Driving)
             {
-                // Lean into the wheel a little so it's within reach.
+                // Sit up straight with only a slight natural lean; SteeringWheelGrip slides him forward in the seat
+                // if the wheel is out of reach, rather than hunching him over it.
                 var spine = B("spine_01");
-                if (spine != null) spine.rotation = Quaternion.AngleAxis(14f, Vector3.right) * spine.rotation;
+                if (spine != null) spine.rotation = Quaternion.AngleAxis(3f, Vector3.right) * spine.rotation;
             }
         }
 

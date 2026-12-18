@@ -65,10 +65,13 @@ namespace TheWayBack.Chapter01
         [SerializeField, HideInInspector] private bool fingersCurled;
 
         [Header("Posture")]
-        [SerializeField, Tooltip("If the wheel is out of comfortable reach, lean the chest forward up to this many degrees (once).")]
-        private float maxChestLean = 18f;
-        [SerializeField, Tooltip("Arm stretch (target distance / arm length) the lean aims for. Below 1 keeps the elbows bent.")]
-        private float comfortableReach = 0.92f;
+        [SerializeField, Tooltip("If the wheel is out of comfortable reach, slide the body forward in the seat up to this many metres (once). " +
+                                 "Keeps the back upright instead of hunching over the wheel.")]
+        private float maxSeatSlide = 0.25f;
+        [SerializeField, Tooltip("Arm stretch (target distance / arm length) to aim for. Below 1 keeps the elbows bent.")]
+        private float comfortableReach = 0.86f;
+        [SerializeField, Range(0f, 1f), Tooltip("Share of the wrist's twist given to the forearm, so the wrist doesn't wring like a sweet wrapper.")]
+        private float forearmTwistShare = 0.5f;
         [SerializeField, HideInInspector] private bool postureAdjusted;
 
         [Header("Bones (filled in automatically)")]
@@ -88,7 +91,7 @@ namespace TheWayBack.Chapter01
             if (!ResolveBones()) return;
             if (!postureAdjusted)
             {
-                LeanIntoReach(frame);
+                SlideIntoReach(frame);
                 postureAdjusted = true;
             }
             if (!fingersCurled)
@@ -120,7 +123,18 @@ namespace TheWayBack.Chapter01
             if (f0.sqrMagnitude < 1e-8f || p0.sqrMagnitude < 1e-8f) return;
             Quaternion current = Quaternion.LookRotation(f0, p0);
             Quaternion wanted = Quaternion.LookRotation(fingers, palm);
-            hand.rotation = wanted * Quaternion.Inverse(current) * hand.rotation;
+            Quaternion delta = wanted * Quaternion.Inverse(current);
+            Quaternion target = delta * hand.rotation;
+
+            // Give part of the twist about the forearm to the forearm itself (it turns about the line through the
+            // wrist, so the hand stays where the IK put it), then set the hand's final rotation.
+            Vector3 forearm = (hand.position - lower.position).normalized;
+            if (forearmTwistShare > 0f && forearm.sqrMagnitude > 0.5f)
+            {
+                Quaternion twist = TwistAbout(delta, forearm);
+                lower.rotation = Quaternion.Slerp(Quaternion.identity, twist, forearmTwistShare) * lower.rotation;
+            }
+            hand.rotation = target;
         }
 
         /// <summary>Where the wrist (hand bone) must be for the palm to sit on the rim, and the wanted hand directions.</summary>
@@ -136,14 +150,16 @@ namespace TheWayBack.Chapter01
             return contact - fingers * (handLength * gripAlongHand) - palm * palmDepth;
         }
 
-        /// <summary>Tilts the chest forward in small steps until both hands can reach the rim with bent elbows.</summary>
-        private void LeanIntoReach(WheelFrame frame)
+        /// <summary>
+        /// Moves the body (the rigged model under this root) forward in the seat in small steps until both hands can
+        /// reach the rim with bent elbows. The spine is left alone, so he sits upright.
+        /// </summary>
+        private void SlideIntoReach(WheelFrame frame)
         {
             var animator = GetComponentInChildren<Animator>();
-            Transform chest = animator != null && animator.isHuman ? animator.GetBoneTransform(HumanBodyBones.Chest) : null;
-            if (chest == null) chest = FindDeep(transform, "spine_02");
+            Transform body = animator != null ? animator.transform : (transform.childCount > 0 ? transform.GetChild(0) : null);
             Transform middleL = Bone("middle_01_l"), middleR = Bone("middle_01_r");
-            if (chest == null || middleL == null || middleR == null) return;
+            if (body == null || body == transform || middleL == null || middleR == null) return;
 
             float Stretch(Transform upper, Transform lower, Transform hand, Transform middle, float side)
             {
@@ -152,12 +168,12 @@ namespace TheWayBack.Chapter01
                 return reach > 1e-4f ? Vector3.Distance(upper.position, target) / reach : 0f;
             }
 
-            const float step = 1.5f;
-            for (float lean = 0f; lean < maxChestLean; lean += step)
+            const float step = 0.01f;
+            for (float slid = 0f; slid < maxSeatSlide; slid += step)
             {
                 float worst = Mathf.Max(Stretch(upperL, lowerL, handL, middleL, -1f), Stretch(upperR, lowerR, handR, middleR, 1f));
                 if (worst <= comfortableReach) break;
-                chest.rotation = Quaternion.AngleAxis(step, transform.right) * chest.rotation; // positive = forward
+                body.position += transform.forward * step;
             }
         }
 
@@ -176,6 +192,17 @@ namespace TheWayBack.Chapter01
             Vector3 elbow = root + dir * (a * cosA) + bend * (a * sinA);
             Aim(upper, lower.position - upper.position, elbow - root);
             Aim(lower, hand.position - lower.position, root + dir * d - lower.position);
+        }
+
+        /// <summary>The part of rotation 'q' that turns about 'axis' (swing-twist decomposition).</summary>
+        private static Quaternion TwistAbout(Quaternion q, Vector3 axis)
+        {
+            Vector3 v = new Vector3(q.x, q.y, q.z);
+            Vector3 p = Vector3.Project(v, axis);
+            var twist = new Quaternion(p.x, p.y, p.z, q.w);
+            float m = Mathf.Sqrt(twist.x * twist.x + twist.y * twist.y + twist.z * twist.z + twist.w * twist.w);
+            if (m < 1e-6f) return Quaternion.identity;
+            return new Quaternion(twist.x / m, twist.y / m, twist.z / m, twist.w / m);
         }
 
         private static void Aim(Transform bone, Vector3 current, Vector3 wanted)

@@ -340,6 +340,12 @@ namespace TheWayBack.EditorTools
             LoopingSource(env, "Rain (2D bed)", Vector3.zero, A("amb_rain_loop"), 0.4f, 0f);
             Ambience(env, A("amb_car_interior_loop"), 0.7f);
 
+            // Engine: its own loop on the car, pitch follows speed and revs up in the slide, cuts out at the impact.
+            var engineSource = LoopingSource(car.transform, "Engine", new Vector3(0f, 0.6f, 1.6f), A("amb_engine_loop"), 0f, 0f);
+            var engine = car.AddComponent<EngineSound>();
+            Set(engine, "car", carOnRoad);
+            Set(engine, "source", engineSource);
+
             // Blake's eyes, passenger seat. The player can look round a little (towards Jack, out of the windows).
             var head = Group(car.transform, "Blake Head", new Vector3(0.38f, 1.12f, 0.05f));
             head.transform.localRotation = Quaternion.Euler(4f, -14f, 0f);
@@ -412,6 +418,7 @@ namespace TheWayBack.EditorTools
               .Shake(lossTime, SlideDuration - 0.7, 0.22f, 0.2, 0.1) // tyres skating on the water
               .Shake(crash - 0.75, 0.7, 0.45f, 0.1, 0.05)          // into the ditch and the undergrowth
               .Shake(crash - 0.05, 1.6, 1f, 0.02, 1.0)             // impact
+              .Audio("SFX 3", A("sfx_tyre_skid"), lossTime, 0.9f)    // water spray, tyre squeal, then gravel
               .Audio("SFX", A("sfx_car_crash"), crash - 0.05)
               .Fade(crash + 0.12, 0.08, 0f, 1f)
               .Audio("SFX 2", A("sfx_tinnitus"), crash + 0.4, 0.6f);
