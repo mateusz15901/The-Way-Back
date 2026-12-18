@@ -67,6 +67,7 @@ namespace TheWayOut.Jack.EditorTools
             var rng = new System.Random(707);
             PlaceTrees(root, rng);
             PlaceGroundClutter(root, rng);
+            PlaceUndergrowth(root, rng);
         }
 
         private static void BuildTerrain(Transform parent)

@@ -14,14 +14,14 @@ namespace TheWayOut.Jack.EditorTools
         private const string Root = "Assets/Game/Jack/Art/Forest/";
 
         // Bump when the rules change so the files are reimported with them.
-        public override uint GetVersion() => 1;
+        public override uint GetVersion() => 2;
 
         private void OnPreprocessTexture()
         {
             if (!assetPath.StartsWith(Root) || assetPath.Contains("~/")) return;
             var importer = (TextureImporter)assetImporter;
             string file = System.IO.Path.GetFileNameWithoutExtension(assetPath);
-            bool card = file.StartsWith("FirBranch") || file.StartsWith("Grass");
+            bool card = file.StartsWith("FirBranch") || file.StartsWith("Grass") || (file.StartsWith("Plant_") && file.EndsWith("_BaseColor")) || file.StartsWith("Mist");
 
             importer.mipmapEnabled = true;
             importer.maxTextureSize = 1024;
