@@ -146,11 +146,11 @@ namespace TheWayBack.EditorTools
             if (pose == Pose.Seated) model.position += Vector3.back * 0.12f; // hips back into the seat
             if (pose == Pose.Driving)
             {
-                // Lean back with the seat (slightly; the seat back is reclined about 14°), head kept level, instead of hunching forward.
+                // Back against the seat back (reclined about 14°), head brought level again.
                 var spine = B("spine_01");
-                if (spine != null) spine.rotation = Quaternion.AngleAxis(-5f, Vector3.right) * spine.rotation;
+                if (spine != null) spine.rotation = Quaternion.AngleAxis(-13f, Vector3.right) * spine.rotation;
                 var neck = B("neck_01");
-                if (neck != null) neck.rotation = Quaternion.AngleAxis(4f, Vector3.right) * neck.rotation;
+                if (neck != null) neck.rotation = Quaternion.AngleAxis(10f, Vector3.right) * neck.rotation;
             }
         }
 

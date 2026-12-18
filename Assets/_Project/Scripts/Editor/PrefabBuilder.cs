@@ -455,9 +455,9 @@ namespace TheWayBack.EditorTools
 
         /// <summary>
         /// How far (car z) the driver's seat cushion centre sits. The Blender model had it at 0.15, which left the
-        /// driver 0.75 m from the wheel hub and 1.1 m from the pedals; 0.47 gives about 0.5 m and 0.9 m.
+        /// driver 0.75 m from the wheel hub and 1.1 m from the pedals; 0.53 lets him sit back against the seat with a gentle bend in his arms, knees bent, feet on the pedals.
         /// </summary>
-        public const float DriverSeatZ = 0.47f;
+        public const float DriverSeatZ = 0.53f;
 
         /// <summary>
         /// Where the driver prefab sits inside PH_CarInterior (Chapter01SceneBuilder uses the same value): the hip

@@ -57,7 +57,7 @@ namespace TheWayBack.Chapter01
         private float gripAlongHand = 0.8f;
         [SerializeField, Tooltip("Palm surface distance from the hand bone, metres.")] private float palmDepth = 0.022f;
         [SerializeField, Tooltip("Elbow direction in the character's space (x is mirrored for the left arm).")]
-        private Vector3 elbowHint = new Vector3(0.7f, -1f, -0.35f);
+        private Vector3 elbowHint = new Vector3(0.8f, -0.8f, -0.15f);
 
         [Header("Fingers (degrees per joint, applied once)")]
         [SerializeField] private Vector3 fingerCurl = new Vector3(50f, 72f, 45f);
@@ -66,8 +66,8 @@ namespace TheWayBack.Chapter01
 
         [Header("Posture")]
         [SerializeField, Tooltip("If the wheel is out of comfortable reach, slide the body forward in the seat up to this many metres (once). " +
-                                 "Keeps the back upright instead of hunching over the wheel.")]
-        private float maxSeatSlide = 0.25f;
+                                 "Off by default: the driver's seat is placed so he reaches with his back on the seat (PrefabBuilder.DriverSeatZ).")]
+        private float maxSeatSlide;
         [SerializeField, Tooltip("Arm stretch (target distance / arm length) to aim for. Below 1 keeps the elbows bent.")]
         private float comfortableReach = 0.86f;
         [SerializeField, Range(0f, 1f), Tooltip("Share of the wrist's twist given to the forearm, so the wrist doesn't wring like a sweet wrapper.")]

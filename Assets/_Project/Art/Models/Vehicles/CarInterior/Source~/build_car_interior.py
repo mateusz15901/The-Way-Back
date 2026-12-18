@@ -239,7 +239,7 @@ def slab(p, corners, t, mat):
 # --------------------------------------------------------------------------- parts
 DX, PX = 0.38, -0.38          # driver (+X in Blender = Unity left), passenger
 SEAT_Y = -0.15                 # front seat centre (Unity z = +0.15)
-DRIVER_SEAT_Y = -0.47          # driver's seat further forward (Unity z = +0.47): ~0.5 m hip to wheel, ~0.9 m to pedals.
+DRIVER_SEAT_Y = -0.53          # driver's seat further forward (Unity z = +0.53), so the driver sits back with bent arms.
                                # Unity's PrefabBuilder moves the seat there too until this FBX is re-exported.
 HUB = Vector((DX, -0.85, 0.92))
 WHEEL_N = Vector((0, math.cos(math.radians(25)), math.sin(math.radians(25))))   # towards driver
