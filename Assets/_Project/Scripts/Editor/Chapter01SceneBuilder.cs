@@ -43,6 +43,13 @@ namespace TheWayBack.EditorTools
         /// </summary>
         public static readonly Dictionary<string, System.Action> SceneOverrides = new Dictionary<string, System.Action>();
 
+        /// <summary>
+        /// Extra content added to a scene after it is built (greybox or override), keyed by scene name. A side adds
+        /// to a scene here (from an [InitializeOnLoad] class in its own folder) without touching that scene's builder.
+        /// Combine with +=, so several additions can share a scene.
+        /// </summary>
+        public static readonly Dictionary<string, System.Action> SceneAdditions = new Dictionary<string, System.Action>();
+
         public static void BuildAll(bool rebuild)
         {
             ProjectPaths.EnsureFolder(ProjectPaths.Chapter01Scenes);
@@ -87,6 +94,7 @@ namespace TheWayBack.EditorTools
             if (SceneOverrides.TryGetValue(sceneName, out var replacement) && replacement != null) build = replacement;
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             build();
+            if (SceneAdditions.TryGetValue(sceneName, out var additions)) additions?.Invoke();
             AssignSaveIds(scene);
             EditorSceneManager.SaveScene(scene, path);
         }

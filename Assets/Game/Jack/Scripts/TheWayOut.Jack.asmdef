@@ -1,0 +1,14 @@
+{
+    "name": "TheWayOut.Jack",
+    "rootNamespace": "TheWayOut.Jack",
+    "references": ["TheWayBack.Core", "TheWayBack.Interaction", "TheWayBack.Narrative"],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
