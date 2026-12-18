@@ -108,7 +108,7 @@ namespace TheWayOut.Jack.EditorTools
                 Debug.LogError("[JackHouse] Building anyway, but models and textures will be missing until Git LFS files are pulled.");
 
             Materials();
-            Chapter01SceneBuilder.Lighting(new Color(0.03f, 0.034f, 0.045f), new Color(0.028f, 0.034f, 0.046f), 0.026f);   // night mist between the trees
+            Chapter01SceneBuilder.Lighting(new Color(0.05f, 0.056f, 0.07f), new Color(0.028f, 0.034f, 0.046f), 0.026f);   // night mist between the trees
             _segment = Chapter01SceneBuilder.Segment(holdBlack: true);
 
             var env = new GameObject("--- House ---").transform;

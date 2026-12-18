@@ -137,6 +137,7 @@ namespace TheWayOut.Jack.EditorTools
             l.color = new Color(0.45f, 0.55f, 0.85f);
             l.intensity = 0.32f;
             l.shadows = LightShadows.Soft;
+            l.shadowStrength = 0.8f;   // tree shadows on the ground stay readable, not pure black
 
             Chapter01SceneBuilder.Ambience(_outside, Sfx("amb_house_night_loop"), 0.45f);
 

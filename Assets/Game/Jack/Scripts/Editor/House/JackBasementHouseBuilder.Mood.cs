@@ -14,7 +14,7 @@ using static TheWayOut.Jack.EditorTools.HouseKit;
 namespace TheWayOut.Jack.EditorTools
 {
     /// <summary>
-    /// What makes scene 07 frightening rather than just dark: a colder, harsher grade (post-processing), a few explainable
+    /// What makes scene 07 frightening rather than just dark: a colder, grainier grade (post-processing), a few explainable
     /// things that happen once in the house (a board creaks upstairs, a door shuts somewhere while the hall and landing
     /// bulbs die for a moment, something heavy knocks outside), and a car that comes up the track the moment Jack takes the
     /// front door key, sits with its lights on the house and its engine running, and reverses away. Nobody gets out.
@@ -40,26 +40,23 @@ namespace TheWayOut.Jack.EditorTools
             var profile = ScriptableObject.CreateInstance<VolumeProfile>();
             AssetDatabase.CreateAsset(profile, path);
 #if TWB_URP
+            // Neutral, not ACES: ACES on top of a night scene this dark sends everything to black.
             var tone = AddVc<Tonemapping>(profile);
-            tone.mode.Override(TonemappingMode.ACES);
+            tone.mode.Override(TonemappingMode.Neutral);
 
             var color = AddVc<ColorAdjustments>(profile);
-            color.postExposure.Override(0.5f);
-            color.contrast.Override(12f);
-            color.saturation.Override(-24f);
-            color.colorFilter.Override(new Color(0.9f, 0.95f, 1f));
-
-            var lgg = AddVc<LiftGammaGain>(profile);
-            lgg.lift.Override(new Vector4(0.98f, 0.99f, 1.03f, 0f));   // w stays 0: a negative lift crushes a night scene to black
-            lgg.gain.Override(new Vector4(1.02f, 1f, 0.97f, 0f));
+            color.postExposure.Override(0.35f);
+            color.contrast.Override(8f);
+            color.saturation.Override(-18f);
+            color.colorFilter.Override(new Color(0.95f, 0.97f, 1f));
 
             var vignette = AddVc<Vignette>(profile);
-            vignette.intensity.Override(0.34f);
+            vignette.intensity.Override(0.3f);
             vignette.smoothness.Override(0.5f);
 
             var grain = AddVc<FilmGrain>(profile);
             grain.type.Override(FilmGrainLookup.Medium4);
-            grain.intensity.Override(0.35f);
+            grain.intensity.Override(0.3f);
             grain.response.Override(0.75f);
 
             var bloom = AddVc<Bloom>(profile);
@@ -68,7 +65,7 @@ namespace TheWayOut.Jack.EditorTools
             bloom.scatter.Override(0.7f);
 
             var ca = AddVc<ChromaticAberration>(profile);
-            ca.intensity.Override(0.12f);
+            ca.intensity.Override(0.1f);
 #endif
             EditorUtility.SetDirty(profile);
             AssetDatabase.SaveAssets();
