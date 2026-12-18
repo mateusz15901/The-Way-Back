@@ -97,7 +97,7 @@ namespace TheWayOut.Jack.EditorTools
 
             Step("table", () => SwapPrefabLook(scene, "PH_Table", PolyHaven("wooden_table_02"), root, 0f, height: 0.76f));
             Step("chair", () => SwapPrefabLook(scene, "PH_Chair", PolyHaven("painted_wooden_chair_02"), root, 180f, height: 0.92f));
-            Step("mattress", () => SwapPrefabLook(scene, "PH_Mattress", Own("OldMattress"), root, 0f, longest: 1.9f));
+            Step("mattress", () => SwapPrefabLook(scene, "PH_Mattress", Own("OldMattress"), root, 0f, longest: 1.9f, alignNode: "Mattress"));
 
             Step("water bottle", () => Reskin(Find(scene, "Water_Bottle"), Own("WaterBottle"), height: 0.325f, yaw: 20f));
             Step("torch", () => Reskin(Find(scene, "Pickup_Torch"), PolyHaven("small_plastic_torch"), longest: 0.2f, yaw: 30f, upright: false));
@@ -109,6 +109,7 @@ namespace TheWayOut.Jack.EditorTools
             Step("window", () => DressWindow(scene));
             Step("phone", () => DressPhone(scene));
             Step("upstairs sound", () => DressUpstairs(scene));
+            Step("hallway bulb", () => DressHallBulb(scene, root));
 
             // Clutter. Everything someone keeping a person in this room for a while would leave behind.
             Step("clutter", () =>
@@ -172,12 +173,12 @@ namespace TheWayOut.Jack.EditorTools
         // ------------------------------------------------------------------ individual items
 
         private static bool SwapPrefabLook(Scene scene, string prefix, string model, Transform root, float extraYaw,
-            float height = 0f, float longest = 0f)
+            float height = 0f, float longest = 0f, string alignNode = null)
         {
             var target = FindByPrefix(scene, prefix);
             if (target == null) return false;
             var at = Bottom(target);
-            var placed = Place(model, root, target.name.Replace("PH_", ""), at, target.transform.eulerAngles.y + extraYaw, height, longest);
+            var placed = Place(model, root, target.name.Replace("PH_", ""), at, target.transform.eulerAngles.y + extraYaw, height, longest, alignNode: alignNode);
             if (placed == null) return false;
             Hide(target);          // only now: the greybox stays visible if the model couldn't be loaded
             return true;
@@ -216,6 +217,8 @@ namespace TheWayOut.Jack.EditorTools
         {
             var tins = Find(scene, "Tins");
             if (tins == null) return false;
+            // On the floor beside the mattress, not half sunk into it.
+            tins.transform.position = new Vector3(-0.36f, 0f, -1.5f);
             var soup = Lit("M_Jack_TinSoup", LoadTexture(TextureRoot + "/Tin_Soup"), Color.white, 0.45f);
             var beans = Lit("M_Jack_TinBeans", LoadTexture(TextureRoot + "/Tin_Beans"), Color.white, 0.45f);
             var steel = Lit("M_Jack_TinSteel", null, new Color(0.62f, 0.62f, 0.6f), 0.7f, metallic: 1f);
@@ -332,7 +335,7 @@ namespace TheWayOut.Jack.EditorTools
             if (!Reskin(baseObj.gameObject, Own("Phone_Base"), longest: 0.25f, yaw: 0f)) return false;
             if (keypad != null) keypad.GetComponent<Renderer>().enabled = false;
             // The handset lies across the cradle forks; PhoneCall hides this object while it's off the hook.
-            handsetAt.y = phone.transform.position.y + 0.082f;
+            handsetAt.y = phone.transform.position.y + 0.07f;
             Reskin(handset.gameObject, Own("Phone_Handset"), longest: 0.21f, yaw: 0f, at: handsetAt);
             return true;
         }
@@ -361,6 +364,32 @@ namespace TheWayOut.Jack.EditorTools
             so.ApplyModifiedPropertiesWithoutUndo();
             return true;
         }
+
+        /// <summary>
+        /// The hallway light had no source: a bare bulb on a flex from a ceiling rose, glowing, where the light is.
+        /// </summary>
+        private static bool DressHallBulb(Scene scene, Transform root)
+        {
+            var bulbLight = Find(scene, "Hallway Bulb");
+            if (bulbLight == null) return false;
+            var p = bulbLight.transform.position;
+            const float ceiling = 2.5f;
+            var fixture = GreyboxKit.Group(root, "Hallway Bulb Fixture", Vector3.zero).transform;
+            var white = Lit("M_Jack_Bakelite", null, new Color(0.7f, 0.67f, 0.6f), 0.4f);
+            var flex = Lit("M_Jack_Flex", null, new Color(0.15f, 0.14f, 0.13f), 0.3f);
+            var glow = Lit("M_Jack_BulbGlow", null, new Color(1f, 0.85f, 0.6f), 0.8f);
+            glow.EnableKeyword("_EMISSION");
+            glow.SetColor("_EmissionColor", new Color(1f, 0.72f, 0.4f) * 3.5f);
+            glow.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+            float holderTop = p.y + 0.09f;
+            Off(GreyboxKit.Primitive(PrimitiveType.Cylinder, fixture, "Ceiling Rose", new Vector3(p.x, ceiling - 0.012f, p.z), new Vector3(0.09f, 0.012f, 0.09f), white, collider: false));
+            Off(GreyboxKit.Primitive(PrimitiveType.Cylinder, fixture, "Flex", new Vector3(p.x, (ceiling + holderTop) / 2f, p.z), new Vector3(0.008f, (ceiling - holderTop) / 2f, 0.008f), flex, collider: false));
+            Off(GreyboxKit.Primitive(PrimitiveType.Cylinder, fixture, "Holder", new Vector3(p.x, p.y + 0.06f, p.z), new Vector3(0.032f, 0.03f, 0.032f), white, collider: false));
+            Off(GreyboxKit.Primitive(PrimitiveType.Sphere, fixture, "Bulb", new Vector3(p.x, p.y, p.z), new Vector3(0.06f, 0.075f, 0.06f), glow, collider: false));
+            return true;
+        }
+
+        private static void Off(GameObject go) => go.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
 
         private static void Newspapers(Transform parent, Vector3 position, float yaw)
         {
@@ -410,7 +439,7 @@ namespace TheWayOut.Jack.EditorTools
         /// <paramref name="keepNodes"/> hides every mesh whose name doesn't contain it (models with variants).
         /// </summary>
         private static GameObject Place(string modelPath, Transform parent, string name, Vector3 bottomCentre, float yaw,
-            float height = 0f, float longest = 0f, string keepNodes = null)
+            float height = 0f, float longest = 0f, string keepNodes = null, string alignNode = null)
         {
             var asset = AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
             if (asset == null)
@@ -441,11 +470,12 @@ namespace TheWayOut.Jack.EditorTools
                 return null;
             }
 
-            var b = WorldBounds(go);
+            // Size and position from one part only when asked (the mattress, not the blanket hanging off it).
+            var b = WorldBounds(go, alignNode);
             float size = height > 0f ? b.size.y : Mathf.Max(b.size.x, b.size.y, b.size.z);
             float target = height > 0f ? height : longest;
             if (size > 0.0001f && target > 0f) go.transform.localScale *= target / size;
-            b = WorldBounds(go);
+            b = WorldBounds(go, alignNode);
             go.transform.position += bottomCentre - new Vector3(b.center.x, b.min.y, b.center.z);
             return go;
         }
@@ -469,7 +499,7 @@ namespace TheWayOut.Jack.EditorTools
                 return Lit("M_Jack_CoatWool", LoadTexture(WoolSet + "_BaseColor"), new Color(0.36f, 0.38f, 0.28f), 0.15f,
                     normal: LoadTexture(WoolSet + "_Normal"), tiling: 2.5f);
             if (slot.StartsWith("blanket"))
-                return Lit("M_Jack_Blanket", LoadTexture(WoolSet + "_BaseColor"), new Color(0.42f, 0.38f, 0.33f), 0.1f,
+                return Lit("M_Jack_Blanket", LoadTexture(WoolSet + "_BaseColor"), new Color(0.55f, 0.5f, 0.44f), 0.1f,
                     normal: LoadTexture(WoolSet + "_Normal"), tiling: 2f);
             if (slot.StartsWith("mattress"))
                 return Lit("M_Jack_OldMattress", LoadTexture(TextureRoot + "/OldMattress_BaseColor"), new Color(0.75f, 0.72f, 0.64f), 0.12f);
@@ -477,7 +507,7 @@ namespace TheWayOut.Jack.EditorTools
             if (slot.StartsWith("bottle_label")) return Lit("M_Jack_BottleLabel", LoadTexture(TextureRoot + "/WaterBottle_Label"), Color.white, 0.4f);
             if (slot.StartsWith("bottle_cap")) return Lit("M_Jack_BottleCap", null, new Color(0.12f, 0.3f, 0.62f), 0.5f);
             if (slot.StartsWith("phone_plastic")) return Lit("M_Jack_PhonePlastic", null, new Color(0.64f, 0.58f, 0.47f), 0.55f);
-            if (slot.StartsWith("phone_keys")) return Lit("M_Jack_PhoneKeys", null, new Color(0.86f, 0.84f, 0.78f), 0.45f);
+            if (slot.StartsWith("phone_keys")) return Lit("M_Jack_PhoneKeys", null, new Color(0.55f, 0.53f, 0.48f), 0.3f);
             if (slot.StartsWith("phone_cord")) return Lit("M_Jack_PhoneCord", null, new Color(0.6f, 0.55f, 0.45f), 0.5f);
             if (model == "rubber_boots") return PolyHavenMaterial(model, "rubber_boots_dirty", new Color(0.12f, 0.16f, 0.1f));
             return PolyHavenMaterial(model, model, new Color(0.5f, 0.5f, 0.5f));
@@ -577,13 +607,14 @@ namespace TheWayOut.Jack.EditorTools
             return new Vector3(b.center.x, b.min.y, b.center.z);
         }
 
-        private static Bounds WorldBounds(GameObject go)
+        private static Bounds WorldBounds(GameObject go, string onlyNode = null)
         {
             bool any = false;
             var bounds = new Bounds(go.transform.position, Vector3.zero);
             foreach (var r in go.GetComponentsInChildren<Renderer>())
             {
                 if (!r.enabled) continue;
+                if (onlyNode != null && !r.name.Contains(onlyNode)) continue;
                 if (!any) { bounds = r.bounds; any = true; }
                 else bounds.Encapsulate(r.bounds);
             }
