@@ -569,6 +569,17 @@ namespace TheWayOut.Jack.EditorTools
             go.transform.position += floorPoint - new Vector3(b.center.x, b.min.y, b.center.z);
         }
 
+        /// <summary>
+        /// Grows a box collider by <paramref name="metres"/> in world units. BoxCollider.size is in the object's local units,
+        /// and imported models often carry a large scale (FBX centimetres, or scaled up to fit), so adding to size directly
+        /// can blow a 3 cm margin up to metres.
+        /// </summary>
+        public static void Pad(BoxCollider box, float metres)
+        {
+            Vector3 s = box.transform.lossyScale;
+            box.size += new Vector3(metres / Mathf.Max(Mathf.Abs(s.x), 1e-4f), metres / Mathf.Max(Mathf.Abs(s.y), 1e-4f), metres / Mathf.Max(Mathf.Abs(s.z), 1e-4f));
+        }
+
         /// <summary>One box collider around all renderers, measured in the object's own space (so it stays tight when turned).</summary>
         public static BoxCollider FitBox(GameObject go)
         {

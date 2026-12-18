@@ -266,7 +266,7 @@ namespace TheWayOut.Jack.EditorTools
                 var pin = FindNode(root, pinName);
                 if (pin == null) continue;
                 var pinBox = FitBox(pin.gameObject);
-                pinBox.size += Vector3.one * 0.07f;
+                Pad(pinBox, 0.05f);
                 var use = pin.gameObject.AddComponent<DoorHingePin>();
                 Set(use, "door", pinned);
                 Set(use, "prompt", "Knock out the hinge pin");

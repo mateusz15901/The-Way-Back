@@ -287,7 +287,7 @@ namespace TheWayOut.Jack.EditorTools
             if (baseGo == null) return;
             var handset = Own("Phone_Handset", root.transform, "Handset (on cradle)", tableTop + Vector3.up * 0.07f, YawFacing(facing), 1f, null, true, 0f, 0.21f);
             var box = FitBox(baseGo);
-            box.size += Vector3.one * 0.04f;
+            Pad(box, 0.03f);
 
             var source = baseGo.AddComponent<AudioSource>();
             source.playOnAwake = false;

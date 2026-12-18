@@ -298,7 +298,7 @@ namespace TheWayOut.Jack.EditorTools
                               : Prop(model, parent, name, floorPoint, facing, height, longest, collider: false, extraYaw: extraYaw);
             if (go == null) return null;
             var box = FitBox(go);
-            box.size += Vector3.one * 0.03f;     // easy to aim at
+            Pad(box, 0.02f);     // a little easier to aim at, in metres
             var pickup = go.AddComponent<PickupItem>();
             Set(pickup, "itemId", itemId);
             Set(pickup, "displayName", displayName);
