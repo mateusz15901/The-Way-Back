@@ -55,6 +55,18 @@ _Blake drifting in and out. Muffled, overlapping, professional calm._
 05. **paramedic**: Stay with me, mate. Keep your eyes open for me.  → `VO_03_Rescue_05_paramedic.mp3`
 06. **radio**: Control, one casualty at the scene, conscious but confused. We're preparing to move him now.  → `VO_03_Rescue_06_radio.mp3`
 
+## DLG_04_HospitalArrival  (not recorded yet)
+_A&E corridor, just after midnight. Blake on a trolley, barely conscious. Fast, clipped, professional: urgency without panic. Nobody shouts except the warning about the doors. Created by `Assets/Game/Blake/Scripts/Editor/HospitalArrivalBuilder.cs` into `Assets/Game/Blake/Data/Dialogue/`. Until the clips exist these lines play as subtitles only. Suggested voice for the new announcer: a calm, slightly bored switchboard voice, then run it through a small-speaker EQ._
+
+01. **announcer**: Trauma team to Resus, please. Trauma team to Resus.  → `VO_04_HospitalArrival_01_announcer.mp3`
+02. **paramedic**: Male, mid-twenties, car versus tree. Trapped about forty minutes.  → `VO_04_HospitalArrival_02_paramedic.mp3`
+03. **paramedic2**: GCS eleven at scene. He's dropped to eight on the way in.  → `VO_04_HospitalArrival_03_paramedic2.mp3`
+04. **doctor**: Okay, he's critical. We need to go, now. Straight through.  → `VO_04_HospitalArrival_04_doctor.mp3`
+05. **paramedic2**: Pressure's ninety over fifty and falling.  → `VO_04_HospitalArrival_05_paramedic2.mp3`
+06. **doctor**: Keep moving. Doors!  → `VO_04_HospitalArrival_06_doctor.mp3`
+07. **paramedic**: Stay with us, mate. Nearly there.  → `VO_04_HospitalArrival_07_paramedic.mp3`
+08. **doctor**: Resus two. On my count, across. One, two, three.  → `VO_04_HospitalArrival_08_doctor.mp3`
+
 ## DLG_04_Hospital
 _Ward, early hours. Staff are kind, busy, and careful about what they say._
 
