@@ -36,6 +36,13 @@ namespace TheWayBack.EditorTools
                 ? $"{ProjectPaths.Scenes}/{sceneName}.unity"
                 : $"{ProjectPaths.Chapter01Scenes}/{sceneName}.unity";
 
+        /// <summary>
+        /// Replacement builders for single scenes, keyed by scene name. A side registers its own version of a scene
+        /// here (from an [InitializeOnLoad] class in its own folder) and BuildAll uses it instead of the greybox below.
+        /// The replacement builds into the open, empty scene; saving and save ids are handled here as usual.
+        /// </summary>
+        public static readonly Dictionary<string, System.Action> SceneOverrides = new Dictionary<string, System.Action>();
+
         public static void BuildAll(bool rebuild)
         {
             ProjectPaths.EnsureFolder(ProjectPaths.Chapter01Scenes);
@@ -77,6 +84,7 @@ namespace TheWayBack.EditorTools
             string path = ScenePath(sceneName);
             if (!rebuild && File.Exists(path)) return;
 
+            if (SceneOverrides.TryGetValue(sceneName, out var replacement) && replacement != null) build = replacement;
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             build();
             AssignSaveIds(scene);

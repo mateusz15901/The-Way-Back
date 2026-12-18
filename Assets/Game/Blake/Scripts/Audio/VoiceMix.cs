@@ -165,6 +165,7 @@ namespace TheWayOut.Blake.Audio
             {
                 if (source == _voice || source == _tv) continue;
                 if (source.GetComponent<DuckFilter>() != null || source.GetComponent<VoiceDsp>() != null) continue;
+                if (source.GetComponent<VoiceMixExempt>() != null) continue;
                 var filter = source.gameObject.AddComponent<DuckFilter>();
                 _ducked.Add((filter, source, false));
             }
