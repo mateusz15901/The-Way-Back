@@ -117,7 +117,7 @@ namespace TheWayOut.Jack.EditorTools
             ("10_kitchen_units", new Vector3(8.0f, 1.6f, 1.0f), new Vector3(8.5f, 0.9f, 4.2f)),
             ("11_hall_front", new Vector3(5.0f, 1.6f, 6.6f), new Vector3(5.2f, 1.0f, 0f)),
             ("12_hall_stairs", new Vector3(4.7f, 1.6f, 0.8f), new Vector3(5.7f, 1.5f, 5.0f)),
-            ("13_lounge", new Vector3(3.8f, 1.6f, 3.8f), new Vector3(1.0f, 0.8f, 0.8f)),
+            ("13_lounge", new Vector3(3.9f, 1.6f, 2.9f), new Vector3(1.0f, 0.8f, 0.8f)),
             ("14_lounge_back", new Vector3(0.6f, 1.6f, 0.6f), new Vector3(3.5f, 0.8f, 3.8f)),
             ("15_dining", new Vector3(3.8f, 1.6f, 4.6f), new Vector3(1.0f, 0.8f, 6.8f)),
             ("16_landing", new Vector3(4.7f, UpY + 1.6f, 6.8f), new Vector3(4.7f, UpY + 1.0f, 0.5f)),
