@@ -1,12 +1,14 @@
-# Jack's playable story: Chapter 1 (2 hours) and Chapter 2 (9 parts in total)
+# Jack's playable story: Chapter 1 is the cottage and the forest (2 hours)
 
 Replaces the short "Chapter 1 Jack section" idea. **Scenes 1 to 6 (Blake) stay exactly as built.** The cottage (Part 1) is the existing scene 07 plus `Chapter1_JackGameplayPlan.md`; everything after is new. Plan only, nothing built. Canon sources: `Plot.md`, `TheFold.md`, `JackBarks_Scene07.md`.
 Names marked *(proposed)* need Leafze's OK. Rules: grounded, no supernatural, nobody dies on screen in Jack's parts, no cliché dialogue, the Fold are ordinary people doing a wrong thing, Jack never whispers.
 
-## 0. Chapter split (updated after Leafze: Chapter 1 should be 2 hours)
+## 0. Chapter split (updated after Leafze: Chapter 1 = escaping the cottage and the forest, about 2 hours)
 
-**Chapter 1, The Disappearance, is about 2 hours:** Blake's scenes 1 to 6 as built (about 20 min of cinematics, no new work) plus Jack's **Parts 1 to 5** (about 100 min). It ends on the Gate House cliffhanger at the end of Part 5: Jack has just learned the Fold's land isn't theirs and Dennis catches him, saying *"Roy won't like this."*
-**Chapter 2, The Fold, is about 75 min:** Jack's Parts 6 to 9, plus Blake's interludes (section 5), which start in Chapter 2 so Chapter 1 stays Jack's.
+**Chapter 1, The Disappearance, about 2 hours:** Blake's scenes 1 to 6 as built (about 20 min of cinematics, no new work) plus Jack's **Part 1 (the cottage, 75 min) and Part 2 (Cold Ash Wood, 25 min)**. Both are expanded below to fill the time. It ends when Marion's kind lift turns out to lead to Hollin Farm.
+**Chapter 2, Hollin Farm, about 1 h:** old Parts 3 to 5 (farm, the rota, the Gate House). To be expanded like Chapter 1 later if wanted.
+**Chapter 3, The Way Out, about 1 h 15 + Blake interludes:** old Parts 6 to 9.
+Only Chapter 1 is planned in depth for now.
 
 ## 1. The deeper secret (new, makes the middle work)
 
@@ -47,29 +49,45 @@ Timeline: Part 1 starts Friday 05:50, sunrise 07:55. Parts end Saturday night. T
 
 | Ch | # | Part | Time | Tension type | In-game time |
 |---|---|---|---|---|---|
-| 1 | 1 | The Cottage | 25 min | Exploring, puzzle, stealth | Fri 05:50 to 07:25 |
-| 1 | 2 | Cold Ash Wood | 15 min | Survival, evasion | Fri 07:25 to 09:30 |
-| 1 | 3 | Hollin Farm | 20 min | Quiet drama, social | Fri 10:00 to 15:00 |
-| 1 | 4 | The Rota | 20 min | Routine stealth, phone call | Fri 15:00 to 23:00 |
-| 1 | 5 | The Gate House | 20 min | Break-in stealth, investigation | Fri night |
-| 2 | 6 | The Dairy | 15 min | Captivity, character | Sat 01:00 to 06:00 |
-| 2 | 7 | Ashby Vale | 20 min | Chase through a village, social deduction | Sat 08:00 to 13:00 |
-| 2 | 8 | The Old Mill | 20 min | Set piece, flood puzzle | Sat 14:00 to 18:00 |
-| 2 | 9 | The Gate | 20 min | Storm escape, finale | Sat night |
-| 1 | **Scenes 1 to 6 (Blake) + Parts 1 to 5** | **about 2 h 00** (20 + 100) | | |
-| 2 | **Parts 6 to 9 + Blake interludes** | **about 2 h 00** (75 + 50) | | |
+| 1 | 1 | The Cottage | 75 min | Exploring, puzzles, stealth, phone | Fri 05:50 to 07:35 |
+| 1 | 2 | Cold Ash Wood | 25 min | Survival, evasion | Fri 07:35 to 09:30 |
+| 2 | 3 | Hollin Farm | 20 min | Quiet drama, social | Fri 10:00 to 15:00 |
+| 2 | 4 | The Rota | 20 min | Routine stealth, phone call | Fri 15:00 to 23:00 |
+| 2 | 5 | The Gate House | 20 min | Break-in stealth, investigation | Fri night |
+| 3 | 6 | The Dairy | 15 min | Captivity, character | Sat 01:00 to 06:00 |
+| 3 | 7 | Ashby Vale | 20 min | Chase, social deduction | Sat 08:00 to 13:00 |
+| 3 | 8 | The Old Mill | 20 min | Set piece, flood puzzle | Sat 14:00 to 18:00 |
+| 3 | 9 | The Gate | 20 min | Storm escape, finale | Sat night |
+| | | **Chapter 1 total** | **about 2 h** (20 cinematics + 100 Jack) | | |
+| | | Chapter 2 / Chapter 3 | about 1 h / about 1 h 15 (+ Blake interludes) | | |
 
-### Part 1: The Cottage (25 min)
-Exactly `Plot.md` section 8 and `Chapter1_JackGameplayPlan.md`: wake, search room, hall, phone calls to Mum (rings out), first check and locked door, hinge puzzle, house, radio, sneak upstairs for house keys, run into the woods.
-**Reveals:** more than one person; the Fold's rules; they know his name; Fernley; "move him before it's light".
-**Items carried out:** torch, **gate key**, house keys (dropped at the door).
+### Part 1: The Cottage (75 min)
+Six stretches. The deadline: the radio says Dennis brings the truck up at about 07:15 to move him before light, so the player has about 85 in-game minutes.
 
-### Part 2: Cold Ash Wood (15 min)
-- **Beats:** Cold, injured ribs slow him (sprint is short, then he needs breath). Fold searchers with torches and radios sweep the wood in a line. Callum's collie follows his scent; he breaks it in the stream. Overhears Callum alone on the radio: *"It was meant to be a quiet word. Roy said no hurting. And now with the brother alive..."* Climbs to the deer stand and sees the vale at first light: the farm, village, mill, the bridge. A shepherd's hut gives a dry jacket and flask, nothing more.
-- **Puzzles:** read the land (follow the stream downhill; ridge line; tree-mark of a boundary), time the search line.
-- **Clues:** the mark on a boundary post; a rota map pinned in the hut with "Beth?" written across it in pencil.
-- **Reveal:** their target is a person called **Beth** and Callum caused the crash.
-- **End (setback):** a car stops on the lane. **Marion Garside**, kind, concerned, believing he's a confused injured lad Roy is worried about, says "Get in, love, you're frozen." No Fold behaviour visible. He sees the mark in her collar too late; she drives him to the farm.
+**1a. Waking and the room (10 min).** As `Plot.md` section 8, J1 to J2: mattress, moonlight on the **painted mark**, strapped ribs, pockets empty, boarded window, unlocked door, drawers (empty / stuck / cable ties), shopping list, framed photo of an older couple, torch. Objective: *Find out where you are.*
+
+**1b. Hall, clues and the phone (15 min).** J3 to J4: three coats and boots, house rules, SHUT THE GATE sign, the ledger, front door and side door locked, the hall landline. Calls to Mum ring out; on the second call there is a click on the line (extension upstairs), breathing, dead line.
+
+**1c. The check and the hinge puzzle (10 min).** J5 to J6: the watcher comes down, he lies still, she looks and locks the door. Spoon opens the stuck drawer, screwdriver, hinge pins out.
+
+**1d. The ground floor and the cellar (20 min).** Lounge (dust sheets, dead TV, the old couple's life: a wall of photos, a barometer, a pension book), kitchen (tin opener, boarded window with one gap: a track, a gate, one light far below), back porch (bolts and padlocked mortice lock, no key), under-stairs door to the **cellar**. In the cellar: the fuse box (restoring power is loud and lights up a bulb upstairs: a pause overhead), a coal chute to the garden (padlocked outside; through the gap he sees a shed with bolt cutters on a hook), and **Mr Ellis's boxes**: an unsent letter to his daughter explaining why they sold ("they didn't threaten us, they were just always there, in the lane, at the shop, and then the offer came and everyone agreed we should take it"). The **radio** under the stairs gives the deadline (J8). Puzzle chain: the coal chute is the second route; it is blocked, so the player turns to the stairs.
+
+**1e. Upstairs (15 min).** The stair door at the end of the hall is unlocked on this side. Silent climb in the dark (no Jack lines while sneaking). The landing: three bedrooms, a lit doorway where a woman sits with her back to him (grey plait, waxed jacket, flask, radio hiss). Her room is across the landing from the stair head; the floorboards are the puzzle (creaks marked by their sound). On the landing: a **district nurse's bag** (a hint she's the one who dressed his head), a cooling mug, a knitting bag, and the **house keys** on a hook by the window. She turns as he reaches for them; he freezes in a bedroom doorway and she checks the stair door, goes back. He takes the keys.
+
+**1f. The yard (5 min).** Front door deadbolt opens. Cold air, frost on the grass, a yard with a shed, a woodshed and an old Land Rover with no engine. Two sets of headlights climb the track: Dennis's truck and a second car. He hides in the woodshed as torch beams sweep the yard; the Fold go in; the watcher says his name once from the landing window. He takes the **bolt cutters** from the shed (the same ones he saw from the coal chute) and goes into the trees with the torch off.
+
+**Reveals:** more than one person lives here; they know his name; Fernley and Old Mill Rd were planned; the house was bought from an elderly couple under quiet pressure; they use radios, not phones; there is a woman who looked after him and will not speak to him.
+**Items carried out:** torch, **gate key** (coat pocket, 1b), bolt cutters.
+
+### Part 2: Cold Ash Wood (25 min)
+Cold, injured ribs (sprint is short, then he needs breath), dawn at 07:55.
+- **2a. The search line (7 min).** The Fold sweep the wood in a line with torches and radios. Stealth by timing and cover; the bolt cutters open a deer fence into a closed pasture where the line can't follow quickly.
+- **2b. The stream and the dog (6 min).** Callum's collie follows his scent. Jack breaks it by walking the stream; a puzzle in reading the water and the bank. The dog is not hurt and not a villain: it is a farm dog doing its job.
+- **2c. The Ellis sheepfold (5 min).** A ruined stone fold and a shepherd's hut: a dry jacket, a flask, a pencilled rota map pinned inside: "Beth?" across it. Boundary posts with the mark. Learns the Fold's patch.
+- **2d. The deer stand (4 min).** Climb to see the whole vale at first light: the farm, village, mill, the bridge on Old Mill Road. A cutscene-free "map moment": the player marks where things are.
+- **2e. Callum on the radio (3 min).** Alone at the track end, Callum: *"It was meant to be a quiet word. Roy said no hurting. And now with the brother alive..."* Reveals the name **Beth** and **Roy**, and that Callum caused the crash.
+- **End, setback:** a car stops on the lane. **Marion Garside**, kind and sure she's helping an injured, confused lad Roy is worried about: *"Get in, love, you're frozen."* Jack sees the stitched mark in her collar too late. Chapter 1 ends with the farm gate shutting behind the car: black, then **THE END OF CHAPTER ONE**.
+**Items carried out:** all of the above plus the shepherd's jacket and flask.
 
 ### Part 3: Hollin Farm (20 min)
 - **Beats:** No locks, no violence, a warm kitchen. **Roy Hollin** makes tea and talks, calmly, for ten minutes. Dialogue choices: what Jack says about Beth (nothing / "I don't know her" / the truth). Roy never raises his voice and lets silence work. He then shows Jack the farm as a host would. Jack gets a bed in the old dairy, a rule sheet and a day's work: packing boxes in the farm shop.
@@ -134,4 +152,4 @@ Stealth (1, 5), survival (2), social/quiet (3, 6), routine infiltration (4), cha
 2. The deeper secret (the Fold's land is rented and Roy hid it): keep? It makes Beth's papers the Fold's real fear.
 3. Blake interludes: playable (as listed) or non-playable cutscenes?
 4. Tilly (a child) in a story with a hostage: OK for tone? She is the reason the ending is non-violent.
-5. Chapter 1 ends after Part 5 on the Gate House capture: good cliffhanger, or end it elsewhere?
+5. Chapter 1 ends when Marion's car drives Jack to the farm: good cliffhanger? Chapters 2 and 3 are not yet expanded to 2 hours each; expand them later?
