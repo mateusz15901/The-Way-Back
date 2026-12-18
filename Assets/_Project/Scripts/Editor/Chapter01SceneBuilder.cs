@@ -314,6 +314,8 @@ namespace TheWayBack.EditorTools
             };
             var headlights = follower.AddComponent<VehicleHeadlights>();
             Set(headlights, "lights", followerLights);
+            var spill = SpotLight(follower.transform, "CabinSpill", new Vector3(0f, 1.15f, 0f), Vector3.zero, new Color(0.92f, 0.95f, 1f), 0f, 14f, 35f, LightShadows.None);
+            Set(headlights, "spillLights", new[] { spill });
             Set(headlights, "followTarget", car.transform);
 
             var dialogue = D.LoadDialogue("DLG_01_TheDrive");

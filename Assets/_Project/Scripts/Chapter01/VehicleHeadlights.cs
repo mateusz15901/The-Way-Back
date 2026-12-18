@@ -33,8 +33,13 @@ namespace TheWayBack.Chapter01
         [SerializeField, Tooltip("Spot lights, children of this object, pointing along its forward axis.")]
         private Light[] lights;
 
-        [SerializeField] private BeamSettings dipped = new BeamSettings(5f, 28f, 60f, 7f);
-        [SerializeField] private BeamSettings full = new BeamSettings(22f, 90f, 42f, 1f);
+        [SerializeField] private BeamSettings dipped = new BeamSettings(30f, 40f, 60f, 7f);
+        [SerializeField] private BeamSettings full = new BeamSettings(120f, 120f, 40f, 1f);
+
+        [SerializeField, Tooltip("Optional unshadowed lights for the glare that bounces round a cabin the beams hit from behind. " +
+                                 "Scaled by presence, mostly by full beam.")]
+        private Light[] spillLights;
+        [SerializeField] private float spillIntensity = 3f;
 
         [SerializeField, Range(0f, 1f), Tooltip("0 = off, 1 = fully on. Used to fade the vehicle in from far away.")]
         private float presence;
@@ -70,13 +75,12 @@ namespace TheWayBack.Chapter01
 
         private void Refresh()
         {
-            if (lights == null) return;
             float h = Mathf.SmoothStep(0f, 1f, highBeam);
             float intensity = Mathf.Lerp(dipped.intensity, full.intensity, h) * presence;
             float range = Mathf.Lerp(dipped.range, full.range, h);
             float angle = Mathf.Lerp(dipped.spotAngle, full.spotAngle, h);
             float pitch = Mathf.Lerp(dipped.pitch, full.pitch, h);
-            foreach (var l in lights)
+            foreach (var l in lights ?? Array.Empty<Light>())
             {
                 if (l == null) continue;
                 l.enabled = intensity > 0.001f;
@@ -85,6 +89,16 @@ namespace TheWayBack.Chapter01
                 l.spotAngle = angle;
                 l.innerSpotAngle = angle * 0.55f;
                 l.transform.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+            }
+            if (spillLights != null)
+            {
+                float spill = spillIntensity * presence * Mathf.Lerp(0.2f, 1f, h);
+                foreach (var l in spillLights)
+                {
+                    if (l == null) continue;
+                    l.enabled = spill > 0.001f;
+                    l.intensity = spill;
+                }
             }
             Place();
         }
