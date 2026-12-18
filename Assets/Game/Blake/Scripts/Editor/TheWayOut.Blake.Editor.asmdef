@@ -1,0 +1,14 @@
+{
+    "name": "TheWayOut.Blake.Editor",
+    "rootNamespace": "TheWayOut.Blake.EditorTools",
+    "references": ["TheWayBack.Narrative"],
+    "includePlatforms": ["Editor"],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

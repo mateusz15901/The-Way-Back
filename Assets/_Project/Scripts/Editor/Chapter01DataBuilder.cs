@@ -52,9 +52,21 @@ namespace TheWayBack.EditorTools
             var existing = AssetDatabase.LoadAssetAtPath<T>(path);
             created = existing == null;
             if (existing != null) return existing;
+            // Not written to disk yet: the caller fills it in, then calls Persist. Fields set after
+            // AssetDatabase.CreateAsset were not reliably saved (assets ended up with default values).
             var asset = ScriptableObject.CreateInstance<T>();
-            AssetDatabase.CreateAsset(asset, path);
+            PendingPaths[asset] = path;
             return asset;
+        }
+
+        private static readonly Dictionary<ScriptableObject, string> PendingPaths = new Dictionary<ScriptableObject, string>();
+
+        /// <summary>Writes a newly created asset to disk once its fields are set. Does nothing for existing assets.</summary>
+        private static void Persist(ScriptableObject asset)
+        {
+            if (asset == null || !PendingPaths.TryGetValue(asset, out string path)) return;
+            PendingPaths.Remove(asset);
+            AssetDatabase.CreateAsset(asset, path);
         }
 
         // ------------------------------------------------------------------ characters
@@ -85,6 +97,7 @@ namespace TheWayBack.EditorTools
                 profile.subtitleColor = color;
                 EditorUtility.SetDirty(profile);
             }
+            Persist(profile);
             Characters[id] = profile;
         }
 
@@ -171,6 +184,7 @@ namespace TheWayBack.EditorTools
             foreach (var (speaker, text) in lines)
                 asset.lines.Add(new DialogueLine { speaker = Character(speaker), text = text, pauseAfter = 0.45f });
             EditorUtility.SetDirty(asset);
+            Persist(asset);
         }
 
         public static DialogueAsset LoadDialogue(string assetName) =>
@@ -198,6 +212,7 @@ namespace TheWayBack.EditorTools
             set.clips = clips.ToArray();
             set.volume = volume;
             EditorUtility.SetDirty(set);
+            Persist(set);
         }
 
         public static FootstepSet LoadFootsteps(string assetName) =>
@@ -224,6 +239,7 @@ namespace TheWayBack.EditorTools
                 };
                 EditorUtility.SetDirty(chapter);
             }
+            Persist(chapter);
 
             Catalog = CreateOrLoad<GameCatalog>($"{ProjectPaths.Chapters}/GameCatalog.asset", out bool catalogCreated);
             if (catalogCreated)
@@ -232,6 +248,7 @@ namespace TheWayBack.EditorTools
                 Catalog.chapters = new List<ChapterDefinition> { chapter };
                 EditorUtility.SetDirty(Catalog);
             }
+            Persist(Catalog);
         }
 
         private static ChapterSegment Segment(string id, string scene, string title, bool playable, float fadeOut, float fadeIn) =>
