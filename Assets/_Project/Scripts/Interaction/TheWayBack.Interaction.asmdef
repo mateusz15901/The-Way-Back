@@ -1,0 +1,14 @@
+{
+    "name": "TheWayBack.Interaction",
+    "rootNamespace": "TheWayBack.Interaction",
+    "references": ["TheWayBack.Core", "TheWayBack.Audio", "TheWayBack.Player", "Unity.InputSystem", "UnityEngine.UI"],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
