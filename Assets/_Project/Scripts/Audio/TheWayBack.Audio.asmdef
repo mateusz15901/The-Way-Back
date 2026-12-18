@@ -1,7 +1,7 @@
 {
     "name": "TheWayBack.Audio",
     "rootNamespace": "TheWayBack.Audio",
-    "references": ["TheWayBack.Core"],
+    "references": ["TheWayBack.Core", "TheWayBack.Settings"],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

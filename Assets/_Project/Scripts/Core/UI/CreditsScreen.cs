@@ -20,18 +20,26 @@ namespace TheWayBack.Core.UI
         [Tooltip("Selected when the panel closes, so keyboard/gamepad focus returns to the menu.")]
         [SerializeField] private GameObject returnSelection;
         [SerializeField] private GameObject backButton;
+        [Tooltip("Off when something else (the menu's screen manager) shows and hides the panel; the credits then restart from the top every time the panel is enabled.")]
+        [SerializeField] private bool manageVisibility = true;
 
         private RectTransform _bodyRect;
         private float _startY;
 
         private void Awake()
         {
-            if (panel != null) panel.SetActive(false);
+            if (manageVisibility && panel != null) panel.SetActive(false);
             if (body == null) return;
             _bodyRect = body.rectTransform;
             _startY = _bodyRect.anchoredPosition.y;
             var credits = Resources.Load<TextAsset>(resourcePath);
             body.text = credits != null ? credits.text : "Credits file missing: Resources/" + resourcePath;
+        }
+
+        private void OnEnable()
+        {
+            if (!manageVisibility && _bodyRect != null)
+                _bodyRect.anchoredPosition = new Vector2(_bodyRect.anchoredPosition.x, _startY);
         }
 
         /// <summary>Opens the credits from the top.</summary>

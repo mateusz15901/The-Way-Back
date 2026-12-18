@@ -35,6 +35,21 @@ Lit with the Veranda HDRI; newspaper photo from the Garden Nook HDRI
 
 
 
+<b>FONTS</b>
+
+Bebas Neue by Ryoichi Tsunekawa (Dharma Type), SIL Open Font License 1.1
+Courier Prime by Alan Dague-Greene (Quote-Unquote Apps), SIL Open Font License 1.1
+
+
+
+<b>MENU</b>
+
+Menu music is "Cavernous Drone" (credited above). Menu interface sounds are
+synthesised in the editor; the menu scene reuses the generated forest road
+from the opening drive.
+
+
+
 <i>CC-BY assets, when added, are credited here with title, author, link,
 licence (creativecommons.org/licenses/by/4.0) and whether they were modified.</i>
 
