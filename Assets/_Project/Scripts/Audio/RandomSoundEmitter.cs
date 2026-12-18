@@ -22,6 +22,9 @@ namespace TheWayBack.Audio
         [SerializeField, Tooltip("Optional: stops playing once this story flag is set.")]
         private string stopFlag;
 
+        /// <summary>Raised each time a sound plays (clip, world position), e.g. so the player character can react to it.</summary>
+        public event System.Action<AudioClip, Vector3> Played;
+
         private void OnEnable() => StartCoroutine(Loop());
 
         private IEnumerator Loop()
@@ -48,9 +51,11 @@ namespace TheWayBack.Audio
             if (audio == null) return;
             Vector2 offset = Random.insideUnitCircle * positionJitterRadius;
             Vector3 position = transform.position + new Vector3(offset.x, 0f, offset.y);
-            audio.PlayAt(clips[Random.Range(0, clips.Length)], position,
+            var clip = clips[Random.Range(0, clips.Length)];
+            audio.PlayAt(clip, position,
                 Random.Range(volumeRange.x, volumeRange.y), Random.Range(pitchRange.x, pitchRange.y),
                 minDistance: 2f, maxDistance: maxDistance);
+            Played?.Invoke(clip, position);
         }
 
         private void OnDrawGizmosSelected()

@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: TheWayBack.Narrative::TheWayBack.Narrative.Tracks.SubtitleClip
   speaker: {fileID: 11400000, guid: 0b99f0f320a99634295d63026d0fb478, type: 2}
   speakerNameOverride: 
-  text: Jack, slow down a bit.
+  text: Slow down a bit.
 --- !u!114 &-8560521543463242159
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -224,7 +224,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: TheWayBack.Narrative::TheWayBack.Narrative.Tracks.SubtitleClip
   speaker: {fileID: 11400000, guid: 0b99f0f320a99634295d63026d0fb478, type: 2}
   speakerNameOverride: 
-  text: Jack-
+  text: Look out!
 --- !u!114 &-2413869890209336864
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -1814,7 +1814,7 @@ MonoBehaviour:
     m_PreExtrapolationMode: 0
     m_PostExtrapolationTime: 0
     m_PreExtrapolationTime: 0
-    m_DisplayName: Jack, slow down a bit.
+    m_DisplayName: Slow down a bit.
   - m_Version: 1
     m_Start: 52.012962996959686
     m_ClipIn: 0
@@ -1952,7 +1952,7 @@ MonoBehaviour:
     m_PreExtrapolationMode: 0
     m_PostExtrapolationTime: 0
     m_PreExtrapolationTime: 0
-    m_DisplayName: Jack-
+    m_DisplayName: Look out!
   m_Markers:
     m_Objects: []
 --- !u!114 &8498379822574481382

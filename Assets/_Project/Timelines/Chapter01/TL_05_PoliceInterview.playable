@@ -532,7 +532,7 @@ MonoBehaviour:
     m_PreExtrapolationMode: 0
     m_PostExtrapolationTime: 0
     m_PreExtrapolationTime: 0
-    m_DisplayName: Jack. My brother. He was...
+    m_DisplayName: My brother. He was...
   - m_Version: 1
     m_Start: 25.198148000240327
     m_ClipIn: 0
@@ -1101,7 +1101,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: TheWayBack.Narrative::TheWayBack.Narrative.Tracks.SubtitleClip
   speaker: {fileID: 11400000, guid: 0b99f0f320a99634295d63026d0fb478, type: 2}
   speakerNameOverride: 
-  text: Jack. My brother. He was driving.
+  text: My brother. He was driving.
 --- !u!114 &-131524749463578008
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -1183,7 +1183,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: TheWayBack.Narrative::TheWayBack.Narrative.Tracks.SubtitleClip
   speaker: {fileID: 11400000, guid: 0b99f0f320a99634295d63026d0fb478, type: 2}
   speakerNameOverride: 
-  text: Right before. He said my name. That's the last thing.
+  text: Right before we went off the road. I shouted his name, and he didn't answer. That's the last thing I remember.
 --- !u!114 &6520264415892939217
 MonoBehaviour:
   m_ObjectHideFlags: 1

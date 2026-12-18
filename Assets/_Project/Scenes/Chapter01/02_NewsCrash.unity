@@ -1477,7 +1477,7 @@ MonoBehaviour:
   broadcastTime: 06:12
   subtitleRaise: 230
   headlineText: SERIOUS CRASH ON OLD MILL ROAD
-  subheadlineText: One man taken to hospital  |  Condition of second occupant not confirmed
+  subheadlineText: One man taken to hospital  |  Second occupant not yet found
 --- !u!114 &1349446022
 MonoBehaviour:
   m_ObjectHideFlags: 0

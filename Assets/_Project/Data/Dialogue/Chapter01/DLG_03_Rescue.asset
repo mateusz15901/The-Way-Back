@@ -28,7 +28,7 @@ MonoBehaviour:
     pauseAfter: 0.45
     setFlag: 
   - speaker: {fileID: 11400000, guid: 0b99f0f320a99634295d63026d0fb478, type: 2}
-    text: ...Jack...
+    text: Jack!
     voiceClip: {fileID: 0}
     durationOverride: 0
     pauseAfter: 0.45

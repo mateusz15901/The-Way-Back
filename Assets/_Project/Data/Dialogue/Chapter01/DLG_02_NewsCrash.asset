@@ -22,7 +22,7 @@ MonoBehaviour:
     pauseAfter: 0.45
     setFlag: 
   - speaker: {fileID: 11400000, guid: 632a9e78917463d43a954384024200dc, type: 2}
-    text: A single vehicle is understood to have left the road in heavy rain and overturned.
+    text: The car is understood to have left the road in heavy rain and hit a tree. The person who called 999 said they could see two people inside.
     voiceClip: {fileID: 0}
     durationOverride: 0
     pauseAfter: 0.45
@@ -34,7 +34,7 @@ MonoBehaviour:
     pauseAfter: 0.45
     setFlag: 
   - speaker: {fileID: 11400000, guid: 632a9e78917463d43a954384024200dc, type: 2}
-    text: Police have not yet confirmed the condition of a second occupant. The road remains closed while investigators work at the scene.
+    text: The driver's door was found open, with a jacket and a phone still inside. Police say a second occupant has not yet been found, and the road remains closed.
     voiceClip: {fileID: 0}
     durationOverride: 0
     pauseAfter: 0.45
