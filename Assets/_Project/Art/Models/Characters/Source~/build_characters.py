@@ -304,6 +304,92 @@ def simplify_materials(rig):
 
 # ----------------------------------------------------------------------------- face shape keys
 FACE_SHAPES = ("MouthOpen", "MouthWide", "MouthPucker", "MouthSmile")
+FACE_VERSION = 2          # bump to regenerate the shapes and mouth parts in an existing Characters.blend
+JAW_ANGLE = 0.34          # radians the jaw swings at MouthOpen = 1
+
+
+def _flat_material(name, rgb, rough):
+    m = bpy.data.materials.get(name) or bpy.data.materials.new(name)
+    m.use_nodes = True
+    bsdf = next(n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
+    bsdf.inputs["Base Color"].default_value = (*rgb, 1.0)
+    bsdf.inputs["Roughness"].default_value = rough
+    m.diffuse_color = (*rgb, 1.0)
+    return m
+
+
+def _mouth_object(rig, name, verts, faces, material, head_group="Head"):
+    """Mesh object skinned 100% to the Head bone, parented to the rig like the other character meshes."""
+    old = bpy.data.objects.get(name)
+    if old is not None:
+        bpy.data.objects.remove(old, do_unlink=True)
+    me = bpy.data.meshes.new(name)
+    me.from_pydata([tuple(v) for v in verts], [], faces)
+    me.update()
+    me.materials.append(material)
+    for p in me.polygons:
+        p.use_smooth = True
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(ob)
+    ob.parent = rig
+    vg = ob.vertex_groups.new(name=head_group)
+    vg.add(list(range(len(me.vertices))), 1.0, 'REPLACE')
+    mod = ob.modifiers.new("Armature", 'ARMATURE')
+    mod.object = rig
+    return ob
+
+
+def _box(cx, cy, cz, sx, sy, sz):
+    v = [(cx + dx * sx / 2, cy + dy * sy / 2, cz + dz * sz / 2) for dx in (-1, 1) for dy in (-1, 1) for dz in (-1, 1)]
+    f = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+    return v, f
+
+
+def add_mouth_parts(rig, cx, slit, hinge, lip_front_y, mouth_w, jaw_weight):
+    """Dark mouth cavity behind the lips plus upper and lower teeth, so an open mouth shows an inside instead of
+    skin. The cavity and the upper teeth follow the head; the lower teeth carry their own MouthOpen shape key that
+    swings with the same jaw rotation as the body mesh (they must share the shape key name so CharacterLipSync
+    drives them together)."""
+    n = rig.name
+    yc = lip_front_y + 0.047                                         # centre of the dental arc, behind the lips
+    # cavity: a flattened ellipsoid, darker than anything else on the face
+    rx, ry, rz = mouth_w * 0.42, 0.030, 0.024
+    verts, faces, rings, segs = [], [], 8, 14
+    for i in range(rings + 1):
+        th = np.pi * i / rings
+        for j in range(segs):
+            ph = 2 * np.pi * j / segs
+            verts.append((cx + rx * np.sin(th) * np.cos(ph), yc + 0.004 + ry * np.sin(th) * np.sin(ph), slit - 0.004 + rz * np.cos(th)))
+    for i in range(rings):
+        for j in range(segs):
+            a, b = i * segs + j, i * segs + (j + 1) % segs
+            faces.append((a, b, b + segs, a + segs))
+    _mouth_object(rig, n + "_MouthInside", verts, faces, _flat_material("M_MouthInside", (0.018, 0.004, 0.004), 0.9))
+
+    teeth = _flat_material("M_Teeth", (0.80, 0.77, 0.68), 0.45)
+    arc_r, count = 0.0255, 8
+    for tag, z0, h, shifted in (("Upper", slit - 0.0005, 0.0085, False), ("Lower", slit - 0.0105, 0.0085, True)):
+        verts, faces = [], []
+        for k in range(count):
+            t = (k / (count - 1) - 0.5) * 2 * 0.95
+            px, py = cx + arc_r * np.sin(t) * 1.25, yc - arc_r * np.cos(t)
+            width = 0.0062 if abs(t) < 0.5 else 0.0052
+            v, f = _box(px, py, z0 + h / 2, width, 0.0042, h)
+            off = len(verts)
+            verts += v
+            faces += [tuple(i + off for i in face) for face in f]
+        ob = _mouth_object(rig, f"{n}_Teeth{tag}", verts, faces, teeth)
+        if shifted:
+            ob.shape_key_add(name="Basis", from_mix=False)
+            key = ob.shape_key_add(name="MouthOpen", from_mix=False)
+            co = np.array([v.co[:] for v in ob.data.vertices], np.float32)
+            ang = JAW_ANGLE * jaw_weight(co[:, 0], co[:, 1], co[:, 2])
+            ry_, rz_ = co[:, 1] - hinge[1], co[:, 2] - hinge[2]
+            moved = co.copy()
+            moved[:, 1] = hinge[1] + ry_ * np.cos(ang) - rz_ * np.sin(ang)
+            moved[:, 2] = hinge[2] + ry_ * np.sin(ang) + rz_ * np.cos(ang)
+            key.data.foreach_set("co", moved.ravel())
+            key.value = 0.0
 
 
 def _smooth(a, e0, e1):
@@ -340,7 +426,7 @@ def add_face_shapes(rig):
         print(f"  [face] {rig.name}: no body mesh, skipped")
         return False
     me = body.data
-    if me.shape_keys and all(n in me.shape_keys.key_blocks for n in FACE_SHAPES):
+    if me.shape_keys and all(n in me.shape_keys.key_blocks for n in FACE_SHAPES) and me.get("face_version") == FACE_VERSION:
         return True
     if "lips" not in body.vertex_groups or "ears" not in body.vertex_groups:
         print(f"  [face] {rig.name}: body has no lips/ears vertex groups, skipped")
@@ -371,12 +457,15 @@ def add_face_shapes(rig):
     mouth_w = float(L[:, 0].max() - L[:, 0].min())
 
     # ---- MouthOpen: weighted rotation of the lower face about the jaw hinge (X axis)
-    front = _smooth(y, hinge[1] - 0.005, hinge[1] - 0.045)            # in front of the ears only
-    below = _smooth(z, slit + 0.003, slit - 0.007)                    # lower lip and jaw, not the upper lip
-    under = _smooth(z, chin_z - 0.045, chin_z + 0.004)                # throat fades out under the chin
-    side = 1.0 - 0.65 * _smooth(np.abs(x - cx), 0.04, 0.085)          # cheeks follow less than the middle
-    w_jaw = (front * below * under * side).astype(np.float32)
-    ang = 0.24 * w_jaw
+    def jaw_weight(px, py, pz):
+        front = _smooth(py, hinge[1] - 0.005, hinge[1] - 0.045)           # in front of the ears only
+        below = _smooth(pz, slit + 0.003, slit - 0.007)                   # lower lip and jaw, not the upper lip
+        under = _smooth(pz, chin_z - 0.045, chin_z + 0.004)               # throat fades out under the chin
+        side = 1.0 - 0.65 * _smooth(np.abs(px - cx), 0.04, 0.085)         # cheeks follow less than the middle
+        return (front * below * under * side).astype(np.float32)
+
+    w_jaw = jaw_weight(x, y, z)
+    ang = JAW_ANGLE * w_jaw
     rel_y, rel_z = y - hinge[1], z - hinge[2]
     jaw = co.copy()
     jaw[:, 1] = hinge[1] + rel_y * np.cos(ang) - rel_z * np.sin(ang)
@@ -410,6 +499,8 @@ def add_face_shapes(rig):
         key.data.foreach_set("co", target.astype(np.float32).ravel())
         key.value = 0.0
         key.slider_min, key.slider_max = 0.0, 1.0
+    me["face_version"] = FACE_VERSION
+    add_mouth_parts(rig, cx, slit, hinge, float(L[:, 1].min()), mouth_w, jaw_weight)
     moved = int((w_jaw > 0.01).sum())
     print(f"  [face] {rig.name}: shape keys {', '.join(FACE_SHAPES)} on {body.name} "
           f"(slit z={slit:.3f}, chin z={chin_z:.3f}, jaw verts={moved})")
@@ -453,7 +544,7 @@ def render_face_shapes(rig, outdir):
             o.hide_render = True
             hidden.append(o)
     os.makedirs(outdir, exist_ok=True)
-    keys = body.data.shape_keys.key_blocks
+    keys = [k for o in rig.children if o.type == "MESH" and o.data.shape_keys for k in o.data.shape_keys.key_blocks if k.name != "Basis"]
     for shape in ("Basis",) + FACE_SHAPES:
         for k in keys:
             k.value = 1.0 if (k.name == shape and shape != "Basis") else 0.0
