@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
+using TheWayBack.Chapter01;
 
 namespace TheWayBack.EditorTools
 {
@@ -43,7 +44,7 @@ namespace TheWayBack.EditorTools
             foreach (var t in instance.GetComponentsInChildren<Transform>(true)) bones[t.name] = t;
 
             ApplyPose(instance.transform, bones, pose);
-            if (pose == Pose.Driving) HandsOnWheel(bones, wheelCentre ?? new Vector3(0f, 0.92f, 0.62f));
+            if (pose == Pose.Driving) HandsOnWheel(root, wheelCentre ?? new Vector3(0f, 0.92f, 0.62f));
 
             // Collider sized to the pose.
             var col = root.AddComponent<CapsuleCollider>();
@@ -143,34 +144,26 @@ namespace TheWayBack.EditorTools
             }
         }
 
-        private static void HandsOnWheel(Dictionary<string, Transform> b, Vector3 hub)
-        {
-            foreach (var s in new[] { "l", "r" })
-            {
-                if (!b.TryGetValue($"upperarm_{s}", out var upper) || !b.TryGetValue($"lowerarm_{s}", out var lower) ||
-                    !b.TryGetValue($"hand_{s}", out var hand)) continue;
-                float side = Mathf.Sign(upper.position.x - hub.x);
-                // Quarter-to-three grip, a little behind the rim so the fingers wrap it.
-                var grip = hub + new Vector3(side * 0.17f, 0.04f, -0.05f);
-                TwoBoneIK(upper, lower, hand, grip, new Vector3(side * 0.6f, -1f, -0.2f));
-            }
-        }
+        /// <summary>Steering column tilt from vertical, matching the car interior model (Source~/build_car_interior.py).</summary>
+        public const float ColumnTiltDegrees = 25f;
 
-        /// <summary>Places hand at target (world) by bending upper/lower; hint is the direction the elbow should point.</summary>
-        private static void TwoBoneIK(Transform upper, Transform lower, Transform hand, Vector3 target, Vector3 hint)
+        /// <summary>
+        /// Wraps the hands round the rim with the same solver the scene uses at runtime (<see cref="SteeringWheelGrip"/>),
+        /// so the prefab already looks right; in 01_TheDrive the component then follows the turning wheel.
+        /// </summary>
+        private static void HandsOnWheel(GameObject root, Vector3 hub)
         {
-            Vector3 root = upper.position;
-            float a = Vector3.Distance(upper.position, lower.position);
-            float c = Vector3.Distance(lower.position, hand.position);
-            Vector3 toT = target - root;
-            float d = Mathf.Clamp(toT.magnitude, 0.01f, a + c - 0.001f);
-            Vector3 dir = toT.normalized;
-            float cosA = Mathf.Clamp((a * a + d * d - c * c) / (2f * a * d), -1f, 1f);
-            float sinA = Mathf.Sqrt(1f - cosA * cosA);
-            Vector3 bend = (hint - Vector3.Dot(hint, dir) * dir).normalized;
-            Vector3 elbow = root + dir * (a * cosA) + bend * (a * sinA);
-            Aim(upper, lower, elbow - root);
-            Aim(lower, hand, target - lower.position);
+            var grip = root.AddComponent<SteeringWheelGrip>();
+            float tilt = ColumnTiltDegrees * Mathf.Deg2Rad;
+            grip.Solve(new SteeringWheelGrip.WheelFrame
+            {
+                hub = hub,
+                towardsDriver = new Vector3(0f, Mathf.Sin(tilt), -Mathf.Cos(tilt)),
+                up = new Vector3(0f, Mathf.Cos(tilt), Mathf.Sin(tilt)),
+                radius = 0.183f,
+                thickness = 0.02f,
+                angle = 0f,
+            });
         }
 
         /// <summary>Rotates bone so that the direction bone -> child points along dir (world space).</summary>

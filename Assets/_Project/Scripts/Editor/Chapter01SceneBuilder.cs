@@ -264,48 +264,91 @@ namespace TheWayBack.EditorTools
 
         // ------------------------------------------------------------------ 01 The Drive
 
+        // Drive layout. The car really moves now: it follows a generated road through the forest, its distance
+        // tied to the Timeline so the crash bend arrives exactly on Blake's cut-off "Jack-".
+        private const float DriveSpeed = 18f;           // m/s, about 40 mph: sensible for the road, too fast for the water
+        private const float DriveStartDistance = 40f;   // metres into the road when the scene opens
+        private const double SlideDuration = 2.8;       // seconds from losing grip to hitting the tree
+        private const float SlideDeceleration = 2.6f;   // m/s² while sliding
+        private const int ForestSeed = 1207;
+
         private static void BuildDrive()
         {
-            Lighting(new Color(0.03f, 0.035f, 0.045f), new Color(0.04f, 0.045f, 0.055f), 0.035f);
+            Lighting(new Color(0.022f, 0.026f, 0.034f), new Color(0.03f, 0.034f, 0.042f), 0.038f);
             Segment(holdBlack: false);
 
             var env = Header("Environment");
             var moon = Group(env, "Moonlight").AddComponent<Light>();
             moon.type = LightType.Directional;
             moon.color = new Color(0.55f, 0.65f, 0.85f);
-            moon.intensity = 0.08f;
+            moon.intensity = 0.06f;
+            moon.shadows = LightShadows.None;
             moon.transform.rotation = Quaternion.Euler(35f, 160f, 0f);
 
-            var road = Group(env, "ScrollingRoad").AddComponent<ScrollingRoad>();
-            var rng = new System.Random(7);
-            for (int i = 0; i < 6; i++)
-            {
-                var tile = Group(road.transform, $"RoadTile_{i}", new Vector3(0f, 0f, i * 40f - 40f)).transform;
-                Box(tile, "Asphalt", new Vector3(0f, -0.05f, 0f), new Vector3(7f, 0.1f, 40f), M("M_Asphalt"));
-                for (int dash = 0; dash < 4; dash++)
-                    Box(tile, "CentreLine", new Vector3(0f, 0.005f, -15f + dash * 10f), new Vector3(0.12f, 0.01f, 3f), M("M_RoadLine"), collider: false);
-                Box(tile, "Verge_L", new Vector3(-13.5f, -0.1f, 0f), new Vector3(20f, 0.1f, 40f), M("M_Grass"));
-                Box(tile, "Verge_R", new Vector3(13.5f, -0.1f, 0f), new Vector3(20f, 0.1f, 40f), M("M_Grass"));
-                for (int tree = 0; tree < 3; tree++)
-                {
-                    float side = rng.Next(2) == 0 ? -1f : 1f;
-                    var t = Instance("PH_Tree", tile, new Vector3(side * (6f + (float)rng.NextDouble() * 8f), 0f, (float)rng.NextDouble() * 40f - 20f));
-                    t.transform.localScale = Vector3.one * (0.8f + (float)rng.NextDouble() * 0.5f);
-                }
-            }
+            // Timing first: the road is laid out so the crash bend sits where the car will be when the lines end.
+            var dialogue = D.LoadDialogue("DLG_01_TheDrive");
+            var tl = TimelineBuilder.Create("TL_01_TheDrive");
+            const double linesStart = 2.5;
+            double end = tl.Lines(dialogue, linesStart);
+            double crash = end - 0.6; // Blake's last word is cut off by the impact
+            double lossTime = System.Math.Max(1.0, crash - SlideDuration);
+            float lossDistance = DriveStartDistance + DriveSpeed * (float)lossTime;
 
-            var car = Instance("PH_CarInterior", env, new Vector3(1.75f, 0f, 0f));
+            // ---- Road and forest
+            var site = new ForestRoadBuilder.CrashSite();
+            var road = Group(env, "Road Path").AddComponent<RoadPath>();
+            road.SetPoints(ForestRoadBuilder.GeneratePath(lossDistance - 6f, site, ForestSeed), 1f);
+            site.flatFrom = site.bendStart - 15f;
+            site.flatTo = site.bendStart + 90f;
+            var slide = BuildSlideClip(road, site, lossDistance);
+            CarOnRoad.State impact = slide.Evaluate(1f);
+            ForestRoadBuilder.Build(Group(env, "Forest Road").transform, road, site, ForestSeed);
+
+            // ---- Car, driver, wheel
+            var car = Instance("PH_CarInterior", env, Vector3.zero);
+            var carOnRoad = car.AddComponent<CarOnRoad>();
+            var anchor = Group(env, "Road Anchor (car on road, no slide)");
+            Set(carOnRoad, "road", road);
+            Set(carOnRoad, "laneOffset", ForestRoadBuilder.LaneOffset);
+            Set(carOnRoad, "startDistance", DriveStartDistance);
+            Set(carOnRoad, "roadAnchor", anchor.transform);
+
+            var wheelMesh = FindDeep(car.transform, "SteeringWheel");
+            SteeringWheel steering = null;
+            if (wheelMesh != null)
+            {
+                steering = car.AddComponent<SteeringWheel>();
+                Set(steering, "wheel", wheelMesh);
+                Set(carOnRoad, "steeringWheel", steering);
+            }
+            else Debug.LogWarning("[Setup] 01_TheDrive: no 'SteeringWheel' found in PH_CarInterior; the wheel won't turn.");
+
             var jack = Instance("PH_Person_Jack_Driving", car.transform, PrefabBuilder.DriverSeat);
             jack.name = "Jack";
-            Rain(env, new Vector3(0f, 9f, 22f), new Vector2(24f, 30f), 1800);
-            LoopingSource(env, "Rain (2D bed)", Vector3.zero, A("amb_rain_loop"), 0.35f, 0f);
+            carOnRoad.SetState(new CarOnRoad.State { distance = DriveStartDistance });
+            var grip = jack.GetComponent<SteeringWheelGrip>();
+            if (grip != null && steering != null)
+            {
+                Set(grip, "wheel", steering);
+                grip.Solve(SteeringWheelGrip.WheelFrame.From(steering));
+                EditorUtility.SetDirty(grip);
+            }
+
+            // Weather travels with the car.
+            Rain(car.transform, new Vector3(0f, 9f, 18f), new Vector2(26f, 34f), 2200);
+            GroundMist(car.transform);
+            LoopingSource(env, "Rain (2D bed)", Vector3.zero, A("amb_rain_loop"), 0.4f, 0f);
             Ambience(env, A("amb_car_interior_loop"), 0.7f);
 
-            // Blake's eyes, passenger seat, glancing between Jack and the road.
-            CinematicCamera(car.transform, new Vector3(0.38f, 1.12f, 0.05f), new Vector3(4f, -14f, 0f), 62f);
+            // Blake's eyes, passenger seat. The player can look round a little (towards Jack, out of the windows).
+            var head = Group(car.transform, "Blake Head", new Vector3(0.38f, 1.12f, 0.05f));
+            head.transform.localRotation = Quaternion.Euler(4f, -14f, 0f);
+            head.AddComponent<CinematicHeadLook>();
+            var camera = CinematicCamera(head.transform, Vector3.zero, Vector3.zero, 62f);
+            camera.farClipPlane = 220f;
+            Crosshair();
 
-            // The car that comes up behind them. Only its lights exist: nobody turns round, so no model is needed,
-            // but its beams have to flood the cabin and throw the brothers' shadow up the road ahead.
+            // The car that comes up behind them (PR #5). Only its lights exist; it follows the road behind them.
             var follower = Group(env, "FollowingCar (lights only)");
             var followerLights = new[]
             {
@@ -316,13 +359,40 @@ namespace TheWayBack.EditorTools
             Set(headlights, "lights", followerLights);
             var spill = SpotLight(follower.transform, "CabinSpill", new Vector3(0f, 1.15f, 0f), Vector3.zero, new Color(0.92f, 0.95f, 1f), 0f, 14f, 35f, LightShadows.None);
             Set(headlights, "spillLights", new[] { spill });
-            Set(headlights, "followTarget", car.transform);
+            Set(headlights, "followTarget", anchor.transform);
 
-            var dialogue = D.LoadDialogue("DLG_01_TheDrive");
-            var tl = TimelineBuilder.Create("TL_01_TheDrive");
-            const double linesStart = 2.5;
-            double end = tl.Lines(dialogue, linesStart);
-            double crash = end - 0.6; // Blake's last word is cut off by the impact
+            // ---- Timeline: drive, lose it on the water, off the road into the tree.
+            var route = tl.Asset.CreateTrack<CarRouteTrack>(null, "Car Route");
+            var cruise = route.CreateClip<CarRouteClip>();
+            cruise.displayName = "Cruise";
+            cruise.start = 0;
+            cruise.duration = lossTime;
+            var cruiseAsset = (CarRouteClip)cruise.asset;
+            cruiseAsset.distanceFrom = DriveStartDistance;
+            cruiseAsset.distanceTo = lossDistance;
+            cruiseAsset.progress = AnimationCurve.Linear(0f, 0f, 1f, 1f);
+
+            var slideClip = route.CreateClip<CarRouteClip>();
+            slideClip.displayName = "Loses grip, off the road";
+            slideClip.start = lossTime;
+            slideClip.duration = SlideDuration;
+            CopySlide(slide, (CarRouteClip)slideClip.asset);
+
+            var stopped = route.CreateClip<CarRouteClip>();
+            stopped.displayName = "Stopped against the tree";
+            stopped.start = crash;
+            stopped.duration = 4.5;
+            var stoppedAsset = (CarRouteClip)stopped.asset;
+            stoppedAsset.distanceFrom = stoppedAsset.distanceTo = impact.distance;
+            stoppedAsset.lateral = AnimationCurve.Constant(0f, 1f, impact.lateral);
+            stoppedAsset.yaw = AnimationCurve.EaseInOut(0f, impact.yaw, 0.08f, impact.yaw + 6f);
+            stoppedAsset.roll = AnimationCurve.EaseInOut(0f, impact.roll, 0.08f, impact.roll - 9f);
+            stoppedAsset.pitch = AnimationCurve.EaseInOut(0f, impact.pitch, 0.05f, impact.pitch + 7f);
+            stoppedAsset.heave = AnimationCurve.Constant(0f, 1f, impact.heave);
+            stoppedAsset.steer = AnimationCurve.Constant(0f, 1f, impact.extraSteer);
+            EditorUtility.SetDirty(cruiseAsset);
+            EditorUtility.SetDirty(slideClip.asset);
+            EditorUtility.SetDirty(stoppedAsset);
 
             // Synced to Jack's "Someone's right up behind us. Full beams on.": dipped lights creep up from far back
             // over the previous lines, then snap to full beam as he says it and sit close until the crash.
@@ -334,15 +404,222 @@ namespace TheWayBack.EditorTools
                 headlightsTrack = tl.Asset.CreateTrack<VehicleHeadlightsTrack>(null, "Following Car Headlights");
                 HeadlightsClip(headlightsTrack, "Approaching (dipped)", cue - 9.0, 8.4, 0f, 1f, 0f, 0f, 70f, 9f);
                 HeadlightsClip(headlightsTrack, "Full beams", cue - 0.6, 0.8, 1f, 1f, 0f, 1f, 9f, 6f);
-                HeadlightsClip(headlightsTrack, "Tailgating", cue + 0.2, crash - cue - 0.2, 1f, 1f, 1f, 1f, 6f, 4.2f);
+                HeadlightsClip(headlightsTrack, "Tailgating", cue + 0.2, lossTime - cue - 0.2, 1f, 1f, 1f, 1f, 6f, 4.2f);
+                // They brake as the brothers lose it, and fall back.
+                HeadlightsClip(headlightsTrack, "Falls back", lossTime, crash - lossTime, 1f, 1f, 1f, 1f, 4.2f, 22f);
             }
-            tl.Shake(0, crash, 0.08f, 0.5, 0.1)                    // engine / road vibration
+            tl.Shake(0, lossTime, 0.08f, 0.5, 0.1)                 // engine / road vibration
+              .Shake(lossTime, SlideDuration - 0.7, 0.22f, 0.2, 0.1) // tyres skating on the water
+              .Shake(crash - 0.75, 0.7, 0.45f, 0.1, 0.05)          // into the ditch and the undergrowth
               .Shake(crash - 0.05, 1.6, 1f, 0.02, 1.0)             // impact
               .Audio("SFX", A("sfx_car_crash"), crash - 0.05)
               .Fade(crash + 0.12, 0.08, 0f, 1f)
               .Audio("SFX 2", A("sfx_tinnitus"), crash + 0.4, 0.6f);
             var sequence = Cinematic(tl.Finish(crash + 4.5), completeSegment: true);
-            if (headlightsTrack != null) sequence.GetComponent<PlayableDirector>().SetGenericBinding(headlightsTrack, headlights);
+            var director = sequence.GetComponent<PlayableDirector>();
+            director.SetGenericBinding(route, carOnRoad);
+            if (headlightsTrack != null) director.SetGenericBinding(headlightsTrack, headlights);
+        }
+
+        /// <summary>
+        /// The loss of control as one clip: the back steps out on the standing water at the start of the left-hander,
+        /// Jack catches it, it swings the other way, he over-corrects, and the car runs wide off the right of the road,
+        /// through the ditch and into the trees. Drop and tilt come from the actual ground under the wheels.
+        /// </summary>
+        private static CarRouteClip BuildSlideClip(RoadPath road, ForestRoadBuilder.CrashSite site, float lossDistance)
+        {
+            var clip = ScriptableObject.CreateInstance<CarRouteClip>();
+            float T = (float)SlideDuration;
+            float travel = DriveSpeed * T - 0.5f * SlideDeceleration * T * T;
+            clip.distanceFrom = lossDistance;
+            clip.distanceTo = lossDistance + travel;
+
+            // Authored in seconds; converted to 0..1 of the clip.
+            clip.lateral = Curve(T, (0f, 0f), (0.35f, 0.05f), (0.8f, 0.45f), (1.3f, 1.2f), (1.8f, 2.6f), (2.3f, 4.8f), (2.8f, 7.4f));
+            clip.yaw = Curve(T, (0f, 0f), (0.35f, -9f), (0.8f, 12f), (1.3f, -7f), (1.8f, 19f), (2.3f, 29f), (2.8f, 33f));
+            clip.steer = Curve(T, (0f, 0f), (0.3f, 70f), (0.75f, -150f), (1.25f, 120f), (1.7f, -90f), (2.1f, -210f), (2.8f, -230f));
+
+            var progress = new AnimationCurve();
+            var heave = new AnimationCurve();
+            var roll = new AnimationCurve();
+            var pitch = new AnimationCurve();
+            float restHeight = WheelHeights(road, site, lossDistance, 0f, 0f, out _, out _, out _, out _);
+            for (float t = 0f; t <= T + 1e-3f; t += 0.1f)
+            {
+                float u = t / T;
+                float distance = DriveSpeed * t - 0.5f * SlideDeceleration * t * t;
+                progress.AddKey(u, distance / travel);
+                float d = lossDistance + distance;
+                float lateral = clip.lateral.Evaluate(u), yaw = clip.yaw.Evaluate(u);
+                float mean = WheelHeights(road, site, d, lateral, yaw, out float fl, out float fr, out float rl, out float rr);
+                heave.AddKey(u, mean - restHeight);
+                roll.AddKey(u, Mathf.Atan2((fr + rr) - (fl + rl), 2f * 1.5f) * Mathf.Rad2Deg);   // right side lower -> negative
+                pitch.AddKey(u, Mathf.Atan2((rl + rr) - (fl + fr), 2f * 2.6f) * Mathf.Rad2Deg);  // front lower -> nose down (+)
+
+                // Keep the slide clear of trees and bushes: the car body from the rear axle to the front bumper.
+                Vector3 centre = road.Position(d) + road.Right(d) * (ForestRoadBuilder.LaneOffset + lateral);
+                Vector3 fwd = Quaternion.AngleAxis(yaw, Vector3.up) * road.Tangent(d);
+                site.slide.Add(centre);
+                site.slide.Add(centre + fwd * 2.4f);
+            }
+            for (int i = 0; i < progress.length; i++) { progress.SmoothTangents(i, 0f); heave.SmoothTangents(i, 0f); roll.SmoothTangents(i, 0f); pitch.SmoothTangents(i, 0f); }
+            clip.progress = progress;
+            clip.heave = heave;
+            clip.roll = roll;
+            clip.pitch = pitch;
+
+            // The tree they hit: just beyond the front bumper at the end of the slide.
+            var end = clip.Evaluate(1f);
+            Vector3 c = road.Position(end.distance) + road.Right(end.distance) * (ForestRoadBuilder.LaneOffset + end.lateral);
+            Vector3 f = Quaternion.AngleAxis(end.yaw, Vector3.up) * road.Tangent(end.distance);
+            f.y = 0f;
+            Vector3 treeXZ = c + f.normalized * 3.25f;
+            float along = Vector3.Dot(treeXZ - road.Position(end.distance), road.Tangent(end.distance));
+            float across = Vector3.Dot(treeXZ - road.Position(end.distance), road.Right(end.distance));
+            site.impactTree = ForestRoadBuilder.GroundPoint(road, end.distance + along, across, site);
+            return clip;
+        }
+
+        /// <summary>Height (relative to the road centre at 'd') under each wheel of a car at (d, lateral, yaw); returns the mean.</summary>
+        private static float WheelHeights(RoadPath road, ForestRoadBuilder.CrashSite site, float d, float lateral, float yaw,
+            out float fl, out float fr, out float rl, out float rr)
+        {
+            float baseY = road.Position(d).y;
+            float s = Mathf.Sin(yaw * Mathf.Deg2Rad), c = Mathf.Cos(yaw * Mathf.Deg2Rad);
+            float H(float wx, float wz)
+            {
+                float dd = d + wz * c - wx * s;
+                float ll = ForestRoadBuilder.LaneOffset + lateral + wz * s + wx * c;
+                float a = Mathf.Abs(ll);
+                float offset = a <= ForestRoadBuilder.RoadHalfWidth ? ForestRoadBuilder.RoadSurface(ll)
+                    : a <= ForestRoadBuilder.RoadHalfWidth + 0.45f ? -0.07f
+                    : ForestRoadBuilder.GroundOffset(dd, ll, site);
+                return road.Position(dd).y - baseY + offset;
+            }
+            fl = H(-0.75f, 2.0f); fr = H(0.75f, 2.0f); rl = H(-0.75f, -0.6f); rr = H(0.75f, -0.6f);
+            return (fl + fr + rl + rr) * 0.25f;
+        }
+
+        private static AnimationCurve Curve(float duration, params (float time, float value)[] keys)
+        {
+            var curve = new AnimationCurve();
+            foreach (var k in keys) curve.AddKey(k.time / duration, k.value);
+            for (int i = 0; i < curve.length; i++) curve.SmoothTangents(i, 0f);
+            return curve;
+        }
+
+        private static void CopySlide(CarRouteClip from, CarRouteClip to)
+        {
+            to.distanceFrom = from.distanceFrom;
+            to.distanceTo = from.distanceTo;
+            to.progress = from.progress;
+            to.lateral = from.lateral;
+            to.yaw = from.yaw;
+            to.roll = from.roll;
+            to.pitch = from.pitch;
+            to.heave = from.heave;
+            to.steer = from.steer;
+            Object.DestroyImmediate(from);
+        }
+
+        private static Transform FindDeep(Transform parent, string name)
+        {
+            if (parent.name == name) return parent;
+            foreach (Transform child in parent)
+            {
+                var found = FindDeep(child, name);
+                if (found != null) return found;
+            }
+            return null;
+        }
+
+        /// <summary>Low mist drifting through the headlights: big faint particles around the car, simulated in world space.</summary>
+        private static void GroundMist(Transform car)
+        {
+            var go = Group(car, "Ground Mist", new Vector3(0f, 0.6f, 25f));
+            var ps = go.AddComponent<ParticleSystem>();
+            var main = ps.main;
+            main.startLifetime = 9f;
+            main.startSpeed = 0.15f;
+            main.startSize = new ParticleSystem.MinMaxCurve(5f, 9f);
+            main.startColor = new Color(0.7f, 0.75f, 0.8f, 0.09f);
+            main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+            main.maxParticles = 300;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            var emission = ps.emission;
+            emission.rateOverTime = 28f;
+            var shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Box;
+            shape.scale = new Vector3(40f, 1.2f, 50f);
+            var colour = ps.colorOverLifetime;
+            colour.enabled = true;
+            var gradient = new Gradient();
+            gradient.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.3f), new GradientAlphaKey(1f, 0.7f), new GradientAlphaKey(0f, 1f) });
+            colour.color = gradient;
+            var renderer = go.GetComponent<ParticleSystemRenderer>();
+            renderer.renderMode = ParticleSystemRenderMode.Billboard;
+            renderer.sharedMaterial = MistMaterial();
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+        }
+
+        private static Material MistMaterial()
+        {
+            string path = PlaceholderArtGenerator.MaterialFolder + "/M_Mist.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material != null) return material;
+            // Lit, so the mist only shows where the headlights catch it.
+            var shader = Shader.Find("Universal Render Pipeline/Particles/Lit") ?? Shader.Find("Universal Render Pipeline/Particles/Unlit");
+            if (shader == null) return null;
+            material = new Material(shader) { color = Color.white };
+            // Transparent, alpha blended, no depth write (URP particle shader properties).
+            material.SetFloat("_Surface", 1f);
+            material.SetFloat("_Blend", 0f);
+            material.SetFloat("_ZWrite", 0f);
+            material.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+            material.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+            material.SetOverrideTag("RenderType", "Transparent");
+            material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            material.renderQueue = (int)RenderQueue.Transparent;
+            material.mainTexture = SoftParticleTexture();
+            AssetDatabase.CreateAsset(material, path);
+            return material;
+        }
+
+        private static Texture2D SoftParticleTexture()
+        {
+            string path = PlaceholderArtGenerator.TextureFolder + "/tex_soft_puff.png";
+            var existing = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            if (existing != null) return existing;
+            const int size = 128;
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            var pixels = new Color[size * size];
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = x / (size - 1f) * 2f - 1f, dy = y / (size - 1f) * 2f - 1f;
+                    float r = Mathf.Sqrt(dx * dx + dy * dy);
+                    float n = Mathf.PerlinNoise(x * 0.06f, y * 0.06f);
+                    pixels[y * size + x] = new Color(1f, 1f, 1f, Mathf.Clamp01((1f - r) * (0.6f + 0.6f * n)));
+                }
+            tex.SetPixels(pixels);
+            tex.Apply();
+            File.WriteAllBytes(path, tex.EncodeToPNG());
+            Object.DestroyImmediate(tex);
+            AssetDatabase.ImportAsset(path);
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
+        /// <summary>A small dot in the centre of the screen, always shown (below the fader, so the black still covers it).</summary>
+        private static void Crosshair()
+        {
+            var canvas = UICanvas(null, "HUD (crosshair)", 5).transform;
+            var dot = UIRect(canvas, "Crosshair", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f));
+            dot.sizeDelta = new Vector2(7f, 7f);
+            var image = UIImage(dot, new Color(1f, 1f, 1f, 0.75f));
+            image.sprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Knob.psd");
+            dot.gameObject.AddComponent<Outline>().effectColor = new Color(0f, 0f, 0f, 0.6f);
         }
 
         private static void HeadlightsClip(VehicleHeadlightsTrack track, string name, double start, double duration,
