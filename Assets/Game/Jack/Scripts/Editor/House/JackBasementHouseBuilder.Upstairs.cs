@@ -125,9 +125,12 @@ namespace TheWayOut.Jack.EditorTools
 
                 if (mid != null)
                 {
+                    // The drawer front hangs lower than the tray: its floor is 2.3 cm above the front's bottom edge (+1.2 cm
+                    // board), so the key lies on the board instead of inside it, where nobody could see or take it.
                     var tray = WorldBounds(mid.gameObject, "drawer_mid");
-                    MakePickup("OldKey", true, mid.transform, "Pickup_FrontDoorKey", new Vector3(tray.center.x - 0.1f, tray.min.y + 0.016f, tray.center.z - 0.02f),
-                        North, FrontDoorKeyItem, "Key", "A brass key. It looks like the one for the front door.", longest: 0.11f);
+                    float trayFloor = tray.min.y + 0.036f;
+                    MakePickup("OldKey", true, mid.transform, "Pickup_FrontDoorKey", new Vector3(tray.center.x - 0.08f, trayFloor, tray.center.z - 0.04f),
+                        North, FrontDoorKeyItem, "Key", "A brass key. It looks like the one for the front door.", longest: 0.13f);
                 }
 
                 // The photograph on top, framed: an older couple on a porch. It's someone's home.
