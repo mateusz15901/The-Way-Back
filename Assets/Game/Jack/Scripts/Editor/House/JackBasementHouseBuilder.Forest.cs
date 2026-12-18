@@ -353,9 +353,9 @@ namespace TheWayOut.Jack.EditorTools
                     if (swap != null) foreach (var rr in go.GetComponentsInChildren<Renderer>()) { var m = rr.sharedMaterials; for (int i = 0; i < m.Length; i++) m[i] = swap; rr.sharedMaterials = m; }
                     if (tiltToGround)
                     {
-                        Vector3 n = _terrain != null ? _terrain.terrainData.GetInterpolatedNormal(
+                        Vector3 nrm = _terrain != null ? _terrain.terrainData.GetInterpolatedNormal(
                             (p.x - _terrain.transform.position.x) / TerrainSize, (p.y - _terrain.transform.position.z) / TerrainSize) : Vector3.up;
-                        go.transform.rotation = Quaternion.FromToRotation(Vector3.up, Vector3.Slerp(Vector3.up, n, 0.7f)) * go.transform.rotation;
+                        go.transform.rotation = Quaternion.FromToRotation(Vector3.up, Vector3.Slerp(Vector3.up, nrm, 0.7f)) * go.transform.rotation;
                     }
                     var lod = go.AddComponent<LODGroup>();
                     lod.SetLODs(new[] { new LOD(cull, go.GetComponentsInChildren<Renderer>()) });
