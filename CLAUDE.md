@@ -64,6 +64,7 @@ Each Claude adds entries here at the **top of its own side's list**, newest firs
 - 2026-12-18 — **unclaimed** — first side to start it writes `claimed by Blake` or `claimed by Jack` here in a PR, and the other side does not start Core work.
 
 ### Blake side (Leafze)
+- 2026-12-18 — in progress: Jack's phone call to his mum links scene 02 (phone buzzing on the table) and scene 07 (Jack rings from a hall phone). New files in `Assets/Game/Jack/` + `SceneAdditions` hook in `Chapter01SceneBuilder`; Jack side please review — [Heads-up] issue #10, branch `claude/project-thread-rdierl`
 - 2026-12-18 — in progress: scene 02 (first news report) redone as an in-world living-room cinematic (TV picture is live, light spill follows it, phone rings, brothers' photo); builder `Assets/Game/Blake/Scripts/Editor/NewsCrashHomeBuilder.cs`. [Heads-up] adds a small `Chapter01SceneBuilder.SceneOverrides` hook so Rebuild uses it — branch `claude/project-thread-deh2tz`
 - 2026-12-18 — done: set up this CLAUDE.md coordination file — branch `claude/project-thread-0mn1oc`
 

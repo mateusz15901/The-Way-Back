@@ -249,6 +249,8 @@ namespace TheWayOut.Blake.EditorTools
             rect.sizeDelta = new Vector2(680f, 1460f);
             var dark = new Color(0.06f, 0.07f, 0.1f);
             UIText(UIRect(rect, "Label", new Vector2(0f, 0.74f), new Vector2(1f, 0.82f)), "Incoming call", 52, TextAnchor.MiddleCenter, dark, shadow: false);
+            // A landline with its number withheld: Jack, on the hall phone in 07_JackWakes. Early morning, still dark.
+            UIText(UIRect(rect, "Time", new Vector2(0f, 0.88f), new Vector2(1f, 0.95f)), "06:12", 60, TextAnchor.MiddleCenter, dark, shadow: false);
             UIText(UIRect(rect, "Number", new Vector2(0f, 0.64f), new Vector2(1f, 0.74f)), "Unknown number", 76, TextAnchor.MiddleCenter, dark, FontStyle.Bold, shadow: false);
             UIImage(UIRect(rect, "Decline", new Vector2(0.14f, 0.1f), new Vector2(0.34f, 0.19f)), new Color(0.75f, 0.2f, 0.2f));
             UIImage(UIRect(rect, "Answer", new Vector2(0.66f, 0.1f), new Vector2(0.86f, 0.19f)), new Color(0.2f, 0.62f, 0.32f));
@@ -279,10 +281,13 @@ namespace TheWayOut.Blake.EditorTools
             return photo.GetComponent<Renderer>();
         }
 
-        /// <summary>Someone who waited up and fell asleep on the sofa. Never seen properly: a blanket and hair.</summary>
+        /// <summary>
+        /// Blake and Jack's mum, who waited up for them and fell asleep on the sofa. Never seen properly: a blanket and
+        /// hair. Her phone on the table is on vibrate, which is why Jack's calls don't wake her.
+        /// </summary>
         private static void BuildSleeper(Transform room)
         {
-            var sleeper = Group(room, "Asleep On Sofa", new Vector3(0f, 0f, -0.88f)).transform;
+            var sleeper = Group(room, "Mum (asleep on sofa)", new Vector3(0f, 0f, -0.88f)).transform;
             Primitive(PrimitiveType.Capsule, sleeper, "Blanket", new Vector3(0.15f, 0.58f, 0.02f), new Vector3(0.42f, 0.75f, 0.36f),
                 M("M_Bedding"), new Vector3(0f, 0f, 90f), false);
             Primitive(PrimitiveType.Sphere, sleeper, "Head", new Vector3(-0.72f, 0.64f, -0.02f), new Vector3(0.2f, 0.19f, 0.22f),
@@ -486,7 +491,13 @@ namespace TheWayOut.Blake.EditorTools
 
             tl.Audio("Bed", A("amb_newsroom_loop"), 1.2, 0.35f, end - 0.2, loop: true)
               .Fade(end + 0.3, 1.2, 0f, 1f);
-            double length = end + 1.8;
+            // The phone: Jack calling his mum from the hall phone in 07_JackWakes (Assets/Game/Jack, PhoneCall).
+            // Call 1 rings out while the camera is on the phone; he hangs up, redials, and call 2 buzzes in the
+            // dark after the fade, then stops dead when he puts the phone down. Keep these in step with the
+            // attempts in JackPhoneCallBuilder (ring lengths 8 s and 3.2 s, about 6 s between them).
+            double ring1Start = starts[2] + 1.3, ring1Length = 8.0;
+            double ring2Start = ring1Start + ring1Length + 6.0, ring2Length = 3.2;
+            double length = System.Math.Max(end + 1.8, ring2Start + ring2Length + 0.6);
             var timeline = tl.Asset;
 
             // --- Room shots
@@ -535,11 +546,11 @@ namespace TheWayOut.Blake.EditorTools
             Shot(tv, footage2, anchor3 - footage2, closeFrom, Look(closeFrom, closeLook), closeTo, Look(closeTo, closeLook), 34f, 32f, 0.8f, ShotEase.Linear);
             Shot(tv, anchor3, length - anchor3, anchorPos, AnchorShotRotation, anchorPos, AnchorShotRotation, 30f, 28f, 0f);
 
-            // --- Phone: rings while the camera is on it, then again, unanswered, during the last line.
+            // --- Phone: Jack's two calls (timing above). Nobody answers.
             var phoneTrack = timeline.CreateTrack<ActivationTrack>(null, "Phone Ringing");
             phoneTrack.postPlaybackState = ActivationTrack.PostPlaybackState.Inactive;
-            Ring(phoneTrack, starts[2] + 1.3, (d - (starts[2] + 1.3)) + 0.4);
-            Ring(phoneTrack, starts[3] + 2.6, 3.2);
+            Ring(phoneTrack, ring1Start, ring1Length);
+            Ring(phoneTrack, ring2Start, ring2Length);
 
             var finished = tl.Finish(length);
 

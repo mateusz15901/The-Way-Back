@@ -1,0 +1,21 @@
+{
+    "name": "TheWayOut.Jack.Editor",
+    "rootNamespace": "TheWayOut.Jack.EditorTools",
+    "references": [
+        "TheWayOut.Jack",
+        "TheWayBack.Editor",
+        "TheWayBack.Core",
+        "TheWayBack.Audio",
+        "TheWayBack.Interaction",
+        "TheWayBack.Narrative"
+    ],
+    "includePlatforms": ["Editor"],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
