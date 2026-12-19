@@ -37,13 +37,13 @@ namespace TheWayOut.Jack.Survival
             lg.transform.localPosition = new Vector3(-0.9f, 2.2f, -0.2f);
             lg.transform.localRotation = Quaternion.LookRotation(new Vector3(0.45f, -1f, 0.12f));
             var l = lg.AddComponent<Light>();
-            l.type = LightType.Spot; l.spotAngle = 110f; l.innerSpotAngle = 60f; l.range = 9f; l.intensity = 14f; l.color = new Color(1f, 0.93f, 0.8f);
+            l.type = LightType.Spot; l.spotAngle = 110f; l.innerSpotAngle = 60f; l.range = 9f; l.intensity = 8.5f; l.color = new Color(1f, 0.93f, 0.8f);
             l.shadows = LightShadows.Soft; l.shadowStrength = 0.85f;
             var fg = new GameObject("Stage Fill Light");
             fg.transform.SetParent(_root, false);
             fg.transform.localPosition = new Vector3(0.8f, 1.8f, -1.2f);
             var f = fg.AddComponent<Light>();
-            f.type = LightType.Point; f.range = 9f; f.intensity = 3.2f; f.color = new Color(0.85f, 0.9f, 1f); f.shadows = LightShadows.None;
+            f.type = LightType.Point; f.range = 9f; f.intensity = 1.5f; f.color = new Color(0.85f, 0.9f, 1f); f.shadows = LightShadows.None;
 
             var cg = new GameObject("Blanket Camera");
             cg.transform.SetParent(_root, false);
@@ -66,9 +66,9 @@ namespace TheWayOut.Jack.Survival
 
         public void Hide()
         {
-            Camera.enabled = false;
+            if (Camera != null) Camera.enabled = false;
             RenderSettings.fog = _fog;
-            if (Texture != null) { Camera.targetTexture = null; Texture.Release(); Object.Destroy(Texture); Texture = null; }
+            if (Texture != null) { if (Camera != null) Camera.targetTexture = null; Texture.Release(); Object.Destroy(Texture); Texture = null; }
         }
 
         /// <summary>Keeps the texture the size of the screen and the blanket filling it.</summary>
@@ -136,6 +136,35 @@ namespace TheWayOut.Jack.Survival
             g.localRotation = Quaternion.Euler(90f, 0f, 0f);
             g.localScale = new Vector3(size, size, size);
             return sr;
+        }
+
+        /// <summary>A darker rounded patch on the cloth behind the crafting slots, so the crafting area reads as its own mat.</summary>
+        public void Mat(Vector2 at, float width, float depth)
+        {
+            var g = NewGroup("Mat", at, BlanketMesh.Thickness + 0.012f);
+            var sr = g.gameObject.AddComponent<SpriteRenderer>();
+            sr.sprite = MatSprite(); sr.color = new Color(0.02f, 0.02f, 0.015f, 0.5f);
+            g.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            g.localScale = new Vector3(width, depth, 1f);
+        }
+
+        private static Sprite _mat;
+        private static Sprite MatSprite()
+        {
+            if (_mat != null) return _mat;
+            const int n = 64; const float r = 14f;
+            var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            var px = new Color32[n * n];
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    float dx = Mathf.Abs(x + 0.5f - n * 0.5f) - (n * 0.5f - 1f - r), dy = Mathf.Abs(y + 0.5f - n * 0.5f) - (n * 0.5f - 1f - r);
+                    float d = Mathf.Sqrt(Mathf.Max(dx, 0f) * Mathf.Max(dx, 0f) + Mathf.Max(dy, 0f) * Mathf.Max(dy, 0f)) + Mathf.Min(Mathf.Max(dx, dy), 0f) - r;
+                    px[y * n + x] = new Color32(255, 255, 255, (byte)(Mathf.Clamp01(0.5f - d) * 255f));
+                }
+            tex.SetPixels32(px); tex.Apply();
+            _mat = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), n);
+            return _mat;
         }
 
         public static readonly Color FrameNormal = new Color(1f, 1f, 1f, 0.9f), FrameHot = new Color(1f, 0.93f, 0.55f, 1f);
