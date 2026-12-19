@@ -298,7 +298,7 @@ namespace TheWayOut.Jack.Survival
             _info = Lbl(font, 22, FontStyle.Normal, 560, 90, TextAnchor.UpperCenter);
             _tip = Lbl(font, 20, FontStyle.Normal, 440, 300, TextAnchor.UpperLeft);
             _tip.supportRichText = true;
-            _hover = Lbl(TheWayBack.Interaction.InteractionPromptView.LoadFont(), 26, FontStyle.Normal, 900, 60, TextAnchor.MiddleCenter);
+            _hover = Lbl(TheWayBack.Interaction.InteractionPromptView.LoadFont(), 32, FontStyle.Normal, 900, 60, TextAnchor.MiddleCenter);
             _hover.color = new Color(0.93f, 0.9f, 0.82f, 0.85f);
             _help = Lbl(font, 18, FontStyle.Normal, 1200, 30, TextAnchor.MiddleCenter);
             _canvasGo.SetActive(false);
@@ -355,7 +355,7 @@ namespace TheWayOut.Jack.Survival
         {
             if (_title == null) return;
             float k = Mathf.Clamp(Screen.height / 1080f, 0.6f, 1.4f);
-            _title.fontSize = Mathf.RoundToInt(30 * k); _info.fontSize = Mathf.RoundToInt(22 * k); _hover.fontSize = Mathf.RoundToInt(26 * k); _tip.fontSize = Mathf.RoundToInt(20 * k);
+            _title.fontSize = Mathf.RoundToInt(30 * k); _info.fontSize = Mathf.RoundToInt(22 * k); _hover.fontSize = Mathf.RoundToInt(32 * k); _tip.fontSize = Mathf.RoundToInt(20 * k);
             _title.text = "CRAFTING";
             Put(_title, _stage.LocalToScreen(BlanketLayout.TitlePos), 520 * k, 50 * k);
 
