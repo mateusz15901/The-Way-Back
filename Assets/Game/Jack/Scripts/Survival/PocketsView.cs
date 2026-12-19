@@ -8,61 +8,65 @@ using TheWayBack.Player;
 namespace TheWayOut.Jack.Survival
 {
     /// <summary>
-    /// Jack checks his pockets, in the world and not in a menu. Tap Tab: he looks down at his body and puts his right hand into
-    /// his right trouser pocket. A and D shuffle through what is in it (the hand jiggles a little each time) and the current item's
-    /// name floats just outside the pocket. Tab again moves to the left pocket, Tab once more (or Esc) puts the hands away.
-    /// E / Enter / left click uses the item (eat, drink, bandage); C makes the first thing he can craft.
-    /// The body is Jack's real character model (<c>Resources/TheWayOut/Body/JackBody.fbx</c>, a copy of
-    /// <c>_Project/Art/Models/Characters/Jack/Jack.fbx</c>): its own mesh, suit and shoes, with the head shrunk away so it never
-    /// fills the camera, and its real arm bones driven by two-bone IK so the hands go into the pockets.
+    /// Jack checks his pockets, in the world and not in a menu. Tap Tab: his head dips and a small piece of his trousers, with a
+    /// pocket opening, comes up into view with his right forearm going into it. A / D shuffle through what is in the pocket (the hand
+    /// rummages) and the current item's name floats beside it. Tab again swaps to the left pocket, Tab once more (or Esc) puts
+    /// the hands away. E / Enter / click uses the item (eat, drink, bandage); C makes the first thing he can craft.
+    /// <para>
+    /// How it is built, and why: no skeleton posing and no full-body model. A tiny "viewmodel" is parented to the camera at fixed
+    /// positions (like the watch): a denim panel with a seam, a pocket lip and a dark opening, plus the real first-person arm model
+    /// (<c>arm_right_hold</c> / <c>arm_left_hold</c>, already known to render) with a sleeve, placed so the wrist is at the opening and the fingers
+    /// dive behind the panel. Every layout number is a constant below. The left pocket is built from mirrored coordinates, never from a negative scale.
+    /// </para>
     /// Contents come from <see cref="Backpack"/>, saved with the story state. No UI, no scene or prefab changes.
     /// </summary>
     [DefaultExecutionOrder(-50)]
     public class PocketsView : MonoBehaviour
     {
-        private const float MaxPitch = 70f;          // never tilt further than this (no flipping over)
-        private const float PocketBelowCenter = 12f; // the pocket sits this many degrees below the middle of the screen
-        private const float TextSize = 0.0022f;      // TextMesh characterSize (tune in play)
-        private const float ForearmLength = 0.22f;   // sleeve cylinders start this far up the arm from the wrist
+        // ---- layout, camera space unless noted (x right, y up, z forward, camera at the origin) ----
+        private const float HeadDip = 28f;        // degrees the head dips (never less than the player's own pitch, never more than MaxPitch)
+        private const float MaxPitch = 40f;
+        private static readonly Vector3 PanelBase = new Vector3(0.20f, -0.12f, 0.75f);   // where the trouser panel sits (right pocket; left mirrors x)
+        private const float PanelTilt = 37f;      // degrees the panel leans to face the camera (0 = flat on the ground)
+        private const float SlideDown = 0.45f;    // how far below the view the panel waits, in metres
 
-        // Body space: origin at the eye, x right, y up, z forward, yaw follows the player but pitch does not.
-        // Targets are relative to each hip joint of the model, so they follow the model's real proportions.
-        private static readonly Vector3 PocketMouth = new Vector3(0.07f, -0.03f, 0.07f);   // wrist target, x mirrored per side
-        private static readonly Vector3 HangSpot = new Vector3(0.11f, -0.08f, 0.02f);
-        private static readonly Vector3 PocketFingers = new Vector3(-0.2f, -0.95f, 0.15f);
-        private static readonly Vector3 HangFingers = new Vector3(0f, -1f, 0.05f);
-        private static readonly Vector3 ElbowPole = new Vector3(0.5f, -0.2f, -0.85f);       // elbows swing back and out
-        private static readonly Vector3 TextOffset = new Vector3(0.20f, 0.13f, 0.02f);      // from the pocket mouth, label sits beside it
-        // The model is moved so the RIGHT pocket mouth lands here (body space: x right, y up, z forward, origin at the eye);
-        // the left one mirrors it. The head then tilts to put that point just below the middle of the screen.
-        private static readonly Vector3 MouthTarget = new Vector3(0.17f, -0.62f, 0.22f);
+        // ---- inside the panel's own frame: x right/outward, y up the leg (screen up), z into the cloth (towards the leg) ----
+        private static readonly Vector2 PanelSize = new Vector2(0.40f, 0.56f);
+        private const float PanelCentreX = -0.03f;                   // outer seam is at +0.17 (right pocket)
+        private static readonly Vector3 SlitCentre = new Vector3(0.055f, -0.17f, -0.01f);
+        private const float SlitAngle = 45f;                         // opening runs from the waistband up and out to the side seam
+        private static readonly Vector3 WristFromSlit = new Vector3(0.0f, -0.01f, -0.025f);
+        private static readonly Vector3 FingerDir = new Vector3(-0.30f, 0.15f, 0.94f);   // fingers dive into the cloth
+        private static readonly Vector3 BackDir = new Vector3(0.30f, 0.25f, -0.92f);     // back of the hand faces the camera
+        private const float SleeveRadius = 0.052f;
+
+        // ---- floating name, camera space, right pocket (left mirrors x) ----
+        private static readonly Vector3 LabelSpot = new Vector3(-0.07f, -0.17f, 0.62f);
+        private const float TextSize = 0.0016f;
 
         private class Side
         {
             public int Pocket;           // Backpack.Right or Backpack.Left
             public float Sign;           // +1 right, -1 left
-            public Transform Thigh, Upper, Lower, Hand, Fingers;
-            public Quaternion RestUpper, RestLower, RestHand;
-            public float L1, L2;
-            public float Amount;         // 0 hanging, 1 hand in pocket
+            public Transform Panel;
+            public GameObject Arm;
+            public Transform Sleeve;
+            public float Amount;         // 0 away, 1 hand in pocket
             public int Index;            // item being touched
             public float Shuffle;        // 1 right after a scroll, decays
-            public Vector3 MouthLocal;   // pocket mouth in body space
         }
 
         private InputAction _toggle;
         private FirstPersonController _fpc;
         private Camera _cam;
-        private Transform _pivot;
-        private Transform _body;
+        private Transform _pivot, _root;
         private TextMesh _label;
         private readonly Side _right = new Side { Pocket = Backpack.Right, Sign = 1f };
         private readonly Side _left = new Side { Pocket = Backpack.Left, Sign = -1f };
         private Side _current;
         private bool _built;
         private bool _active, _locked, _blockedPause;
-        private float _t;                                // 0 looking ahead, 1 looking down
-        private float _lookPitch = 58f;                  // degrees down, worked out from MouthTarget
+        private float _t;                                // 0 looking ahead, 1 head dipped
         private int _openedFrame, _unblockFrame = -1;
         private float _messageUntil;
 
@@ -88,7 +92,7 @@ namespace TheWayOut.Jack.Survival
         private void OnDestroy()
         {
             _toggle?.Dispose();
-            if (_body != null) Destroy(_body.gameObject);
+            if (_root != null) Destroy(_root.gameObject);
             ReleasePauseBlock(true);
         }
 
@@ -133,7 +137,7 @@ namespace TheWayOut.Jack.Survival
         private void LateUpdate()
         {
             float before = _t;
-            _t = Mathf.MoveTowards(_t, _active ? 1f : 0f, Time.unscaledDeltaTime / 0.45f);
+            _t = Mathf.MoveTowards(_t, _active ? 1f : 0f, Time.unscaledDeltaTime / 0.4f);
             if (_t <= 0f && !_active)
             {
                 if (before > 0f) Finish();
@@ -142,16 +146,14 @@ namespace TheWayOut.Jack.Survival
             if (!EnsureBuilt()) return;
 
             float e = _t * _t * (3f - 2f * _t);
-            // Tilt the head by turning the camera pivot (the controller leaves it alone while controls are locked).
+            // Dip the head by turning the camera pivot (the controller leaves it alone while controls are locked).
             float pitch = _fpc != null ? _fpc.Pitch : 0f;
-            float goalPitch = Mathf.Min(MaxPitch, Mathf.Max(pitch, _lookPitch));
-            _pivot.localRotation = Quaternion.Euler(Mathf.Lerp(pitch, goalPitch, e), 0f, 0f);
-            _body.gameObject.SetActive(e > 0.02f);
-            _body.position = _pivot.position;   // follows crouching
+            float goal = Mathf.Min(MaxPitch, Mathf.Max(pitch, HeadDip));
+            _pivot.localRotation = Quaternion.Euler(Mathf.Lerp(pitch, goal, e), 0f, 0f);
 
-            PoseSide(_right, e);
-            PoseSide(_left, e);
-            UpdateLabel(e);
+            PoseSide(_right);
+            PoseSide(_left);
+            UpdateLabel();
         }
 
         /// <summary>Only while Jack is playable, nothing else has the controls, and the game is running.</summary>
@@ -188,14 +190,14 @@ namespace TheWayOut.Jack.Survival
             _unblockFrame = Time.frameCount + 1;   // hold the pause block one more frame so this Escape is not reused
         }
 
-        /// <summary>Called once the head is back up: give control back and hide the body.</summary>
+        /// <summary>Called once the head is back up: give control back and hide everything.</summary>
         private void Finish()
         {
             _active = false;
             _t = 0f;
             if (_locked) { ControlLocks.Remove(this); _locked = false; }
             if (_pivot != null) _pivot.localRotation = Quaternion.Euler(_fpc != null ? _fpc.Pitch : 0f, 0f, 0f);
-            if (_body != null) _body.gameObject.SetActive(false);
+            if (_root != null) _root.gameObject.SetActive(false);
             if (_unblockFrame < 0) _unblockFrame = Time.frameCount + 1;
         }
 
@@ -257,198 +259,147 @@ namespace TheWayOut.Jack.Survival
             _messageUntil = Time.unscaledTime + 1.2f;
         }
 
-        // ------------------------------------------------------------------ body and arms
+        // ------------------------------------------------------------------ the viewmodel
 
         private bool EnsureBuilt()
         {
-            if (_built && _cam == Camera.main && _body != null) return true;
+            if (_built && _cam == Camera.main && _root != null) return true;
             var cam = Camera.main;
             if (cam == null) return false;
-            if (_body != null) Destroy(_body.gameObject);
+            if (_root != null) Destroy(_root.gameObject);
             _built = false;
             _cam = cam;
             _fpc = FindFirstObjectByType<FirstPersonController>();
-            // The pitch lives on the camera pivot: the direct child of the player root that holds the camera. Tilting any other
-            // transform in between would add to the controller's own pitch and can flip the view over.
+
+            // The pitch lives on the camera pivot: the direct child of the player root that holds the camera.
             Transform pivot = cam.transform.parent;
-            Transform root = _fpc != null ? _fpc.transform : (pivot != null ? pivot.parent : null);
             if (_fpc != null)
             {
                 Transform t = cam.transform;
-                while (t.parent != null && t.parent != root) t = t.parent;
-                if (t.parent == root) pivot = t;
+                while (t.parent != null && t.parent != _fpc.transform) t = t.parent;
+                if (t.parent == _fpc.transform) pivot = t;
             }
-            if (pivot == null || root == null) { Debug.LogWarning("PocketsView: could not find the camera pivot under the player."); return false; }
+            if (pivot == null) { Debug.LogWarning("PocketsView: could not find the camera pivot under the player."); return false; }
             _pivot = pivot;
-            if (_fpc == null) Debug.LogWarning("PocketsView: no FirstPersonController found; head will not tilt.");
-            var prefab = Resources.Load<GameObject>("TheWayOut/Body/JackBody");
-            if (prefab == null) { Debug.LogWarning("PocketsView: missing Resources/TheWayOut/Body/JackBody.fbx (Git LFS file not pulled?)."); return false; }
+            if (_fpc == null) Debug.LogWarning("PocketsView: no FirstPersonController found; head will not dip.");
 
-            // Body root sits at the eye and turns with the player, but not with the head's pitch.
-            _body = new GameObject("Jack Body").transform;
-            _body.SetParent(root, false);
-            _body.position = pivot.position;
-            _body.localRotation = Quaternion.identity;
+            _root = new GameObject("Pocket View").transform;
+            _root.SetParent(cam.transform, false);
 
-            var model = Instantiate(prefab, _body, false);
-            model.name = "Model";
-            foreach (var an in model.GetComponentsInChildren<Animator>(true)) an.enabled = false;   // bones are posed here only
+            var jeans = SurvivalUi.Mat(new Color(0.13f, 0.18f, 0.29f), false);
+            var jeansDark = SurvivalUi.Mat(new Color(0.08f, 0.11f, 0.18f), false);
+            var jeansLight = SurvivalUi.Mat(new Color(0.22f, 0.29f, 0.42f), false);
+            var stitch = SurvivalUi.Mat(new Color(0.78f, 0.55f, 0.2f), true);
+            var hole = SurvivalUi.Mat(new Color(0.004f, 0.004f, 0.006f), true);
+            var sleeve = ArmAssets.ClothMat();
 
-            var all = model.GetComponentsInChildren<Transform>(true);
-            Transform Find(string n) { foreach (var t in all) if (string.Equals(t.name, n, System.StringComparison.OrdinalIgnoreCase)) return t; return null; }
-            Transform head = Find("head"), footL = Find("foot_l"), ballL = Find("ball_l");
-            if (head == null || !Bind(_right, "r", Find) || !Bind(_left, "l", Find))
-            {
-                Debug.LogWarning("PocketsView: the Jack model has no head or arm bones with the expected names.");
-                Destroy(_body.gameObject);
-                return false;
-            }
+            BuildSide(_right, "arm_right_hold", "r", jeans, jeansDark, jeansLight, stitch, hole, sleeve);
+            BuildSide(_left, "arm_left_hold", "l", jeans, jeansDark, jeansLight, stitch, hole, sleeve);
 
-            // Face the model along the body's forward axis (the importer's axis choice is not assumed).
-            if (footL != null && ballL != null)
-            {
-                Vector3 f = _body.InverseTransformDirection(ballL.position - footL.position);
-                f.y = 0f;
-                if (f.sqrMagnitude > 1e-6f) model.transform.localRotation = Quaternion.Inverse(Quaternion.LookRotation(f.normalized, Vector3.up));
-            }
-            // Auto-frame: slide the model so its right pocket mouth sits at MouthTarget, then aim the head at it.
-            Vector3 mouth = _body.InverseTransformPoint(_right.Thigh.position) + PocketMouth;
-            model.transform.localPosition += MouthTarget - mouth;
-            _lookPitch = Mathf.Clamp(Mathf.Atan2(-MouthTarget.y, MouthTarget.z) * Mathf.Rad2Deg - PocketBelowCenter, 25f, MaxPitch);
-            // The head would fill the camera: shrink it away.
-            head.localScale = Vector3.one * 0.0001f;
-
-            var skin = ArmAssets.SkinMat();
-            var suit = BodyMat("suit_diffuse");
-            var shoes = BodyMat("shoes_diffuse");
-            foreach (var r in model.GetComponentsInChildren<Renderer>(true))
-            {
-                string n = r.name.ToLowerInvariant();
-                if (r is SkinnedMeshRenderer smr) smr.updateWhenOffscreen = true;
-                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                r.receiveShadows = false;
-                if (n.Contains("body")) r.sharedMaterial = skin;
-                else if (n.Contains("casualsuit")) r.sharedMaterial = suit;
-                else if (n.Contains("shoes")) r.sharedMaterial = shoes;
-                else r.enabled = false;   // hair, eyes, brows, lashes: they belong to the head
-            }
-
-            // Hip joints and pocket mouths in body space (after placement).
-            foreach (var s in new[] { _right, _left })
-            {
-                Vector3 hip = _body.InverseTransformPoint(s.Thigh.position);
-                s.MouthLocal = hip + Mirror(PocketMouth, s.Sign);
-                // The pocket opening: a pale seam round a dark slit, so it reads as a pocket in the trousers (tune with PocketMouth).
-                float tilt = 20f * s.Sign;
-                Vector3 at = s.MouthLocal + new Vector3(-0.01f * s.Sign, -0.03f, 0.0f);
-                MakeStrip("Pocket Seam", at + new Vector3(0f, 0f, -0.003f), tilt, new Vector3(0.03f, 0.15f, 0.012f), new Color(0.42f, 0.45f, 0.52f));
-                MakeStrip("Pocket Opening", at, tilt, new Vector3(0.018f, 0.12f, 0.02f), new Color(0.005f, 0.005f, 0.007f));
-            }
-
-
-            // The scene is dark and the body is not lit by it: a very gentle fill from above and behind so it can be seen without blowing out (raise Intensity if it is too dark).
-            var lightGo = new GameObject("Body Glow");
-            lightGo.transform.SetParent(_body, false);
-            lightGo.transform.localPosition = new Vector3(0f, 0.25f, -0.35f);
-            var glow = lightGo.AddComponent<Light>();
-            glow.type = LightType.Point; glow.range = 2.2f; glow.intensity = 0.12f;
-            glow.color = new Color(1f, 0.88f, 0.72f); glow.shadows = LightShadows.None;
+            // A gentle fill so the panel and arm can be seen in the dark without blowing out.
+            var lightGo = new GameObject("Fill");
+            lightGo.transform.SetParent(_root, false);
+            lightGo.transform.localPosition = new Vector3(0f, 0.25f, 0.1f);
+            var fill = lightGo.AddComponent<Light>();
+            fill.type = LightType.Point; fill.range = 2f; fill.intensity = 0.3f;
+            fill.color = new Color(1f, 0.9f, 0.78f); fill.shadows = LightShadows.None;
 
             var go = new GameObject("Pocket Label");
-            go.transform.SetParent(_body, false);
+            go.transform.SetParent(_root, false);
             _label = go.AddComponent<TextMesh>();
-            var font = TheWayBack.Interaction.InteractionPromptView.LoadFont();
+            var font = InteractionPromptView.LoadFont();
             _label.font = font;
             go.GetComponent<MeshRenderer>().sharedMaterial = font.material;
             _label.fontSize = 100;
             _label.characterSize = TextSize;
             _label.color = new Color(0.94f, 0.92f, 0.86f, 0.95f);
 
-            _body.gameObject.SetActive(false);
+            _root.gameObject.SetActive(false);
             _built = true;
             return true;
         }
 
-        private void MakeStrip(string name, Vector3 pos, float tiltDeg, Vector3 scale, Color colour)
+        private void BuildSide(Side s, string armModel, string rigSide, Material jeans, Material dark, Material light, Material stitch, Material hole, Material sleeve)
         {
-            var c = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            Object.Destroy(c.GetComponent<Collider>());
-            c.name = name;
-            c.transform.SetParent(_body, false);
-            c.transform.localPosition = pos;
-            c.transform.localRotation = Quaternion.Euler(0f, 0f, tiltDeg);
-            c.transform.localScale = scale;
-            var r = c.GetComponent<Renderer>();
-            r.sharedMaterial = SurvivalUi.Mat(colour, true);
-            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            float sg = s.Sign;
+            s.Panel = new GameObject(sg > 0 ? "Right Pocket Panel" : "Left Pocket Panel").transform;
+            s.Panel.SetParent(_root, false);
+
+            // Panel frame: x outward, y up the leg (screen up), z into the cloth. Built flat; tilted when posed.
+            Cube(s.Panel, "Denim", new Vector3(PanelCentreX * sg, 0f, 0.0075f), new Vector3(PanelSize.x, PanelSize.y, 0.015f), jeans);
+            float top = PanelSize.y * 0.5f, bottom = -top, outer = (PanelCentreX + PanelSize.x * 0.5f) * sg;
+            Cube(s.Panel, "Waistband", new Vector3(PanelCentreX * sg, bottom + 0.035f, -0.004f), new Vector3(PanelSize.x, 0.07f, 0.012f), dark);
+            Cube(s.Panel, "Belt Loop", new Vector3((PanelCentreX + 0.12f) * sg, bottom + 0.045f, -0.012f), new Vector3(0.022f, 0.10f, 0.012f), dark);
+            Cube(s.Panel, "Side Seam", new Vector3(outer - 0.01f * sg, 0f, -0.002f), new Vector3(0.02f, PanelSize.y, 0.006f), light);
+            Cube(s.Panel, "Side Stitch", new Vector3(outer - 0.032f * sg, 0f, -0.006f), new Vector3(0.004f, PanelSize.y, 0.002f), stitch);
+
+            // The pocket: a lighter lip along the opening, a dark mouth, stitching on both sides. Opening runs up and out to the side seam.
+            float ang = -SlitAngle * sg;
+            Vector3 c = new Vector3(SlitCentre.x * sg, SlitCentre.y, SlitCentre.z);
+            Vector3 across = Quaternion.Euler(0f, 0f, ang) * Vector3.right;   // perpendicular to the opening
+            Strip(s.Panel, "Pocket Lip", c + across * (0.022f * sg) + new Vector3(0f, 0f, 0.004f), ang, new Vector3(0.05f, 0.27f, 0.012f), light);
+            Strip(s.Panel, "Pocket Mouth", c, ang, new Vector3(0.026f, 0.25f, 0.02f), hole);
+            Strip(s.Panel, "Stitch A", c + across * (0.045f * sg) + new Vector3(0f, 0f, -0.002f), ang, new Vector3(0.004f, 0.27f, 0.002f), stitch);
+            Strip(s.Panel, "Stitch B", c - across * (0.025f * sg) + new Vector3(0f, 0f, -0.002f), ang, new Vector3(0.004f, 0.25f, 0.002f), stitch);
+
+            s.Arm = ArmAssets.Spawn(armModel, s.Panel);
+            if (s.Arm != null)
+            {
+                var rig = HandRig.Attach(s.Arm, rigSide);
+                rig?.SetPose("relaxed", true);
+            }
+            s.Sleeve = GameObject.CreatePrimitive(PrimitiveType.Cylinder).transform;
+            Object.Destroy(s.Sleeve.GetComponent<Collider>());
+            s.Sleeve.name = "Sleeve";
+            s.Sleeve.SetParent(s.Panel, false);
+            var sr = s.Sleeve.GetComponent<Renderer>();
+            sr.sharedMaterial = sleeve; sr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            s.Panel.gameObject.SetActive(false);
         }
 
-        private static bool Bind(Side s, string side, System.Func<string, Transform> find)
-        {
-            s.Thigh = find("thigh_" + side);
-            s.Upper = find("upperarm_" + side);
-            s.Lower = find("lowerarm_" + side);
-            s.Hand = find("hand_" + side);
-            s.Fingers = find("middle_01_" + side);
-            if (s.Thigh == null || s.Upper == null || s.Lower == null || s.Hand == null || s.Fingers == null) return false;
-            s.RestUpper = s.Upper.localRotation; s.RestLower = s.Lower.localRotation; s.RestHand = s.Hand.localRotation;
-            s.L1 = Vector3.Distance(s.Upper.position, s.Lower.position);
-            s.L2 = Vector3.Distance(s.Lower.position, s.Hand.position);
-            return true;
-        }
-
-        private static Material BodyMat(string texture)
-        {
-            var m = SurvivalUi.Mat(Color.white, false);
-            var t = Resources.Load<Texture2D>("TheWayOut/Body/" + texture);
-            if (t != null) { m.mainTexture = t; if (m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", t); }
-            if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.1f);
-            return m;
-        }
-
-        /// <summary>Two-bone IK: the real shoulder, elbow and wrist bones reach for a point in body space.</summary>
-        private void PoseSide(Side s, float e)
+        private void PoseSide(Side s)
         {
             float goal = _active && _current == s ? 1f : 0f;
             s.Amount = Mathf.MoveTowards(s.Amount, goal, Time.unscaledDeltaTime / 0.35f);
             s.Shuffle = Mathf.MoveTowards(s.Shuffle, 0f, Time.unscaledDeltaTime / 0.3f);
+            bool show = s.Amount > 0.001f;
+            if (s.Panel.gameObject.activeSelf != show) s.Panel.gameObject.SetActive(show);
+            _root.gameObject.SetActive(_t > 0.001f || show);
+            if (!show) return;
             float a = s.Amount * s.Amount * (3f - 2f * s.Amount);
+            float sg = s.Sign;
 
-            Vector3 hip = _body.InverseTransformPoint(s.Thigh.position);
-            Vector3 hang = hip + Mirror(HangSpot, s.Sign);
-            Vector3 targetLocal = Vector3.Lerp(hang, s.MouthLocal, a);
-            Vector3 fingersLocal = Vector3.Slerp(HangFingers.normalized, Mirror(PocketFingers, s.Sign).normalized, a);
+            // The panel slides up into view from below, leaning to face the camera.
+            Vector3 pos = new Vector3(PanelBase.x * sg, PanelBase.y - SlideDown * (1f - a), PanelBase.z);
+            // Panel frame in camera space: z (into the cloth) points down and away, y (up the leg) points up and away.
+            float r = PanelTilt * Mathf.Deg2Rad;
+            Vector3 zDir = new Vector3(0f, -Mathf.Sin(r), Mathf.Cos(r));
+            Vector3 yDir = new Vector3(0f, Mathf.Cos(r), Mathf.Sin(r));
+            s.Panel.localPosition = pos;
+            s.Panel.localRotation = Quaternion.LookRotation(zDir, yDir);
 
-            // Shuffling: the hand rummages a little each time the player scrolls.
+            // Hand: wrist at the opening, fingers into the cloth. Rummages a little after each scroll.
+            Vector3 fingers = new Vector3(FingerDir.x * sg, FingerDir.y, FingerDir.z).normalized;
+            Vector3 back = new Vector3(BackDir.x * sg, BackDir.y, BackDir.z).normalized;
+            Vector3 wrist = new Vector3(SlitCentre.x * sg, SlitCentre.y, SlitCentre.z) + new Vector3(WristFromSlit.x * sg, WristFromSlit.y, WristFromSlit.z);
             float sh = Mathf.Sin(s.Shuffle * 18f) * s.Shuffle;
-            targetLocal += fingersLocal * (0.012f * sh) + new Vector3(0.006f * s.Sign, 0f, 0f) * sh;
+            wrist += fingers * (0.014f * sh) + new Vector3(0.008f * sg, 0.006f, 0f) * sh;
+            if (s.Arm != null) ArmAssets.PlaceArm(s.Arm, wrist, fingers, back);
 
-            s.Upper.localRotation = s.RestUpper; s.Lower.localRotation = s.RestLower; s.Hand.localRotation = s.RestHand;
-
-            Vector3 shoulder = s.Upper.position;
-            Vector3 d = _body.TransformPoint(targetLocal) - shoulder;
-            float dist = Mathf.Clamp(d.magnitude, Mathf.Abs(s.L1 - s.L2) + 0.01f, s.L1 + s.L2 - 0.005f);
-            Vector3 dir = d.normalized;
-            float along = (s.L1 * s.L1 - s.L2 * s.L2 + dist * dist) / (2f * dist);
-            float h = Mathf.Sqrt(Mathf.Max(0f, s.L1 * s.L1 - along * along));
-            Vector3 pole = _body.TransformDirection(Mirror(ElbowPole, s.Sign));
-            pole = Vector3.ProjectOnPlane(pole, dir).normalized;
-            Vector3 elbow = shoulder + dir * along + pole * h;
-            Vector3 wrist = shoulder + dir * dist;
-
-            s.Upper.rotation = Quaternion.FromToRotation(s.Lower.position - shoulder, elbow - shoulder) * s.Upper.rotation;
-            s.Lower.rotation = Quaternion.FromToRotation(s.Hand.position - s.Lower.position, wrist - s.Lower.position) * s.Lower.rotation;
-            s.Hand.rotation = Quaternion.FromToRotation(s.Fingers.position - s.Hand.position, _body.TransformDirection(fingersLocal)) * s.Hand.rotation;
+            // Sleeve: the arm continues past its cut end, up towards the shoulder and out of frame.
+            Vector3 from = wrist - fingers * 0.2f;
+            Vector3 to = wrist - fingers * 1.0f + new Vector3(0.25f * sg, 0f, 0f);
+            Between(s.Sleeve, from, to, SleeveRadius);
         }
 
-        private void UpdateLabel(float e)
+        private void UpdateLabel()
         {
             if (_label == null) return;
-            var items = CurrentItems();
-            bool show = _active && _current != null && e > 0.9f && Time.unscaledTime >= _messageUntil;
+            bool show = _active && _current != null && _current.Amount > 0.85f && Time.unscaledTime >= _messageUntil;
             _label.gameObject.SetActive(show);
             if (!show) return;
 
+            var items = CurrentItems();
             if (items.Count == 0)
             {
                 _label.text = "Empty";
@@ -462,17 +413,45 @@ namespace TheWayOut.Jack.Survival
                 if (def.IsUsable) text += "\nE  " + def.UseVerb.ToLowerInvariant();
                 _label.text = text;
             }
-            var spot = _current.MouthLocal + Mirror(TextOffset, _current.Sign);
-            _label.anchor = _current.Sign > 0 ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight;
-            _label.alignment = _current.Sign > 0 ? TextAlignment.Left : TextAlignment.Right;
-            _label.transform.localPosition = spot;
-            Vector3 toCam = _label.transform.position - _cam.transform.position;
-            _label.transform.rotation = Quaternion.LookRotation(toCam, _cam.transform.up);
+            // Right pocket: text sits to the left of the panel and reads right-aligned towards it; left pocket mirrors.
+            _label.anchor = _current.Sign > 0 ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft;
+            _label.alignment = _current.Sign > 0 ? TextAlignment.Right : TextAlignment.Left;
+            _label.transform.localPosition = new Vector3(LabelSpot.x * _current.Sign, LabelSpot.y, LabelSpot.z);
+            _label.transform.localRotation = Quaternion.identity;
         }
 
         // ------------------------------------------------------------------ small helpers
 
+        private static void Cube(Transform parent, string name, Vector3 pos, Vector3 scale, Material mat)
+        {
+            var c = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Object.Destroy(c.GetComponent<Collider>());
+            c.name = name;
+            c.transform.SetParent(parent, false);
+            c.transform.localPosition = pos;
+            c.transform.localScale = scale;
+            var r = c.GetComponent<Renderer>();
+            r.sharedMaterial = mat;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            r.receiveShadows = false;
+        }
 
-        private static Vector3 Mirror(Vector3 v, float sign) => new Vector3(v.x * sign, v.y, v.z);
+        /// <summary>A cube turned about the panel's z axis (its long side runs along the opening).</summary>
+        private static void Strip(Transform parent, string name, Vector3 pos, float zAngle, Vector3 scale, Material mat)
+        {
+            Cube(parent, name, pos, scale, mat);
+            parent.Find(name).localRotation = Quaternion.Euler(0f, 0f, zAngle);
+        }
+
+        /// <summary>Stretches a unit cylinder between two points (local space of its parent).</summary>
+        private static void Between(Transform cyl, Vector3 a, Vector3 b, float radius)
+        {
+            Vector3 d = b - a;
+            float len = d.magnitude;
+            if (len < 0.001f) return;
+            cyl.localPosition = (a + b) * 0.5f;
+            cyl.localRotation = Quaternion.FromToRotation(Vector3.up, d / len);
+            cyl.localScale = new Vector3(radius * 2f, len * 0.5f, radius * 2f);
+        }
     }
 }
