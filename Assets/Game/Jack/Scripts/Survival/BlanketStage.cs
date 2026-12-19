@@ -37,13 +37,13 @@ namespace TheWayOut.Jack.Survival
             lg.transform.localPosition = new Vector3(-0.9f, 2.2f, -0.2f);
             lg.transform.localRotation = Quaternion.LookRotation(new Vector3(0.45f, -1f, 0.12f));
             var l = lg.AddComponent<Light>();
-            l.type = LightType.Spot; l.spotAngle = 110f; l.innerSpotAngle = 60f; l.range = 9f; l.intensity = 14f; l.color = new Color(1f, 0.93f, 0.8f);
+            l.type = LightType.Spot; l.spotAngle = 110f; l.innerSpotAngle = 60f; l.range = 9f; l.intensity = 8.5f; l.color = new Color(1f, 0.93f, 0.8f);
             l.shadows = LightShadows.Soft; l.shadowStrength = 0.85f;
             var fg = new GameObject("Stage Fill Light");
             fg.transform.SetParent(_root, false);
             fg.transform.localPosition = new Vector3(0.8f, 1.8f, -1.2f);
             var f = fg.AddComponent<Light>();
-            f.type = LightType.Point; f.range = 9f; f.intensity = 3.2f; f.color = new Color(0.85f, 0.9f, 1f); f.shadows = LightShadows.None;
+            f.type = LightType.Point; f.range = 9f; f.intensity = 1.5f; f.color = new Color(0.85f, 0.9f, 1f); f.shadows = LightShadows.None;
 
             var cg = new GameObject("Blanket Camera");
             cg.transform.SetParent(_root, false);
@@ -66,9 +66,9 @@ namespace TheWayOut.Jack.Survival
 
         public void Hide()
         {
-            Camera.enabled = false;
+            if (Camera != null) Camera.enabled = false;
             RenderSettings.fog = _fog;
-            if (Texture != null) { Camera.targetTexture = null; Texture.Release(); Object.Destroy(Texture); Texture = null; }
+            if (Texture != null) { if (Camera != null) Camera.targetTexture = null; Texture.Release(); Object.Destroy(Texture); Texture = null; }
         }
 
         /// <summary>Keeps the texture the size of the screen and the blanket filling it.</summary>
@@ -127,42 +127,41 @@ namespace TheWayOut.Jack.Survival
         /// <summary>Call after building under a group so the new objects are on the stage layer.</summary>
         public void Finish() => SetLayer(_content, StageLayer);
 
-        /// <summary>A flat rounded frame (stitched outline on a faint dark square) lying on the blanket, <paramref name="size"/> metres across.</summary>
-        public SpriteRenderer Frame(Vector2 at, float size)
+        /// <summary>A darker rounded patch on the cloth under the crafting mat, so the crafting area reads as its own place.</summary>
+        public void Mat(Vector2 at, float width, float depth)
         {
-            var g = NewGroup("Frame", at, BlanketMesh.Thickness + 0.018f);
+            var g = NewGroup("Mat", at, BlanketMesh.Thickness + 0.012f);
             var sr = g.gameObject.AddComponent<SpriteRenderer>();
-            sr.sprite = FrameSprite(); sr.color = FrameNormal;
+            sr.sprite = MatSprite(); sr.color = new Color(0.02f, 0.02f, 0.015f, 0.5f);
             g.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            g.localScale = new Vector3(size, size, size);
-            return sr;
+            g.localScale = new Vector3(width, depth, 1f);
         }
 
-        public static readonly Color FrameNormal = new Color(1f, 1f, 1f, 0.9f), FrameHot = new Color(1f, 0.93f, 0.55f, 1f);
-
-        private static Sprite _frame;
-        private static Sprite FrameSprite()
+        private static Sprite _mat;
+        private static Sprite MatSprite()
         {
-            if (_frame != null) return _frame;
-            const int n = 128; const float r = 16f;
+            if (_mat != null) return _mat;
+            const int n = 64; const float r = 14f;
             var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
             var px = new Color32[n * n];
             for (int y = 0; y < n; y++)
                 for (int x = 0; x < n; x++)
                 {
-                    // distance to a rounded square of half-size n/2-3
-                    float dx = Mathf.Abs(x + 0.5f - n * 0.5f) - (n * 0.5f - 4f - r), dy = Mathf.Abs(y + 0.5f - n * 0.5f) - (n * 0.5f - 4f - r);
+                    float dx = Mathf.Abs(x + 0.5f - n * 0.5f) - (n * 0.5f - 1f - r), dy = Mathf.Abs(y + 0.5f - n * 0.5f) - (n * 0.5f - 1f - r);
                     float d = Mathf.Sqrt(Mathf.Max(dx, 0f) * Mathf.Max(dx, 0f) + Mathf.Max(dy, 0f) * Mathf.Max(dy, 0f)) + Mathf.Min(Mathf.Max(dx, dy), 0f) - r;
-                    float ang = Mathf.Atan2(y - n * 0.5f, x - n * 0.5f);
-                    bool dash = Mathf.Repeat(ang * 14f, 1f) < 0.6f || (Mathf.Abs(dx) < 0.5f - r || Mathf.Abs(dy) < 0.5f - r) && ((x / 6 + y / 6) % 2 == 0);
-                    float line = Mathf.Clamp01(1.5f - Mathf.Abs(d + 1.5f)) * (dash ? 1f : 0f);
-                    float fill = d < 0f ? 0.18f : 0f;
-                    float a = Mathf.Max(line, fill);
-                    px[y * n + x] = new Color32((byte)(line > fill ? 255 : 10), (byte)(line > fill ? 255 : 8), (byte)(line > fill ? 255 : 6), (byte)(a * 255f));
+                    px[y * n + x] = new Color32(255, 255, 255, (byte)(Mathf.Clamp01(0.5f - d) * 255f));
                 }
             tex.SetPixels32(px); tex.Apply();
-            _frame = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), n);
-            return _frame;
+            _mat = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), n);
+            return _mat;
+        }
+
+        /// <summary>The crafting gear on the blanket (not part of the cleared content).</summary>
+        public CraftGear AddGear(Vector2 at)
+        {
+            var g = CraftGear.Create(_root, new Vector3(at.x, Top, at.y), BlanketLayout.GearSize);
+            SetLayer(g.transform, StageLayer);
+            return g;
         }
 
         // ------------------------------------------------------------------ screen <-> blanket

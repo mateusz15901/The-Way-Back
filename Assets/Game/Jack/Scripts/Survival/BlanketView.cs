@@ -9,9 +9,10 @@ namespace TheWayOut.Jack.Survival
 {
     /// <summary>
     /// Space puts Jack's camo blanket over the whole screen, like The Forest's inventory: every item he carries lies on its own fixed spot (<see cref="BlanketLayout"/>),
-    /// up to its stack limit, and the middle of the blanket is a crafting mat. Drag things with the mouse onto the mat (up to three kinds), and when they match a recipe
-    /// the result appears below; click it to make it (stick + rock + rope = stone axe). Drag from the mat to put things back, or right-click the mat slot to empty it.
-    /// E uses the item under the mouse (eat, drink, bandage). Space, Esc or Tab puts the blanket away; whatever was on the mat just goes back.
+    /// up to its stack limit. The middle of the blanket is the crafting mat. Left-click a pile and one piece moves to the mat; click a piece on the mat to put it back
+    /// (right-click puts all of that kind back). There are no slots: any number of kinds can lie on the mat. The gear below it lights up and turns when what lies on the mat
+    /// completes a recipe Jack knows; click it to make the item, which then lies on its own fixed spot. Hovering the gear lists the recipes he has unlocked, so he does not
+    /// have to open the book. E uses the item under the mouse (eat, drink, bandage). Space, Esc or Tab puts the blanket away; whatever was on the mat just goes back.
     /// <para>
     /// The 3D side is <see cref="BlanketStage"/>; recipes are <see cref="RecipeBook"/> data (JSON), contents are the <see cref="Backpack"/> counters, so nothing new is saved
     /// and nothing is taken from the pack until a craft or a use actually happens.
@@ -23,29 +24,27 @@ namespace TheWayOut.Jack.Survival
         /// <summary>Set by the Tab view's Space: open the blanket as soon as the pack is put away.</summary>
         public static bool RequestLayOut;
 
-        private const int Slots = 3;
+        private const int Cells = BlanketLayout.MatCells;
 
         private BlanketStage _stage;
+        private CraftGear _gear;
         private GameObject _canvasGo;
         private RawImage _screen;
-        private Text _title, _info, _hover, _help, _resultLabel;
+        private Text _title, _info, _hover, _help, _tip;
         private bool _open, _locked, _blockedPause, _dirty;
         private int _openedFrame, _unblockFrame = -1;
         private float _requestedAt, _messageUntil;
         private string _msg = string.Empty;
 
-        private readonly string[] _slotId = new string[Slots];
-        private readonly int[] _slotN = new int[Slots];
-        private string _dragId; private Transform _held;
+        private readonly string[] _matId = new string[Cells];
+        private readonly int[] _matN = new int[Cells];
         private readonly Dictionary<Vector2Int, Transform> _pileGroups = new Dictionary<Vector2Int, Transform>();
         private readonly Dictionary<Vector2Int, ItemDefinition> _pileDefs = new Dictionary<Vector2Int, ItemDefinition>();
-        private readonly SpriteRenderer[] _slotFrames = new SpriteRenderer[Slots];
-        private SpriteRenderer _resultFrame;
         private readonly Dictionary<Vector2Int, float> _lift = new Dictionary<Vector2Int, float>();
 
-        private enum Kind { None, Pile, Slot, Result }
-        private Kind _hoverKind; private Vector2Int _hoverSpot; private int _hoverSlot;
-        private RecipeDefinition _match; private bool _matchKnown;
+        private enum Kind { None, Pile, Mat, Gear }
+        private Kind _hoverKind; private Vector2Int _hoverSpot; private int _hoverCell;
+        private RecipeDefinition _ready;
 
         public bool IsOpen => _open;
 
@@ -92,8 +91,8 @@ namespace TheWayOut.Jack.Survival
 
         private void Open()
         {
-            if (_stage == null) { _stage = new BlanketStage(); BuildUi(); }
-            ClearSlots(); _dragId = null; _dirty = true;
+            if (_stage == null) { _stage = new BlanketStage(); _gear = _stage.AddGear(BlanketLayout.GearPos); BuildUi(); }
+            ClearMat(); _dirty = true;
             _open = true; _openedFrame = Time.frameCount;
             if (!_locked) { ControlLocks.Add(this); _locked = true; }
             if (!PauseState.OpeningBlocked) { PauseState.OpeningBlocked = true; _blockedPause = true; }
@@ -107,7 +106,7 @@ namespace TheWayOut.Jack.Survival
         private void Close(bool immediate)
         {
             if (!_open) return;
-            _open = false; _dragId = null;
+            _open = false;
             if (_stage != null) _stage.Hide();
             if (_canvasGo != null) _canvasGo.SetActive(false);
             if (_locked) { ControlLocks.Remove(this); _locked = false; }
@@ -126,22 +125,19 @@ namespace TheWayOut.Jack.Survival
 
         // ------------------------------------------------------------------ what is where
 
-        private int InSlots(string id) { int n = 0; for (int i = 0; i < Slots; i++) if (_slotId[i] == id) n += _slotN[i]; return n; }
+        private int OnMat(string id) { int n = 0; for (int i = 0; i < Cells; i++) if (_matId[i] == id) n += _matN[i]; return n; }
 
-        /// <summary>How many of an item lie on the blanket itself: carried, minus what is on the mat, minus what is in the hand.</summary>
-        private int OnBlanket(string id) => Mathf.Max(0, Backpack.Count(id) - InSlots(id) - (_dragId == id ? 1 : 0));
+        /// <summary>How many of an item lie on the blanket itself: carried, minus what is on the mat.</summary>
+        private int OnBlanket(string id) => Mathf.Max(0, Backpack.Count(id) - OnMat(id));
 
-        private void ClearSlots() { for (int i = 0; i < Slots; i++) { _slotId[i] = null; _slotN[i] = 0; } }
+        private void ClearMat() { for (int i = 0; i < Cells; i++) { _matId[i] = null; _matN[i] = 0; } }
 
         private void Rebuild()
         {
-            _stage.Clear(); _pileGroups.Clear(); _pileDefs.Clear(); _lift.Clear();
+            _stage.Clear(); _stage.Mat(Vector2.zero, BlanketLayout.CraftWidth - 0.04f, BlanketLayout.Depth - 2f * BlanketLayout.Margin); _pileGroups.Clear(); _pileDefs.Clear(); _lift.Clear();
             // drop anything on the mat that is no longer carried (used up, or the save changed)
-            for (int i = 0; i < Slots; i++)
-                if (_slotId[i] != null && Backpack.Count(_slotId[i]) < _slotN[i]) { _slotN[i] = Backpack.Count(_slotId[i]); if (_slotN[i] <= 0) _slotId[i] = null; }
-
-            for (int i = 0; i < Slots; i++) _slotFrames[i] = _stage.Frame(BlanketLayout.IngredientSlots[i], BlanketLayout.SlotSize);
-            _resultFrame = _stage.Frame(BlanketLayout.ResultSlot, BlanketLayout.ResultSize);
+            for (int i = 0; i < Cells; i++)
+                if (_matId[i] != null && Backpack.Count(_matId[i]) < _matN[i]) { _matN[i] = Backpack.Count(_matId[i]); if (_matN[i] <= 0) _matId[i] = null; }
 
             foreach (var def in ItemCatalog.All)
             {
@@ -152,49 +148,30 @@ namespace TheWayOut.Jack.Survival
                 ItemPiles.Build(g, def, n, BlanketLayout.CellW, BlanketLayout.CellD, BlanketStage.Top);
                 _pileGroups[spot] = g; _pileDefs[spot] = def; _lift[spot] = 0f;
             }
-            for (int i = 0; i < Slots; i++)
+            for (int i = 0; i < Cells; i++)
             {
-                if (_slotId[i] == null) continue;
-                var def = ItemCatalog.Get(_slotId[i]); if (def == null) continue;
-                var g = _stage.NewGroup("slot " + def.Id, BlanketLayout.IngredientSlots[i]);
-                ItemPiles.Build(g, def, _slotN[i], BlanketLayout.SlotSize, BlanketLayout.SlotSize, BlanketStage.Top);
+                if (_matId[i] == null) continue;
+                var def = ItemCatalog.Get(_matId[i]); if (def == null) continue;
+                var g = _stage.NewGroup("mat " + def.Id, BlanketLayout.MatCellCentre(i));
+                ItemPiles.Build(g, def, _matN[i], BlanketLayout.MatCellW, BlanketLayout.MatCellD, BlanketStage.Top);
             }
-            _match = FindMatch(out _matchKnown);
-            if (_match != null && _matchKnown)
-            {
-                var res = ItemCatalog.Get(_match.ResultItem);
-                if (res != null)
-                {
-                    var g = _stage.NewGroup("result", BlanketLayout.ResultSlot);
-                    ItemPiles.Build(g, res, Mathf.Max(1, _match.ResultCount), BlanketLayout.ResultSize, BlanketLayout.ResultSize, BlanketStage.Top);
-                }
-            }
-            _held = null;
-            if (_dragId != null)
-            {
-                var def = ItemCatalog.Get(_dragId);
-                if (def != null) _held = ItemPiles.Single(def, 0.2f);
-                if (_held != null) _held.SetParent(_stage.Content, false);
-            }
+            _ready = FindReady();
             _stage.Finish();
         }
 
-        private RecipeDefinition FindMatch(out bool known)
+        /// <summary>The recipe Jack knows that is complete with what lies on the mat (the one using the most kinds if several are), or null.</summary>
+        private RecipeDefinition FindReady()
         {
-            known = false;
-            var have = new Dictionary<string, int>();
-            for (int i = 0; i < Slots; i++) if (_slotId[i] != null) have[_slotId[i]] = _slotN[i];
-            if (have.Count == 0) return null;
+            RecipeDefinition best = null; int bestKinds = 0;
             foreach (var r in RecipeBook.All)
             {
-                if (r.Ingredients == null || r.Ingredients.Length != have.Count) continue;
+                if (r.Ingredients == null || r.Ingredients.Length == 0 || !RecipeBook.IsUnlocked(r)) continue;
                 bool ok = true;
-                foreach (var ing in r.Ingredients) if (!have.TryGetValue(ing.Item, out int n) || n != ing.Count) { ok = false; break; }
-                if (!ok) continue;
-                known = RecipeBook.IsUnlocked(r);
-                return r;
+                foreach (var ing in r.Ingredients) if (OnMat(ing.Item) < ing.Count) { ok = false; break; }
+                if (!ok || !RecipeBook.CanCraft(r)) continue;
+                if (r.Ingredients.Length > bestKinds) { best = r; bestKinds = r.Ingredients.Length; }
             }
-            return null;
+            return best;
         }
 
         // ------------------------------------------------------------------ mouse
@@ -205,58 +182,64 @@ namespace TheWayOut.Jack.Survival
             Vector2 local = _stage.ScreenToLocal(mouse.position.ReadValue());
 
             _hoverKind = Kind.None;
-            if (BlanketLayout.OnResult(local) && _match != null && _matchKnown) _hoverKind = Kind.Result;
+            if (BlanketLayout.OnGear(local)) _hoverKind = Kind.Gear;
             else
             {
-                int s = BlanketLayout.SlotAt(local);
-                if (s >= 0 && _slotId[s] != null) { _hoverKind = Kind.Slot; _hoverSlot = s; }
+                int c = BlanketLayout.MatCellAt(local);
+                if (c >= 0 && _matId[c] != null) { _hoverKind = Kind.Mat; _hoverCell = c; }
                 else if (BlanketLayout.CellAt(local, out var spot) && _pileDefs.ContainsKey(spot)) { _hoverKind = Kind.Pile; _hoverSpot = spot; }
             }
 
-            if (_dragId == null)
+            if (mouse.leftButton.wasPressedThisFrame)
             {
-                if (mouse.leftButton.wasPressedThisFrame)
-                {
-                    if (_hoverKind == Kind.Result) Craft();
-                    else if (_hoverKind == Kind.Slot) TakeFromSlot(_hoverSlot);
-                    else if (_hoverKind == Kind.Pile && OnBlanket(_pileDefs[_hoverSpot].Id) > 0) { _dragId = _pileDefs[_hoverSpot].Id; _dirty = true; }
-                }
-                else if (mouse.rightButton.wasPressedThisFrame && _hoverKind == Kind.Slot) { _slotId[_hoverSlot] = null; _slotN[_hoverSlot] = 0; _dirty = true; }
-                if (kb != null && kb.eKey.wasPressedThisFrame && _hoverKind == Kind.Pile) UseItem(_pileDefs[_hoverSpot]);
-                if (kb != null && (kb.enterKey.wasPressedThisFrame || kb.cKey.wasPressedThisFrame) && _match != null && _matchKnown) Craft();
+                if (_hoverKind == Kind.Gear) Craft();
+                else if (_hoverKind == Kind.Mat) PutBack(_hoverCell, 1);
+                else if (_hoverKind == Kind.Pile) LayOnMat(_pileDefs[_hoverSpot]);
             }
-            else if (mouse.leftButton.wasReleasedThisFrame)
-            {
-                if (BlanketLayout.OnMat(local) && !BlanketLayout.OnResult(local)) DropOnMat(BlanketLayout.SlotAt(local));
-                _dragId = null; _dirty = true;
-            }
+            else if (mouse.rightButton.wasPressedThisFrame && _hoverKind == Kind.Mat) PutBack(_hoverCell, _matN[_hoverCell]);
+
+            if (kb != null && kb.eKey.wasPressedThisFrame && _hoverKind == Kind.Pile) UseItem(_pileDefs[_hoverSpot]);
+            if (kb != null && (kb.enterKey.wasPressedThisFrame || kb.cKey.wasPressedThisFrame)) Craft();
         }
 
-        private void TakeFromSlot(int i)
+        private void LayOnMat(ItemDefinition def)
         {
-            _dragId = _slotId[i];
-            if (--_slotN[i] <= 0) { _slotId[i] = null; _slotN[i] = 0; }
+            if (def == null || OnBlanket(def.Id) <= 0) return;
+            int target = -1;
+            for (int i = 0; i < Cells && target < 0; i++) if (_matId[i] == def.Id) target = i;
+            for (int i = 0; i < Cells && target < 0; i++) if (_matId[i] == null) target = i;
+            if (target < 0) { Say("The mat is full."); return; }
+            _matId[target] = def.Id; _matN[target]++;
             _dirty = true;
         }
 
-        private void DropOnMat(int preferred)
+        private void PutBack(int cell, int count)
         {
-            // the slot under the pointer if it is empty or already holds this; otherwise the same kind, otherwise the first empty
-            int target = -1;
-            if (preferred >= 0 && (_slotId[preferred] == null || _slotId[preferred] == _dragId)) target = preferred;
-            for (int i = 0; target < 0 && i < Slots; i++) if (_slotId[i] == _dragId) target = i;
-            for (int i = 0; target < 0 && i < Slots; i++) if (_slotId[i] == null) target = i;
-            if (target < 0) { Say("The mat is full."); return; }
-            _slotId[target] = _dragId; _slotN[target]++;
+            _matN[cell] -= count;
+            if (_matN[cell] <= 0) { _matN[cell] = 0; _matId[cell] = null; }
+            _dirty = true;
         }
 
         private void Craft()
         {
-            if (_match == null || !_matchKnown) return;
-            var res = ItemCatalog.Get(_match.ResultItem);
-            string name = res != null ? res.DisplayName : _match.Name;
-            if (!RecipeBook.Craft(_match)) { Say("There is no room for that in the pack."); return; }
-            ClearSlots(); _dirty = true;
+            if (_ready == null) return;
+            var r = _ready;
+            var res = ItemCatalog.Get(r.ResultItem);
+            string name = res != null ? res.DisplayName : r.Name;
+            if (!RecipeBook.Craft(r)) { Say("There is no room for that in the pack."); return; }
+            // what went into it leaves the mat (the pack counters were already reduced by the craft)
+            foreach (var ing in r.Ingredients)
+            {
+                int left = ing.Count;
+                for (int i = 0; i < Cells && left > 0; i++)
+                {
+                    if (_matId[i] != ing.Item) continue;
+                    int take = Mathf.Min(left, _matN[i]);
+                    _matN[i] -= take; left -= take;
+                    if (_matN[i] <= 0) { _matN[i] = 0; _matId[i] = null; }
+                }
+            }
+            _dirty = true;
             Say("You make: " + name + ".");
         }
 
@@ -282,19 +265,14 @@ namespace TheWayOut.Jack.Survival
         private void LateUpdate()
         {
             if (!_open || _stage == null) return;
-            var mouse = Mouse.current;
-            Vector2 local = mouse != null ? _stage.ScreenToLocal(mouse.position.ReadValue()) : Vector2.zero;
-            if (_held != null) _held.localPosition = new Vector3(local.x, BlanketStage.Top + 0.12f, local.y);
             foreach (var kv in _pileGroups)
             {
-                bool sel = _hoverKind == Kind.Pile && _hoverSpot == kv.Key && _dragId == null;
+                bool sel = _hoverKind == Kind.Pile && _hoverSpot == kv.Key;
                 float lift = Mathf.MoveTowards(_lift[kv.Key], sel ? 0.03f : 0f, Time.unscaledDeltaTime * 0.3f);
                 _lift[kv.Key] = lift;
                 kv.Value.localPosition = new Vector3(kv.Value.localPosition.x, lift, kv.Value.localPosition.z);
             }
-            for (int i = 0; i < Slots; i++)
-                if (_slotFrames[i] != null) _slotFrames[i].color = _dragId != null && BlanketLayout.SlotAt(local) == i ? BlanketStage.FrameHot : (_hoverKind == Kind.Slot && _hoverSlot == i ? BlanketStage.FrameHot : BlanketStage.FrameNormal);
-            if (_resultFrame != null) _resultFrame.color = _hoverKind == Kind.Result || (_match != null && _matchKnown) ? BlanketStage.FrameHot : BlanketStage.FrameNormal;
+            if (_gear != null) { _gear.Lit = _ready != null; _gear.Hot = _hoverKind == Kind.Gear; }
             UpdateLabels();
         }
 
@@ -310,57 +288,131 @@ namespace TheWayOut.Jack.Survival
             raw.transform.SetParent(_canvasGo.transform, false);
             SurvivalUi.Stretch((RectTransform)raw.transform);
             _screen = raw.GetComponent<RawImage>(); _screen.raycastTarget = false;
+
+            var vig = new GameObject("Vignette", typeof(RectTransform), typeof(RawImage));
+            vig.transform.SetParent(_canvasGo.transform, false);
+            SurvivalUi.Stretch((RectTransform)vig.transform);
+            var vr = vig.GetComponent<RawImage>(); vr.raycastTarget = false; vr.texture = VignetteTexture();
+
             _title = Lbl(font, 30, FontStyle.Bold, 520, 50, TextAnchor.MiddleCenter);
             _info = Lbl(font, 22, FontStyle.Normal, 560, 90, TextAnchor.UpperCenter);
-            _resultLabel = Lbl(font, 20, FontStyle.Bold, 360, 36, TextAnchor.MiddleCenter);
+            _tip = Lbl(font, 20, FontStyle.Normal, 440, 300, TextAnchor.UpperLeft);
+            _tip.supportRichText = true;
             _hover = Lbl(font, 26, FontStyle.Bold, 900, 140, TextAnchor.LowerCenter);
             _help = Lbl(font, 18, FontStyle.Normal, 1200, 30, TextAnchor.MiddleCenter);
             _canvasGo.SetActive(false);
         }
 
+        private static Texture2D _vig;
+        /// <summary>A soft dark edge round the screen, so the cloth looks lit by one lamp.</summary>
+        private static Texture2D VignetteTexture()
+        {
+            if (_vig != null) return _vig;
+            const int n = 128;
+            _vig = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, hideFlags = HideFlags.HideAndDontSave };
+            var px = new Color32[n * n];
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    float dx = (x + 0.5f) / n * 2f - 1f, dy = (y + 0.5f) / n * 2f - 1f;
+                    float d = Mathf.Sqrt(dx * dx * 0.8f + dy * dy * 1.0f);
+                    px[y * n + x] = new Color32(0, 0, 0, (byte)(Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.6f, 1.45f, d)) * 0.7f * 255f));
+                }
+            _vig.SetPixels32(px); _vig.Apply();
+            return _vig;
+        }
+
+        private readonly Dictionary<Text, Image> _backs = new Dictionary<Text, Image>();
+
         private Text Lbl(Font font, int size, FontStyle style, float w, float h, TextAnchor a)
         {
+            var back = new GameObject("Text Back", typeof(RectTransform), typeof(Image));
+            back.transform.SetParent(_canvasGo.transform, false);
+            var bi = back.GetComponent<Image>(); bi.color = new Color(0f, 0f, 0f, 0.55f); bi.raycastTarget = false;
             var t = SurvivalUi.Label(_canvasGo.transform, font, string.Empty, size, style, Color.white, 0, 0, w, h, a);
+            _backs[t] = bi;
             var sh = t.gameObject.AddComponent<Shadow>(); sh.effectColor = new Color(0f, 0f, 0f, 0.85f); sh.effectDistance = new Vector2(1.5f, -1.5f);
             return t;
         }
 
+        /// <summary>Places a label centred on a screen position, shrunk to its text, on a dark panel; an empty label hides itself and its panel.</summary>
         private void Put(Text t, Vector2 screen, float w, float h)
-            => SurvivalUi.Place((RectTransform)t.transform, screen.x - w * 0.5f, Screen.height - screen.y - h * 0.5f, w, h);
+        {
+            _backs.TryGetValue(t, out var back);
+            bool empty = string.IsNullOrEmpty(t.text);
+            if (back != null) back.gameObject.SetActive(!empty);
+            t.enabled = !empty;
+            if (empty) return;
+            t.horizontalOverflow = HorizontalWrapMode.Wrap; t.verticalOverflow = VerticalWrapMode.Overflow;
+            SurvivalUi.Place((RectTransform)t.transform, screen.x - w * 0.5f, Screen.height - screen.y - h * 0.5f, w, h);
+            float pw = Mathf.Min(w, t.preferredWidth + 6f), ph = t.preferredHeight + 4f;
+            SurvivalUi.Place((RectTransform)t.transform, screen.x - pw * 0.5f, Screen.height - screen.y - ph * 0.5f, pw, ph);
+            if (back != null) SurvivalUi.Place((RectTransform)back.transform, screen.x - pw * 0.5f - 12f, Screen.height - screen.y - ph * 0.5f - 6f, pw + 24f, ph + 12f);
+        }
 
         private void UpdateLabels()
         {
             if (_title == null) return;
             float k = Mathf.Clamp(Screen.height / 1080f, 0.6f, 1.4f);
-            _title.fontSize = Mathf.RoundToInt(30 * k); _info.fontSize = Mathf.RoundToInt(22 * k); _hover.fontSize = Mathf.RoundToInt(26 * k); _resultLabel.fontSize = Mathf.RoundToInt(20 * k);
+            _title.fontSize = Mathf.RoundToInt(30 * k); _info.fontSize = Mathf.RoundToInt(22 * k); _hover.fontSize = Mathf.RoundToInt(26 * k); _tip.fontSize = Mathf.RoundToInt(20 * k);
             _title.text = "CRAFTING";
             Put(_title, _stage.LocalToScreen(BlanketLayout.TitlePos), 520 * k, 50 * k);
 
             string info;
-            if (_match == null) info = HasSlotItems() ? "That doesn't make anything." : "Drag things from the blanket onto the mat.";
-            else if (!_matchKnown) info = "You don't know how to make this yet.";
-            else info = "Click the result to make it.";
+            if (_ready != null)
+            {
+                var res = ItemCatalog.Get(_ready.ResultItem);
+                info = "Click the gear to make: " + (res != null ? res.DisplayName : _ready.Name);
+            }
+            else if (HasMatItems()) info = "That doesn't make anything.\nClick an item on the mat to take it back.";
+            else info = "Click items to lay them out here.";
             _info.text = info;
             Put(_info, _stage.LocalToScreen(BlanketLayout.InfoPos) + Vector2.down * 10f * k, 560 * k, 90 * k);
 
-            _resultLabel.text = _match != null && _matchKnown ? _match.Name : string.Empty;
-            Put(_resultLabel, _stage.LocalToScreen(BlanketLayout.ResultSlot + new Vector2(0f, -BlanketLayout.ResultSize * 0.5f - 0.04f)), 360 * k, 36 * k);
-
             string hover = string.Empty;
             if (Time.unscaledTime < _messageUntil) hover = _msg;
-            else if (_dragId == null)
-            {
-                if (_hoverKind == Kind.Pile) hover = Describe(_pileDefs[_hoverSpot], OnBlanket(_pileDefs[_hoverSpot].Id), true);
-                else if (_hoverKind == Kind.Slot) hover = Describe(ItemCatalog.Get(_slotId[_hoverSlot]), _slotN[_hoverSlot], false) + "\nDrag it out, or right-click to empty the slot";
-                else if (_hoverKind == Kind.Result && _match != null) hover = _match.Name + (string.IsNullOrEmpty(_match.Description) ? string.Empty : "\n" + _match.Description) + "\nClick to make it";
-            }
+            else if (_hoverKind == Kind.Pile) hover = Describe(_pileDefs[_hoverSpot], OnBlanket(_pileDefs[_hoverSpot].Id), true);
+            else if (_hoverKind == Kind.Mat) hover = Describe(ItemCatalog.Get(_matId[_hoverCell]), _matN[_hoverCell], false) + "\nClick to put one back, right-click to put them all back";
             _hover.text = hover;
-            Put(_hover, new Vector2(Screen.width * 0.5f, Screen.height * 0.1f + 70f * k), 900 * k, 140 * k);
-            _help.text = "Drag items onto the mat to craft     E  use     Space  put the blanket away";
+            Put(_hover, new Vector2(Screen.width * 0.5f, Screen.height - 62f * k), 900 * k, 140 * k);
+
+            if (_hoverKind == Kind.Gear)
+            {
+                _tip.text = RecipeList(out _);
+                Vector2 g = _stage.LocalToScreen(BlanketLayout.GearPos);
+                float w = 470f * k;
+                Put(_tip, new Vector2(Mathf.Clamp(g.x + w * 0.5f + 90f * k, w * 0.5f + 20f, Screen.width - w * 0.5f - 20f), Mathf.Clamp(g.y + 60f * k, 160f * k, Screen.height - 160f * k)), w, 300f * k);
+            }
+            else { _tip.text = string.Empty; Put(_tip, Vector2.zero, 10f, 10f); }
+            _help.text = "Click items to lay them on the mat     Click the gear to craft     E  use     Space  put the blanket away";
             Put(_help, new Vector2(Screen.width * 0.5f, 22f * k), 1200 * k, 30 * k);
         }
 
-        private bool HasSlotItems() { for (int i = 0; i < Slots; i++) if (_slotId[i] != null) return true; return false; }
+        private bool HasMatItems() { for (int i = 0; i < Cells; i++) if (_matId[i] != null) return true; return false; }
+
+        /// <summary>The recipes Jack knows, one per line with their ingredients; the one complete on the mat is green, one he could make with what he carries is white, the rest grey.</summary>
+        private string RecipeList(out int lines)
+        {
+            var sb = new System.Text.StringBuilder("<b>Recipes you know</b>\n");
+            lines = 1; int shown = 0;
+            foreach (var r in RecipeBook.All)
+            {
+                if (r.Ingredients == null || !RecipeBook.IsUnlocked(r)) continue;
+                if (shown >= 9) { sb.Append("<color=#8a8a80>...</color>\n"); lines++; break; }
+                string color = r == _ready ? "#9fe08a" : (RecipeBook.CanCraft(r) ? "#ffffff" : "#8a8a80");
+                sb.Append("<color=").Append(color).Append(">").Append(r.Name).Append(":  ");
+                for (int i = 0; i < r.Ingredients.Length; i++)
+                {
+                    var ing = r.Ingredients[i]; var d = ItemCatalog.Get(ing.Item);
+                    if (i > 0) sb.Append(" + ");
+                    if (ing.Count > 1) sb.Append(ing.Count).Append(" x ");
+                    sb.Append(d != null ? d.DisplayName.ToLowerInvariant() : ing.Item);
+                }
+                sb.Append("</color>\n"); lines++; shown++;
+            }
+            if (shown == 0) { sb.Append("<color=#8a8a80>None yet. Find a page for the book.</color>\n"); lines++; }
+            return sb.ToString().TrimEnd('\n');
+        }
 
         private static string Describe(ItemDefinition def, int n, bool spot)
         {

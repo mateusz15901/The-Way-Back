@@ -52,7 +52,7 @@ namespace TheWayOut.Jack.Survival
             var m = new Material(shader) { name = "camo_blanket" };
             var albedo = Resources.Load<Texture2D>("TheWayOut/Blanket/camo_albedo");
             var normal = Resources.Load<Texture2D>("TheWayOut/Blanket/camo_normal");
-            m.color = Color.white;
+            var tintC = new Color(0.8f, 0.78f, 0.72f); m.color = tintC; if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", tintC);
             if (albedo != null) { m.mainTexture = albedo; if (m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", albedo); }
             else { var c = new Color(0.55f, 0.5f, 0.33f); m.color = c; if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c); Debug.LogWarning("Blanket: camo_albedo missing (Git LFS pointer?)."); }
             if (normal != null && m.HasProperty("_BumpMap")) { m.SetTexture("_BumpMap", normal); m.EnableKeyword("_NORMALMAP"); if (m.HasProperty("_BumpScale")) m.SetFloat("_BumpScale", 1.0f); }

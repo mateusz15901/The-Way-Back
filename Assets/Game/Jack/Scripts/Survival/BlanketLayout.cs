@@ -19,11 +19,29 @@ namespace TheWayOut.Jack.Survival
         public static float CellW => (Width - 2f * Margin - CraftWidth) / Cols;
         public static float CellD => (Depth - 2f * Margin) / Rows;
 
-        /// <summary>Ingredient slots on the mat (centres, blanket space) and their size; the result slot sits below them.</summary>
-        public const float SlotSize = 0.25f, ResultSize = 0.3f;
-        public static readonly Vector2[] IngredientSlots = { new Vector2(-0.29f, 0.26f), new Vector2(0f, 0.26f), new Vector2(0.29f, 0.26f) };
-        public static readonly Vector2 ResultSlot = new Vector2(0f, -0.26f);
-        public static readonly Vector2 TitlePos = new Vector2(0f, 0.62f), ArrowPos = new Vector2(0f, -0.02f), InfoPos = new Vector2(0f, -0.62f);
+        /// <summary>
+        /// The crafting mat in the middle: things clicked on the blanket are laid out here, one kind per cell (<see cref="MatCols"/> x <see cref="MatRows"/> cells), with the
+        /// crafting gear below them. Positions are blanket space.
+        /// </summary>
+        public const int MatCols = 3, MatRows = 3, MatCells = MatCols * MatRows;
+        public const float MatCellW = 0.27f, MatCellD = 0.3f, GearSize = 0.26f;
+        public static readonly Vector2 GearPos = new Vector2(0f, -0.5f), TitlePos = new Vector2(0f, 0.74f), InfoPos = new Vector2(0f, -0.7f);
+
+        /// <summary>Centre of a mat cell (cell 0 is top left).</summary>
+        public static Vector2 MatCellCentre(int i) => new Vector2((i % MatCols - 1) * 0.28f, 0.5f - (i / MatCols) * 0.32f);
+
+        /// <summary>The mat cell under a position, or -1.</summary>
+        public static int MatCellAt(Vector2 local)
+        {
+            for (int i = 0; i < MatCells; i++)
+            {
+                var c = MatCellCentre(i);
+                if (Mathf.Abs(local.x - c.x) < MatCellW * 0.5f && Mathf.Abs(local.y - c.y) < MatCellD * 0.5f) return i;
+            }
+            return -1;
+        }
+
+        public static bool OnGear(Vector2 local) => (local - GearPos).sqrMagnitude < GearSize * GearSize * 0.55f;
 
         private static Dictionary<string, Vector2Int> _spots;
         private static int _catalogueSize = -1;
@@ -56,19 +74,6 @@ namespace TheWayOut.Jack.Survival
             spot = new Vector2Int(c, r);
             return c >= 0 && c < Cols && r >= 0 && r < Rows;
         }
-
-        /// <summary>True when a blanket-space position is on the crafting mat.</summary>
-        public static bool OnMat(Vector2 local) => Mathf.Abs(local.x) < CraftWidth * 0.5f && Mathf.Abs(local.y) < Depth * 0.5f - Margin;
-
-        /// <summary>The ingredient slot under a position, or -1.</summary>
-        public static int SlotAt(Vector2 local)
-        {
-            for (int i = 0; i < IngredientSlots.Length; i++)
-                if (Mathf.Abs(local.x - IngredientSlots[i].x) < SlotSize * 0.5f && Mathf.Abs(local.y - IngredientSlots[i].y) < SlotSize * 0.5f) return i;
-            return -1;
-        }
-
-        public static bool OnResult(Vector2 local) => Mathf.Abs(local.x - ResultSlot.x) < ResultSize * 0.5f && Mathf.Abs(local.y - ResultSlot.y) < ResultSize * 0.5f;
 
         private static void Build()
         {
