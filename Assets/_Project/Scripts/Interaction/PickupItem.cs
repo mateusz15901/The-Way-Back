@@ -11,7 +11,7 @@ namespace TheWayBack.Interaction
         [Header("Item")]
         [SerializeField] private string itemId = "item";
         [SerializeField] private string displayName = "Item";
-        [SerializeField, Min(1), Tooltip("How many go into the backpack (stacking items such as tins).")]
+        [SerializeField, Min(1), Tooltip("How many go into the pockets (stacking items such as tins).")]
         private int quantity = 1;
         [SerializeField] private AudioClip pickupSound;
         [SerializeField, Tooltip("Object hidden when picked up. Defaults to this GameObject.")]
@@ -40,9 +40,9 @@ namespace TheWayBack.Interaction
 
             if (added == 0 && def != null && def.Stacks)
             {
-                // Backpack stack is full: leave it where it is.
+                // Pockets are full (or this stack is): leave it where it is.
                 HasBeenUsed = false;
-                EventBus<HintRequested>.Raise(new HintRequested("My bag is full of those."));
+                EventBus<HintRequested>.Raise(new HintRequested(Backpack.Count(itemId) > 0 ? "I can't carry any more of those." : "My pockets are full."));
                 return;
             }
 

@@ -5,7 +5,8 @@ using TheWayBack.Core;
 namespace TheWayBack.Interaction
 {
     /// <summary>
-    /// The player's backpack. Nothing here is stored in a new place: key items stay "item.&lt;id&gt;" story flags
+    /// What Jack carries: <see cref="PocketCount"/> trouser pockets for supplies, plus key things (torch, keys, tools) held in
+    /// the hand, which never need a pocket so nothing can be soft-locked by full pockets. Nothing here is stored in a new place: key items stay "item.&lt;id&gt;" story flags
     /// (see <see cref="Inventory"/>) and stacking items are story counters "inv.&lt;id&gt;", so the existing save
     /// system, Continue and later chapters carry the backpack with no change to the save format.
     /// </summary>
@@ -13,8 +14,29 @@ namespace TheWayBack.Interaction
     {
         public const string CountPrefix = "inv.";
 
-        /// <summary>Slots in the backpack grid. Each distinct item takes one slot.</summary>
-        public const int SlotCount = 12;
+        /// <summary>Pockets for supplies. Each distinct stacking item (water, tins, cloth...) takes one pocket; key items take none.</summary>
+        public const int PocketCount = 4;
+
+        /// <summary>Kept for old callers.</summary>
+        public const int SlotCount = PocketCount;
+
+        /// <summary>Pockets currently holding something.</summary>
+        public static int UsedPockets()
+        {
+            int n = 0;
+            foreach (var def in ItemCatalog.All) if (def.Stacks && Count(def.Id) > 0) n++;
+            return n;
+        }
+
+        /// <summary>True if one more of this item would fit (key items always do).</summary>
+        public static bool CanFit(string itemId)
+        {
+            var def = ItemCatalog.Get(itemId);
+            if (def == null || !def.Stacks) return true;
+            int have = Count(itemId);
+            if (have > 0) return have < def.MaxStack;
+            return UsedPockets() < PocketCount;
+        }
 
         /// <summary>Raised whenever the contents change.</summary>
         public static event Action Changed;
@@ -43,6 +65,7 @@ namespace TheWayBack.Interaction
             }
 
             int have = story.GetCounter(CountPrefix + itemId);
+            if (have == 0 && UsedPockets() >= PocketCount) return 0;   // every pocket is taken
             int added = Math.Max(0, Math.Min(amount, def.MaxStack - have));
             if (added > 0)
             {
@@ -86,7 +109,7 @@ namespace TheWayBack.Interaction
             return list;
         }
 
-        /// <summary>Tells listeners (the backpack UI) to refresh after a save was loaded.</summary>
+        /// <summary>Tells listeners (the pockets view) to refresh after a save was loaded.</summary>
         public static void NotifyReloaded() => Changed?.Invoke();
 
         [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]

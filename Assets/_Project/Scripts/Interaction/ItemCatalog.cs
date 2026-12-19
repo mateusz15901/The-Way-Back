@@ -23,43 +23,43 @@ namespace TheWayBack.Interaction
             new ItemDefinition
             {
                 Id = "water_bottle", DisplayName = "Bottle of water", PromptName = "bottle of water", Kind = ItemKind.Consumable,
-                Icon = "bottle", MaxStack = 6, Water = 35f, UseVerb = "Drink",
+                Icon = "bottle", MaxStack = 2, Water = 35f, UseVerb = "Drink",
                 Description = "Half a litre of bottled water. Sealed.",
                 UseMessage = "You drink. It's cold and tastes of plastic, and it's the best thing you've had in days."
             },
             new ItemDefinition
             {
                 Id = "soup_tin", DisplayName = "Tin of soup", PromptName = "tin of soup", Kind = ItemKind.Consumable,
-                Icon = "tin", MaxStack = 6, Food = 30f, Water = 5f, UseVerb = "Eat",
+                Icon = "tin", MaxStack = 2, Food = 30f, Water = 5f, UseVerb = "Eat",
                 Description = "Condensed soup, ring-pull lid. Better warm, fine cold.",
                 UseMessage = "You eat the soup cold, straight from the tin."
             },
             new ItemDefinition
             {
                 Id = "bean_tin", DisplayName = "Tin of baked beans", PromptName = "tin of beans", Kind = ItemKind.Consumable,
-                Icon = "tin", MaxStack = 6, Food = 25f, UseVerb = "Eat",
+                Icon = "tin", MaxStack = 2, Food = 25f, UseVerb = "Eat",
                 Description = "Baked beans in tomato sauce. Heavy, filling.",
                 UseMessage = "You eat the beans with your fingers. Not pleasant. It helps."
             },
             new ItemDefinition
             {
-                Id = "cloth_rag", DisplayName = "Strip of cloth", PromptName = "strip of cloth", Kind = ItemKind.Material, Icon = "generic", MaxStack = 12,
+                Id = "cloth_rag", DisplayName = "Strip of cloth", PromptName = "strip of cloth", Kind = ItemKind.Material, Icon = "generic", MaxStack = 4,
                 Description = "Torn from something old. Dry, mostly clean."
             },
             new ItemDefinition
             {
-                Id = "stick", DisplayName = "Straight stick", PromptName = "stick", Kind = ItemKind.Material, Icon = "generic", MaxStack = 12,
+                Id = "stick", DisplayName = "Straight stick", PromptName = "stick", Kind = ItemKind.Material, Icon = "generic", MaxStack = 3,
                 Description = "Straight and about as long as a forearm."
             },
             new ItemDefinition
             {
-                Id = "bandage", DisplayName = "Bandage", PromptName = "bandage", Kind = ItemKind.Consumable, Icon = "generic", MaxStack = 6,
+                Id = "bandage", DisplayName = "Bandage", PromptName = "bandage", Kind = ItemKind.Consumable, Icon = "generic", MaxStack = 3,
                 Health = 25f, UseVerb = "Bandage up", Description = "Cloth wound tight. Stops the worst of it.",
                 UseMessage = "You bind the wound as tight as you can stand."
             },
             new ItemDefinition
             {
-                Id = "splint", DisplayName = "Splint", PromptName = "splint", Kind = ItemKind.Consumable, Icon = "generic", MaxStack = 3,
+                Id = "splint", DisplayName = "Splint", PromptName = "splint", Kind = ItemKind.Consumable, Icon = "generic", MaxStack = 1,
                 Health = 15f, UseVerb = "Use", Description = "Two sticks and cloth. Keeps a limb from moving.",
                 UseMessage = "It holds. It hurts less."
             },

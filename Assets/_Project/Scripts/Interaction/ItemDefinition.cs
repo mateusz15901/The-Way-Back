@@ -29,6 +29,11 @@ namespace TheWayBack.Interaction
         public string Model;
         public int MaxStack = 99;
 
+        /// <summary>Optional text on the back of the item (a note, a photo, the phone). Shown when the player flips it over in the pockets view (F).</summary>
+        public string BackText;
+        /// <summary>Optional text on the front, shown under the 3D item in the pockets view. Falls back to <see cref="Description"/>.</summary>
+        public string FrontText;
+
         /// <summary>Effect when used, in percent of a full bar. Positive restores.</summary>
         public float Food, Water, Health;
         /// <summary>"Eat", "Drink", or null if the item cannot be used.</summary>
