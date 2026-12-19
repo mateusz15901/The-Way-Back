@@ -10,8 +10,8 @@ namespace TheWayOut.Jack.Survival
     /// <summary>
     /// Jack's black rucksack, in the world and not in a menu. Tab: the pack appears in front of the camera, shut, showing its front with the things
     /// carried outside (water bottle and torch in the side pockets, a stick in the front pocket, a knife and small axe lashed on). A / D pick one,
-    /// E uses it. Space opens the pack: the lid folds back, the bag tilts towards him and everything inside shows in the opening; A / D pick through it,
-    /// E uses, Space shuts it again. C crafts the first thing he can make. Tab or Esc puts it away.
+    /// E uses it. The pack never opens and the camera never tilts: everything he carries (the outside things too) is laid out on the camo blanket,
+    /// which Space spreads on the ground (<see cref="BlanketView"/>). C crafts the first thing he can make. Tab or Esc puts it away.
     /// <para>
     /// The 3D side is <see cref="BackpackRig"/> and the contents come from <see cref="Backpack"/> (saved with the story state), so nothing here changes the save
     /// format. The watch (B) and the recipe book (N) are separate and still work. In the editor and in development builds a new game starts with a small
@@ -24,9 +24,9 @@ namespace TheWayOut.Jack.Survival
         private InputAction _toggle;
         private BackpackRig _rig;
         private Camera _cam;
-        private bool _active, _locked, _blockedPause, _open;
-        private float _show, _openT;
-        private int _outIndex, _inIndex, _openedFrame, _unblockFrame = -1;
+        private bool _active, _locked, _blockedPause;
+        private float _show;
+        private int _outIndex, _openedFrame, _unblockFrame = -1;
         private GameObject _canvasGo;
         private Text _name, _help;
         private float _messageUntil;
@@ -95,7 +95,7 @@ namespace TheWayOut.Jack.Survival
                 if (kb.dKey.wasPressedThisFrame || kb.rightArrowKey.wasPressedThisFrame) Scroll(1);
                 if (kb.aKey.wasPressedThisFrame || kb.leftArrowKey.wasPressedThisFrame) Scroll(-1);
                 if (kb.eKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame) UseCurrent();
-                if (kb.spaceKey.wasPressedThisFrame) ToggleOpen();
+                if (kb.spaceKey.wasPressedThisFrame) { Close(); BlanketView.RequestLayOut = true; }   // put the pack away, then spread the blanket
                 if (kb.cKey.wasPressedThisFrame) CraftFirst();
             }
             if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame) UseCurrent();
@@ -104,7 +104,7 @@ namespace TheWayOut.Jack.Survival
                 if (pad.dpad.right.wasPressedThisFrame) Scroll(1);
                 if (pad.dpad.left.wasPressedThisFrame) Scroll(-1);
                 if (pad.buttonSouth.wasPressedThisFrame) UseCurrent();
-                if (pad.buttonWest.wasPressedThisFrame) ToggleOpen();
+                if (pad.buttonWest.wasPressedThisFrame) { Close(); BlanketView.RequestLayOut = true; }
             }
         }
 
@@ -113,12 +113,11 @@ namespace TheWayOut.Jack.Survival
             _show = Mathf.MoveTowards(_show, _active ? 1f : 0f, Time.unscaledDeltaTime / 0.35f);
             if (_show <= 0f && !_active) { if (_rig != null && _rig.Root.gameObject.activeSelf) Finish(); return; }
             if (_rig == null || !_rig.Ready) return;
-            _openT = Mathf.MoveTowards(_openT, _open ? 1f : 0f, Time.unscaledDeltaTime / 0.6f);
 
             if (_dirty) { Rebuild(); _dirty = false; }
             // slide up into view from below
             float e = _show * _show * (3f - 2f * _show);
-            _rig.Pose(_openT, _open ? -1 : _outIndex, _open ? _inIndex : -1, Time.unscaledTime);
+            _rig.Pose(_outIndex, Time.unscaledTime);
             _rig.Root.localPosition += Vector3.down * (1f - e) * 0.5f;
             UpdateLabels();
         }
@@ -132,7 +131,7 @@ namespace TheWayOut.Jack.Survival
         private void Show()
         {
             if (!EnsureBuilt()) return;
-            _active = true; _open = false; _openT = 0f; _outIndex = _inIndex = 0;
+            _active = true; _outIndex = 0;
             _openedFrame = Time.frameCount;
             if (!_locked) { ControlLocks.Add(this); _locked = true; }
             if (!PauseState.OpeningBlocked) { PauseState.OpeningBlocked = true; _blockedPause = true; }
@@ -167,8 +166,6 @@ namespace TheWayOut.Jack.Survival
             }
         }
 
-        private void ToggleOpen() { _open = !_open; _messageUntil = 0f; }
-
         // ------------------------------------------------------------------ items
 
         private void Rebuild()
@@ -177,15 +174,14 @@ namespace TheWayOut.Jack.Survival
             foreach (var def in ItemCatalog.All) if (Backpack.Count(def.Id) > 0) carried.Add(def);
             _rig.Refresh(carried);
             _outIndex = Mathf.Clamp(_outIndex, 0, Mathf.Max(0, _rig.Outside.Count - 1));
-            _inIndex = Mathf.Clamp(_inIndex, 0, Mathf.Max(0, _rig.Inside.Count - 1));
         }
 
-        private IReadOnlyList<ItemDefinition> Current => _open ? _rig.Inside : _rig.Outside;
+        private IReadOnlyList<ItemDefinition> Current => _rig.Outside;
 
         private void Scroll(int dir)
         {
             int n = Current.Count; if (n == 0) return;
-            if (_open) _inIndex = ((_inIndex + dir) % n + n) % n; else _outIndex = ((_outIndex + dir) % n + n) % n;
+            _outIndex = ((_outIndex + dir) % n + n) % n;
             _messageUntil = 0f;
         }
 
@@ -193,7 +189,7 @@ namespace TheWayOut.Jack.Survival
         {
             var stats = SurvivalStats.Instance; var items = Current;
             if (stats == null || items.Count == 0) return;
-            var def = items[Mathf.Clamp(_open ? _inIndex : _outIndex, 0, items.Count - 1)];
+            var def = items[Mathf.Clamp(_outIndex, 0, items.Count - 1)];
             if (!def.IsUsable) { Say("Nothing to do with that here."); return; }
             if (!Backpack.Remove(def.Id)) return;
             stats.Apply(def);
@@ -249,19 +245,19 @@ namespace TheWayOut.Jack.Survival
             var items = Current;
             string text;
             if (Time.unscaledTime < _messageUntil) text = string.Empty;
-            else if (items.Count == 0) text = _open ? "Nothing else inside" : "Nothing carried outside";
+            else if (items.Count == 0) text = _rig.Hidden > 0 ? "Nothing in the outside pockets\nEverything else is on the blanket (Space)" : "Nothing carried";
             else
             {
-                var def = items[Mathf.Clamp(_open ? _inIndex : _outIndex, 0, items.Count - 1)];
+                var def = items[Mathf.Clamp(_outIndex, 0, items.Count - 1)];
                 int n = Backpack.Count(def.Id);
                 text = def.DisplayName + (n > 1 ? "  x" + n : string.Empty);
                 if (!string.IsNullOrEmpty(def.Description)) text += "\n" + def.Description;
-                if (items.Count > 1) text += "\n< A    D >   " + ((_open ? _inIndex : _outIndex) + 1) + " / " + items.Count;
+                if (items.Count > 1) text += "\n< A    D >   " + (_outIndex + 1) + " / " + items.Count;
                 if (def.IsUsable) text += "     E  " + def.UseVerb.ToLowerInvariant();
             }
             _name.text = text;
             SurvivalUi.Place((RectTransform)_name.transform, (w - 800f) * 0.5f, h * 0.08f, 800f, 150f);
-            _help.text = (_open ? "Space  close the pack" : "Space  open the pack") + "     C  craft     Tab  put away";
+            _help.text = "Space  lay out the blanket     C  craft     Tab  put away";
             SurvivalUi.Place((RectTransform)_help.transform, (w - 1000f) * 0.5f, h * 0.93f, 1000f, 30f);
         }
     }
