@@ -30,11 +30,11 @@ MonoBehaviour:
     voiceVolume: 1
     setFlag: 
   - speaker: {fileID: 11400000, guid: 0b99f0f320a99634295d63026d0fb478, type: 2}
-    text: Jack!
+    text: Jack...
     voiceClip: {fileID: 8300000, guid: c172a08087e84746a18e986ccf672ec2, type: 3}
     durationOverride: 0
     pauseAfter: 0.45
-    voiceVolume: 1
+    voiceVolume: 0.28
     setFlag: 
   - speaker: {fileID: 11400000, guid: 6e14655373691674eaf1ee222a4c84e4, type: 2}
     text: GCS eleven. He's going in and out.

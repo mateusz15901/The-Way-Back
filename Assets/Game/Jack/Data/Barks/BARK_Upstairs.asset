@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fa0efe963f7d4a7db8c96a27000151c6, type: 3}
+  m_Name: BARK_Upstairs
+  m_EditorClassIdentifier: TheWayOut.Jack::TheWayOut.Jack.Barks.JackBarkSet
+  directorNotes: Creaks and thuds overhead. Escalates. Dropped (not delayed) if Jack is busy, so it never lands after the phone call.
+  order: 1
+  cooldownSeconds: 40
+  maxPlays: 4
+  chance: 0.85
+  waitIfBusySeconds: 0
+  lines:
+  - speaker: {fileID: 11400000, guid: b0bc1402869598140bb034230e44eab2, type: 2}
+    text: What was that?
+    voiceClip: {fileID: 8300000, guid: 8a84091afc9b4941b670b9b4f6d3f672, type: 3}
+    durationOverride: 0
+    pauseAfter: 0
+    voiceVolume: 1
+    setFlag: 
+  - speaker: {fileID: 11400000, guid: b0bc1402869598140bb034230e44eab2, type: 2}
+    text: That came from upstairs.
+    voiceClip: {fileID: 8300000, guid: 2b26046fe55648988641272a2c5f56f2, type: 3}
+    durationOverride: 0
+    pauseAfter: 0
+    voiceVolume: 1
+    setFlag: 
+  - speaker: {fileID: 11400000, guid: b0bc1402869598140bb034230e44eab2, type: 2}
+    text: There's someone up there.
+    voiceClip: {fileID: 8300000, guid: 98aefb9dc4624cf2af4385642b610036, type: 3}
+    durationOverride: 0
+    pauseAfter: 0
+    voiceVolume: 1
+    setFlag: 
+  - speaker: {fileID: 11400000, guid: b0bc1402869598140bb034230e44eab2, type: 2}
+    text: Hello?! Who's up there?!
+    voiceClip: {fileID: 8300000, guid: 3c26134b9bda4f50a142eef517d047fc, type: 3}
+    durationOverride: 0
+    pauseAfter: 0
+    voiceVolume: 1
+    setFlag: 

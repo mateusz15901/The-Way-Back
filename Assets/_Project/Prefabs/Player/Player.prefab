@@ -436,12 +436,12 @@ MonoBehaviour:
     m_Name: Flashlight
     m_Type: 1
     m_ExpectedControlType: 
-    m_Id: 53595082-f724-404a-a8d2-597a1d472f7f
+    m_Id: e1da5f3a-4ed0-439e-b0c7-1687b0cb230d
     m_Processors: 
     m_Interactions: 
     m_SingletonActionBindings:
     - m_Name: 
-      m_Id: 22c68bf4-0d3e-4c89-b50b-f94a90b26a31
+      m_Id: 0075f3ba-9df4-4075-9aae-35836d6cd030
       m_Path: <Keyboard>/f
       m_Interactions: 
       m_Processors: 
@@ -518,7 +518,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 662d22fe13aeb6644bc551f6cc00fafc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: TheWayBack.Core::TheWayBack.Core.Save.SaveableEntity
-  id: fe6cf9c52c5a4316a0287f2480e761c2
+  id: 16e8af4ba2ac4d02bdb29c82fefd8409
 --- !u!1 &7684374994833372509
 GameObject:
   m_ObjectHideFlags: 0
@@ -582,4 +582,4 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 662d22fe13aeb6644bc551f6cc00fafc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: TheWayBack.Core::TheWayBack.Core.Save.SaveableEntity
-  id: 8c8dc9fba8744432818e6f1babab9278
+  id: 64f35b795edd4dec925f1342486a86d8
