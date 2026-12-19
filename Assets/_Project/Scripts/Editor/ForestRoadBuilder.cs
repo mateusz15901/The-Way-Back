@@ -166,8 +166,10 @@ namespace TheWayBack.EditorTools
         // ------------------------------------------------------------------ build
 
         /// <param name="assetPath">Where the generated meshes are saved; scenes sharing the default path would overwrite each other.</param>
-        public static void Build(Transform parent, RoadPath road, CrashSite site, int seed, string assetPath = null)
+        public static void Build(Transform parent, RoadPath road, CrashSite site, int seed, string assetPath = null,
+            List<(Vector3 position, Quaternion rotation, float scale, bool dead)> treeSpots = null)
         {
+            _treeSpots = treeSpots;
             assetPath = string.IsNullOrEmpty(assetPath) ? AssetPath : assetPath;
             ProjectPaths.EnsureFolder(assetPath.Substring(0, assetPath.LastIndexOf('/')));
             AssetDatabase.DeleteAsset(assetPath);
@@ -475,6 +477,8 @@ namespace TheWayBack.EditorTools
 
         // ------------------------------------------------------------------ forest scatter
 
+        private static List<(Vector3 position, Quaternion rotation, float scale, bool dead)> _treeSpots;
+
         // Template kinds; each has a few variants (see BuildTemplates).
         private enum Kind { Spruce, Dead, Bush, Fern, Grass, Rock, Log, Stump }
         private static readonly (Kind kind, int variants, ShadowCastingMode shadows)[] Kinds =
@@ -575,8 +579,12 @@ namespace TheWayBack.EditorTools
                     Vector3 p = Ground(dd, aa);
                     if (!Clear(p, 7.5f, slideClearance)) continue;
                     var lean = Quaternion.Euler((R() - 0.5f) * 6f, R() * 360f, (R() - 0.5f) * 6f);
-                    if (R() < 0.86f) Put(Kind.Spruce, p, lean, Mathf.Lerp(11f, 24f, R() * R() + 0.2f * R()) / SpruceTemplateHeight);
-                    else Put(Kind.Dead, p, lean, Mathf.Lerp(7f, 15f, R()) / DeadTemplateHeight);
+                    bool spruce = R() < 0.86f;
+                    float treeScale = spruce ? Mathf.Lerp(11f, 24f, R() * R() + 0.2f * R()) / SpruceTemplateHeight : Mathf.Lerp(7f, 15f, R()) / DeadTemplateHeight;
+                    // When the caller asked for the tree positions (main menu), it places real models there instead.
+                    if (_treeSpots != null) _treeSpots.Add((p, lean, treeScale, !spruce));
+                    else if (spruce) Put(Kind.Spruce, p, lean, treeScale);
+                    else Put(Kind.Dead, p, lean, treeScale);
                 }
 
             // Bushes, ferns, grass, rocks, logs.

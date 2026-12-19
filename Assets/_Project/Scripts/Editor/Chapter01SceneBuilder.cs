@@ -706,29 +706,36 @@ namespace TheWayBack.EditorTools
             return null;
         }
 
-        /// <summary>Low mist drifting through the headlights: big faint particles around the car, simulated in world space.</summary>
+        /// <summary>
+        /// Low mist drifting through the headlights: many big, very faint, soft particles around the car, simulated in world
+        /// space. Soft-particle and camera fades stop the hard edges where a puff cuts through the ground, a trunk or the
+        /// lens, which is what made the old mist look like blocks.
+        /// </summary>
         internal static void GroundMist(Transform car)
         {
             var go = Group(car, "Ground Mist", new Vector3(0f, 0.6f, 25f));
             var ps = go.AddComponent<ParticleSystem>();
             var main = ps.main;
-            main.startLifetime = 9f;
-            main.startSpeed = 0.15f;
-            main.startSize = new ParticleSystem.MinMaxCurve(5f, 9f);
-            main.startColor = new Color(0.7f, 0.75f, 0.8f, 0.09f);
+            main.startLifetime = 16f;
+            main.startSpeed = 0.1f;
+            main.startSize = new ParticleSystem.MinMaxCurve(9f, 16f);
+            main.startColor = new Color(0.7f, 0.75f, 0.8f, 0.05f);
             main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
-            main.maxParticles = 300;
+            main.maxParticles = 420;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
             var emission = ps.emission;
-            emission.rateOverTime = 28f;
+            emission.rateOverTime = 26f;
             var shape = ps.shape;
             shape.shapeType = ParticleSystemShapeType.Box;
-            shape.scale = new Vector3(40f, 1.2f, 50f);
+            shape.scale = new Vector3(44f, 1.4f, 54f);
+            var rotation = ps.rotationOverLifetime;
+            rotation.enabled = true;
+            rotation.z = new ParticleSystem.MinMaxCurve(-0.05f, 0.05f);
             var colour = ps.colorOverLifetime;
             colour.enabled = true;
             var gradient = new Gradient();
             gradient.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
-                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.3f), new GradientAlphaKey(1f, 0.7f), new GradientAlphaKey(0f, 1f) });
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.35f), new GradientAlphaKey(1f, 0.65f), new GradientAlphaKey(0f, 1f) });
             colour.color = gradient;
             var renderer = go.GetComponent<ParticleSystemRenderer>();
             renderer.renderMode = ParticleSystemRenderMode.Billboard;
@@ -739,7 +746,7 @@ namespace TheWayBack.EditorTools
 
         private static Material MistMaterial()
         {
-            string path = PlaceholderArtGenerator.MaterialFolder + "/M_Mist.mat";
+            string path = PlaceholderArtGenerator.MaterialFolder + "/M_MistSoft.mat";
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (material != null) return material;
             // Lit, so the mist only shows where the headlights catch it.
@@ -755,6 +762,17 @@ namespace TheWayBack.EditorTools
             material.SetOverrideTag("RenderType", "Transparent");
             material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
             material.renderQueue = (int)RenderQueue.Transparent;
+            // Fade where a puff meets geometry (needs the camera depth texture) and where it gets close to the lens.
+            material.SetFloat("_SoftParticlesEnabled", 1f);
+            material.SetFloat("_SoftParticlesNearFadeDistance", 0f);
+            material.SetFloat("_SoftParticlesFarFadeDistance", 4f);
+            material.SetVector("_SoftParticleFadeParams", new Vector4(0f, 0.25f, 0f, 0f));
+            material.EnableKeyword("_SOFTPARTICLES_ON");
+            material.SetFloat("_CameraFadingEnabled", 1f);
+            material.SetFloat("_CameraNearFadeDistance", 1.5f);
+            material.SetFloat("_CameraFarFadeDistance", 8f);
+            material.SetVector("_CameraFadeParams", new Vector4(1.5f, 1f / 6.5f, 0f, 0f));
+            material.EnableKeyword("_FADING_ON");
             material.mainTexture = SoftParticleTexture();
             AssetDatabase.CreateAsset(material, path);
             return material;
@@ -762,10 +780,12 @@ namespace TheWayBack.EditorTools
 
         private static Texture2D SoftParticleTexture()
         {
-            string path = PlaceholderArtGenerator.TextureFolder + "/tex_soft_puff.png";
+            string path = PlaceholderArtGenerator.TextureFolder + "/tex_soft_puff_smooth.png";
             var existing = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
             if (existing != null) return existing;
-            const int size = 128;
+            // A smooth gaussian blob that reaches exactly zero before the quad's edge (no visible square), with only
+            // slow, low-contrast cloudiness so it never looks blocky or banded.
+            const int size = 256;
             var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
             var pixels = new Color[size * size];
             for (int y = 0; y < size; y++)
@@ -773,8 +793,9 @@ namespace TheWayBack.EditorTools
                 {
                     float dx = x / (size - 1f) * 2f - 1f, dy = y / (size - 1f) * 2f - 1f;
                     float r = Mathf.Sqrt(dx * dx + dy * dy);
-                    float n = Mathf.PerlinNoise(x * 0.06f, y * 0.06f);
-                    pixels[y * size + x] = new Color(1f, 1f, 1f, Mathf.Clamp01((1f - r) * (0.6f + 0.6f * n)));
+                    float n = Mathf.PerlinNoise(x * 0.018f + 3.1f, y * 0.018f + 7.7f);
+                    float falloff = Mathf.Exp(-r * r * 3.5f) * (1f - Mathf.SmoothStep(0.7f, 1f, r));
+                    pixels[y * size + x] = new Color(1f, 1f, 1f, Mathf.Clamp01(falloff * (0.75f + 0.35f * n)));
                 }
             tex.SetPixels(pixels);
             tex.Apply();
