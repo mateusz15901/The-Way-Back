@@ -298,7 +298,8 @@ namespace TheWayOut.Jack.Survival
             _info = Lbl(font, 22, FontStyle.Normal, 560, 90, TextAnchor.UpperCenter);
             _tip = Lbl(font, 20, FontStyle.Normal, 440, 300, TextAnchor.UpperLeft);
             _tip.supportRichText = true;
-            _hover = Lbl(font, 26, FontStyle.Bold, 900, 140, TextAnchor.LowerCenter);
+            _hover = Lbl(TheWayBack.Interaction.InteractionPromptView.LoadFont(), 26, FontStyle.Normal, 900, 60, TextAnchor.MiddleCenter);
+            _hover.color = new Color(0.93f, 0.9f, 0.82f, 0.85f);
             _help = Lbl(font, 18, FontStyle.Normal, 1200, 30, TextAnchor.MiddleCenter);
             _canvasGo.SetActive(false);
         }
@@ -372,7 +373,7 @@ namespace TheWayOut.Jack.Survival
             string hover = string.Empty;
             if (Time.unscaledTime < _messageUntil) hover = _msg;
             else if (_hoverKind == Kind.Pile) hover = Describe(_pileDefs[_hoverSpot], OnBlanket(_pileDefs[_hoverSpot].Id), true);
-            else if (_hoverKind == Kind.Mat) hover = Describe(ItemCatalog.Get(_matId[_hoverCell]), _matN[_hoverCell], false) + "\nClick to put one back, right-click to put them all back";
+            else if (_hoverKind == Kind.Mat) hover = Describe(ItemCatalog.Get(_matId[_hoverCell]), _matN[_hoverCell], false);
             _hover.text = hover;
             Put(_hover, new Vector2(Screen.width * 0.5f, Screen.height - 62f * k), 900 * k, 140 * k);
 
@@ -414,14 +415,8 @@ namespace TheWayOut.Jack.Survival
             return sb.ToString().TrimEnd('\n');
         }
 
+        /// <summary>Just the name and the count, like the small typewriter line shown when Jack looks at something: "Small sticks x2".</summary>
         private static string Describe(ItemDefinition def, int n, bool spot)
-        {
-            if (def == null) return string.Empty;
-            string text = def.DisplayName + (n > 1 ? "  x" + n : string.Empty);
-            if (spot && def.MaxStack > 1) text += "  (holds " + def.MaxStack + ")";
-            if (!string.IsNullOrEmpty(def.Description)) text += "\n" + def.Description;
-            if (spot && def.IsUsable) text += "\nE  " + def.UseVerb.ToLowerInvariant();
-            return text;
-        }
+            => def == null ? string.Empty : def.DisplayName + (n > 1 ? "  x" + n : string.Empty);
     }
 }
