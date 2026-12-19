@@ -228,10 +228,53 @@ namespace TheWayOut.Jack.Survival
             r.sharedMaterials = dst;
         }
 
+        private static Shader LitShader()
+        {
+            var shader = Shader.Find("Universal Render Pipeline/Lit");
+            return shader != null ? shader : Shader.Find("Standard");
+        }
+
+        /// <summary>Real photographic items (Poly Haven, CC0): a material named like its texture set in <c>Tex/&lt;name&gt;_BaseColor</c>, <c>_Normal</c> and <c>_MaskMS</c> (R metal, G occlusion, A smoothness).</summary>
+        private static Material TexturedMaterial(string n)
+        {
+            var baseMap = Resources.Load<Texture2D>(Folder + "Tex/" + n + "_BaseColor");
+            if (baseMap == null) return null;
+            var m = new Material(LitShader()) { name = n };
+            m.color = Color.white;
+            m.mainTexture = baseMap; if (m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", baseMap);
+            var normal = Resources.Load<Texture2D>(Folder + "Tex/" + n + "_Normal");
+            if (normal != null && m.HasProperty("_BumpMap")) { m.SetTexture("_BumpMap", normal); m.EnableKeyword("_NORMALMAP"); }
+            var mask = Resources.Load<Texture2D>(Folder + "Tex/" + n + "_MaskMS");
+            if (mask != null)
+            {
+                if (m.HasProperty("_MetallicGlossMap")) { m.SetTexture("_MetallicGlossMap", mask); m.EnableKeyword("_METALLICSPECGLOSSMAP"); }
+                if (m.HasProperty("_OcclusionMap")) m.SetTexture("_OcclusionMap", mask);
+                if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 1f);
+            }
+            return m;
+        }
+
+        /// <summary>Turns a URP Lit material into an alpha-blended one (glass, plastic, water).</summary>
+        private static void MakeTransparent(Material m, float alpha)
+        {
+            if (m.HasProperty("_Surface")) m.SetFloat("_Surface", 1f);
+            if (m.HasProperty("_Blend")) m.SetFloat("_Blend", 0f);
+            if (m.HasProperty("_SrcBlend")) m.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            if (m.HasProperty("_DstBlend")) m.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            if (m.HasProperty("_ZWrite")) m.SetFloat("_ZWrite", 0f);
+            m.SetOverrideTag("RenderType", "Transparent");
+            m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            m.renderQueue = 3000;
+            var c = m.HasProperty("_BaseColor") ? m.GetColor("_BaseColor") : m.color; c.a = alpha;
+            m.color = c; if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
+        }
+
         internal static Material Material(string n)
         {
             if (Mats.TryGetValue(n, out var m) && m != null) return m;
-            Color c; float smooth = 0.3f, metal = 0f; bool fabric = false;
+            m = TexturedMaterial(n);
+            if (m != null) { Mats[n] = m; return m; }
+            Color c; float smooth = 0.3f, metal = 0f, transparent = -1f; bool fabric = false;
             switch (n)
             {
                 case "olive_fabric": c = new Color(0.1f, 0.115f, 0.05f); smooth = 0.2f; fabric = true; break;
@@ -243,6 +286,11 @@ namespace TheWayOut.Jack.Survival
                 case "plastic_black": c = new Color(0.02f, 0.02f, 0.022f); smooth = 0.45f; break;
                 case "steel": c = new Color(0.62f, 0.64f, 0.67f); smooth = 0.75f; metal = 0.95f; break;
                 case "tin_metal": c = new Color(0.68f, 0.69f, 0.7f); smooth = 0.6f; metal = 0.9f; break;
+                case "key_iron": c = new Color(0.16f, 0.15f, 0.14f); smooth = 0.45f; metal = 0.85f; break;
+                case "pet_clear": c = new Color(0.82f, 0.9f, 0.95f); smooth = 0.95f; transparent = 0.22f; break;
+                case "water": c = new Color(0.55f, 0.75f, 0.9f); smooth = 0.95f; transparent = 0.45f; break;
+                case "small_plastic_torch_glass": c = new Color(0.85f, 0.9f, 0.95f); smooth = 0.95f; transparent = 0.3f; break;
+                case "rope_tan": c = new Color(0.55f, 0.45f, 0.26f); smooth = 0.05f; break;
                 case "wood": c = new Color(0.36f, 0.22f, 0.11f); smooth = 0.3f; break;
                 case "bark": c = new Color(0.24f, 0.15f, 0.09f); smooth = 0.1f; break;
                 case "rubber": c = new Color(0.025f, 0.025f, 0.025f); smooth = 0.15f; break;
@@ -260,9 +308,7 @@ namespace TheWayOut.Jack.Survival
                 case "micarta": c = new Color(0.05f, 0.045f, 0.04f); smooth = 0.35f; break;
                 default: c = new Color(0.3f, 0.3f, 0.3f); Debug.LogWarning("[BackpackRig] unknown material name: " + n); break;
             }
-            var shader = Shader.Find("Universal Render Pipeline/Lit");
-            if (shader == null) shader = Shader.Find("Standard");
-            m = new Material(shader) { name = n };
+            m = new Material(LitShader()) { name = n };
             m.color = c; if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
             if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", smooth);
             if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", metal);
@@ -278,6 +324,7 @@ namespace TheWayOut.Jack.Survival
                 if (albedo != null && !n.StartsWith("black_") && !n.StartsWith("olive_")) { m.mainTexture = albedo; if (m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", albedo); m.mainTextureScale = new Vector2(6f, 6f); if (m.HasProperty("_BaseMap")) m.SetTextureScale("_BaseMap", new Vector2(6f, 6f)); }
                 if (normal != null && m.HasProperty("_BumpMap")) { m.SetTexture("_BumpMap", normal); m.EnableKeyword("_NORMALMAP"); m.SetTextureScale("_BumpMap", new Vector2(6f, 6f)); }
             }
+            if (transparent >= 0f) MakeTransparent(m, transparent);
             Mats[n] = m;
             return m;
         }

@@ -1,4 +1,10 @@
 {
   "recipes": [
+    {
+      "Id": "stone_axe", "Name": "Stone axe", "UnlockedFromStart": true,
+      "Description": "A sharp flat rock lashed to a straight stick with rope.",
+      "Hint": "", "ResultItem": "stone_axe", "ResultCount": 1,
+      "Ingredients": [ { "Item": "stick", "Count": 1 }, { "Item": "rock", "Count": 1 }, { "Item": "rope", "Count": 1 } ]
+    }
   ]
 }

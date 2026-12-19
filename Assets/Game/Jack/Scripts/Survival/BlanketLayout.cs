@@ -5,18 +5,43 @@ using TheWayBack.Interaction;
 namespace TheWayOut.Jack.Survival
 {
     /// <summary>
-    /// Where each kind of item lies on the blanket. The blanket is a grid of <see cref="Cols"/> x <see cref="Rows"/> spots; column 0 is on the left and row 0 is
-    /// nearest to Jack. An item takes the spot written in its data (<see cref="ItemDefinition.BlanketCol"/> / <see cref="ItemDefinition.BlanketRow"/>); an item
-    /// without one takes the first free spot in catalogue order. Spots depend only on the catalogue, never on what is carried, so every item always lies in the same
-    /// place, and adding an item as JSON gives it a place with no code change. At most <see cref="ItemDefinition.MaxStack"/> pieces of one item are laid out.
+    /// Where each kind of item lies on the blanket, and where its crafting mat is. The blanket fills the screen (seen from above): three columns of item spots on
+    /// the left, three on the right, and a crafting mat in the middle. Column 0 is the far left, row 0 is the top row. An item takes the spot written in its data
+    /// (<see cref="ItemDefinition.BlanketCol"/> / <see cref="ItemDefinition.BlanketRow"/>); an item without one takes the first free spot in catalogue order.
+    /// Spots depend only on the catalogue, never on what is carried, so every item always lies in the same place, and an item added as JSON gets a place with no
+    /// code change. At most <see cref="ItemDefinition.MaxStack"/> pieces of one item are laid out. Blanket space: x to the right, z up the screen, metres.
     /// </summary>
     public static class BlanketLayout
     {
-        public const int Cols = 5, Rows = 4;
-        /// <summary>The blanket in metres (about the size of a poncho liner), and the edge margin no item is laid in.</summary>
-        public const float Width = 2.0f, Depth = 1.25f, Margin = 0.12f;
-        public static float CellW => (Width - 2f * Margin) / Cols;
+        public const int SideCols = 3, Cols = SideCols * 2, Rows = 4;
+        /// <summary>The blanket (the proportions of the real blanket in the photo), the edge margin no item is laid in, and the width of the crafting mat in the middle.</summary>
+        public const float Width = 2.6f, Depth = 1.65f, Margin = 0.12f, CraftWidth = 0.86f;
+        public static float CellW => (Width - 2f * Margin - CraftWidth) / Cols;
         public static float CellD => (Depth - 2f * Margin) / Rows;
+
+        /// <summary>
+        /// The crafting mat in the middle: things clicked on the blanket are laid out here, one kind per cell (<see cref="MatCols"/> x <see cref="MatRows"/> cells), with the
+        /// crafting gear below them. Positions are blanket space.
+        /// </summary>
+        public const int MatCols = 3, MatRows = 3, MatCells = MatCols * MatRows;
+        public const float MatCellW = 0.27f, MatCellD = 0.28f, GearSize = 0.24f;
+        public static readonly Vector2 GearPos = new Vector2(0f, -0.57f), TitlePos = new Vector2(0f, 0.74f), InfoPos = new Vector2(0f, 0.6f);
+
+        /// <summary>Centre of a mat cell (cell 0 is top left).</summary>
+        public static Vector2 MatCellCentre(int i) => new Vector2((i % MatCols - 1) * 0.28f, 0.34f - (i / MatCols) * 0.30f);
+
+        /// <summary>The mat cell under a position, or -1.</summary>
+        public static int MatCellAt(Vector2 local)
+        {
+            for (int i = 0; i < MatCells; i++)
+            {
+                var c = MatCellCentre(i);
+                if (Mathf.Abs(local.x - c.x) < MatCellW * 0.5f && Mathf.Abs(local.y - c.y) < MatCellD * 0.5f) return i;
+            }
+            return -1;
+        }
+
+        public static bool OnGear(Vector2 local) => (local - GearPos).sqrMagnitude < GearSize * GearSize * 0.55f;
 
         private static Dictionary<string, Vector2Int> _spots;
         private static int _catalogueSize = -1;
@@ -28,14 +53,24 @@ namespace TheWayOut.Jack.Survival
             return _spots.TryGetValue(itemId, out spot);
         }
 
-        /// <summary>Centre of a spot in blanket space: x to the right, z away from the player, on the blanket's centre line.</summary>
+        /// <summary>Centre of an item spot in blanket space.</summary>
         public static Vector2 CellCentre(Vector2Int spot)
-            => new Vector2(-Width * 0.5f + Margin + (spot.x + 0.5f) * CellW, -Depth * 0.5f + Margin + (spot.y + 0.5f) * CellD);
+        {
+            float left = -Width * 0.5f + Margin, right = CraftWidth * 0.5f;
+            float x = spot.x < SideCols ? left + (spot.x + 0.5f) * CellW : right + (spot.x - SideCols + 0.5f) * CellW;
+            return new Vector2(x, Depth * 0.5f - Margin - (spot.y + 0.5f) * CellD);
+        }
 
-        /// <summary>The spot under a blanket-space position, or false if it is off the grid.</summary>
+        /// <summary>The item spot under a blanket-space position, or false if it is off the grid (or on the mat).</summary>
         public static bool CellAt(Vector2 local, out Vector2Int spot)
         {
-            int c = Mathf.FloorToInt((local.x + Width * 0.5f - Margin) / CellW), r = Mathf.FloorToInt((local.y + Depth * 0.5f - Margin) / CellD);
+            spot = default;
+            float left = -Width * 0.5f + Margin, right = CraftWidth * 0.5f;
+            int c;
+            if (local.x >= left && local.x < -CraftWidth * 0.5f) c = Mathf.FloorToInt((local.x - left) / CellW);
+            else if (local.x >= right && local.x < Width * 0.5f - Margin) c = SideCols + Mathf.FloorToInt((local.x - right) / CellW);
+            else return false;
+            int r = Mathf.FloorToInt((Depth * 0.5f - Margin - local.y) / CellD);
             spot = new Vector2Int(c, r);
             return c >= 0 && c < Cols && r >= 0 && r < Rows;
         }

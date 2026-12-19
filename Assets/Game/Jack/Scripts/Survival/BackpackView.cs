@@ -68,6 +68,7 @@ namespace TheWayOut.Jack.Survival
         {
             if (!Application.isEditor && !Debug.isDebugBuild) return;
             var story = Services.Get<StoryState>();
+            if (story != null && !story.HasFlag("backpack.testkit2")) { story.SetFlag("backpack.testkit2", true); Backpack.Add("rope", 2); }
             if (story == null || story.HasFlag("backpack.testkit")) return;
             story.SetFlag("backpack.testkit", true);
             Backpack.Add("rock", 3); Backpack.Add("knife"); Backpack.Add("small_axe"); Backpack.Add("water_bottle"); Backpack.Add("stick", 2);

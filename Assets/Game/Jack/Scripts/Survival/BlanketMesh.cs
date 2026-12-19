@@ -11,10 +11,9 @@ namespace TheWayOut.Jack.Survival
     /// </summary>
     public static class BlanketMesh
     {
-        public const float Thickness = 0.018f, Radius = 0.14f;
-        private const int Rings = 36, Outline = 160;
-        private const float PxW = 2048f, PxH = 1280f;   // the texture's size, so the puffs match the seams painted in it
-
+        public const float Thickness = 0.02f, Radius = 0.17f;
+        private const int Rings = 70, Outline = 220;
+        
         public static GameObject Create(Transform parent)
         {
             var go = new GameObject("Camo Blanket", typeof(MeshFilter), typeof(MeshRenderer));
@@ -27,6 +26,25 @@ namespace TheWayOut.Jack.Survival
             return go;
         }
 
+        /// <summary>The forest floor round the blanket, a big flat quad a little below it.</summary>
+        public static GameObject CreateGround(Transform parent)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            go.name = "Forest Floor"; Object.Destroy(go.GetComponent<Collider>());
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = new Vector3(0f, -0.001f, 0f); go.transform.localRotation = Quaternion.Euler(90f, 0f, 0f); go.transform.localScale = new Vector3(14f, 14f, 1f);
+            var shader = Shader.Find("Universal Render Pipeline/Lit"); if (shader == null) shader = Shader.Find("Standard");
+            var m = new Material(shader) { name = "blanket_ground" };
+            var albedo = Resources.Load<Texture2D>("TheWayOut/Blanket/ground_BaseColor"); var normal = Resources.Load<Texture2D>("TheWayOut/Blanket/ground_Normal");
+            var tint = new Color(0.55f, 0.5f, 0.45f);
+            m.color = tint; if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", tint);
+            if (albedo != null) { m.mainTexture = albedo; if (m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", albedo); m.mainTextureScale = new Vector2(10f, 10f); if (m.HasProperty("_BaseMap")) m.SetTextureScale("_BaseMap", new Vector2(10f, 10f)); }
+            if (normal != null && m.HasProperty("_BumpMap")) { m.SetTexture("_BumpMap", normal); m.EnableKeyword("_NORMALMAP"); m.SetTextureScale("_BumpMap", new Vector2(10f, 10f)); }
+            if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.05f);
+            go.GetComponent<MeshRenderer>().sharedMaterial = m;
+            return go;
+        }
+
         private static Material MakeMaterial()
         {
             var shader = Shader.Find("Universal Render Pipeline/Lit");
@@ -34,22 +52,27 @@ namespace TheWayOut.Jack.Survival
             var m = new Material(shader) { name = "camo_blanket" };
             var albedo = Resources.Load<Texture2D>("TheWayOut/Blanket/camo_albedo");
             var normal = Resources.Load<Texture2D>("TheWayOut/Blanket/camo_normal");
-            m.color = Color.white;
+            var tintC = new Color(0.8f, 0.78f, 0.72f); m.color = tintC; if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", tintC);
             if (albedo != null) { m.mainTexture = albedo; if (m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", albedo); }
             else { var c = new Color(0.55f, 0.5f, 0.33f); m.color = c; if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c); Debug.LogWarning("Blanket: camo_albedo missing (Git LFS pointer?)."); }
-            if (normal != null && m.HasProperty("_BumpMap")) { m.SetTexture("_BumpMap", normal); m.EnableKeyword("_NORMALMAP"); if (m.HasProperty("_BumpScale")) m.SetFloat("_BumpScale", 0.4f); }
-            if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.08f);
+            if (normal != null && m.HasProperty("_BumpMap")) { m.SetTexture("_BumpMap", normal); m.EnableKeyword("_NORMALMAP"); if (m.HasProperty("_BumpScale")) m.SetFloat("_BumpScale", 1.0f); }
+            if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.22f);   // ripstop nylon has a faint sheen
             if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", 0f);
             return m;
         }
 
-        /// <summary>Height of the cloth's surface above its flat top, from the quilting waves (same formula as the texture).</summary>
+        /// <summary>
+        /// Height of the cloth's surface above its flat top: soft quilted pillows about 22 cm across with slightly wandering seams, a few long drape wrinkles, and a
+        /// little fine noise, so the light rakes across it like real padded cloth. Metres.
+        /// </summary>
         private static float Puff(float x, float z)
         {
-            float px = (x / BlanketLayout.Width + 0.5f) * PxW, py = (0.5f - z / BlanketLayout.Depth) * PxH;
-            float u = (px + 22f * Mathf.Sin(py / 90f)) / 220f, v = (py + 22f * Mathf.Sin(px / 130f)) / 210f;
+            float u = (x + 0.018f * Mathf.Sin(z * 9f)) / 0.22f, v = (z + 0.018f * Mathf.Sin(x * 7f)) / 0.21f;
             float a = Mathf.Sin(Mathf.PI * u), b = Mathf.Sin(Mathf.PI * v);
-            return Mathf.Pow(Mathf.Clamp01(a * a * b * b), 0.6f) * 0.008f;
+            float pillow = Mathf.Pow(Mathf.Clamp01(a * a * b * b), 0.65f) * 0.0085f;
+            float wrinkle = 0.0035f * Mathf.Sin(x * 3.1f + 1.3f * Mathf.Sin(z * 1.7f)) * Mathf.Sin(z * 2.3f + 0.5f) + 0.0018f * Mathf.Sin((x * 1.7f - z * 2.9f) * 4f);
+            float noise = 0.0008f * (Mathf.PerlinNoise(x * 23f + 4f, z * 23f + 9f) - 0.5f);
+            return pillow + wrinkle + noise;
         }
 
         private static Mesh BuildMesh()

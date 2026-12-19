@@ -8,219 +8,247 @@ using TheWayBack.Interaction;
 namespace TheWayOut.Jack.Survival
 {
     /// <summary>
-    /// Space spreads Jack's camo blanket on the ground in front of him and lays out everything he carries on it (the rucksack's outside things included);
-    /// Space again folds it up. Nothing locks: he can still walk and look, so he reads the blanket by looking at it. Looking at a pile shows its name, how many and its
-    /// description; E uses it (eat, drink, bandage) and the pile shrinks. Each kind of item always lies on its own spot (<see cref="BlanketLayout"/>) and a spot
-    /// shows at most <see cref="ItemDefinition.MaxStack"/> pieces. State is the <see cref="Backpack"/> counters, so nothing new is saved.
-    /// <para>Walking more than a few metres away folds the blanket up on its own. It will not spread on uneven ground, over a missing floor or inside a wall.</para>
+    /// Space puts Jack's camo blanket over the whole screen, like The Forest's inventory: every item he carries lies on its own fixed spot (<see cref="BlanketLayout"/>),
+    /// up to its stack limit. The middle of the blanket is the crafting mat. Left-click a pile and one piece moves to the mat; click a piece on the mat to put it back
+    /// (right-click puts all of that kind back). There are no slots: any number of kinds can lie on the mat. The gear below it lights up and turns when what lies on the mat
+    /// completes a recipe Jack knows; click it to make the item, which then lies on its own fixed spot. Hovering the gear lists the recipes he has unlocked, so he does not
+    /// have to open the book. E uses the item under the mouse (eat, drink, bandage). Space, Esc or Tab puts the blanket away; whatever was on the mat just goes back.
+    /// <para>
+    /// The 3D side is <see cref="BlanketStage"/>; recipes are <see cref="RecipeBook"/> data (JSON), contents are the <see cref="Backpack"/> counters, so nothing new is saved
+    /// and nothing is taken from the pack until a craft or a use actually happens.
+    /// </para>
     /// </summary>
     [DefaultExecutionOrder(-40)]
     public class BlanketView : MonoBehaviour
     {
-        /// <summary>Set by the Tab view's Space: spread the blanket as soon as the pack is put away.</summary>
+        /// <summary>Set by the Tab view's Space: open the blanket as soon as the pack is put away.</summary>
         public static bool RequestLayOut;
 
-        private const float NearEdge = 0.55f, FoldDistance = 6f, MaxUneven = 0.3f;
+        private const int Cells = BlanketLayout.MatCells;
 
-        private sealed class Pile { public Transform Group; public ItemDefinition Def; public int Count; public float Lift; }
+        private BlanketStage _stage;
+        private CraftGear _gear;
+        private GameObject _canvasGo;
+        private RawImage _screen;
+        private Text _title, _info, _hover, _help, _tip;
+        private bool _open, _locked, _blockedPause, _dirty;
+        private int _openedFrame, _unblockFrame = -1;
+        private float _requestedAt, _messageUntil;
+        private string _msg = string.Empty;
 
-        private GameObject _root;
-        private Transform _items;
-        private readonly Dictionary<Vector2Int, Pile> _piles = new Dictionary<Vector2Int, Pile>();
-        private bool _out, _dirty;
-        private float _requestedAt;
-        private Vector2Int _target; private bool _hasTarget;
-        private GameObject _canvasGo; private Text _name, _help;
-        private float _messageUntil;
-        private static readonly Collider[] Hits = new Collider[16];
+        private readonly string[] _matId = new string[Cells];
+        private readonly int[] _matN = new int[Cells];
+        private readonly Dictionary<Vector2Int, Transform> _pileGroups = new Dictionary<Vector2Int, Transform>();
+        private readonly Dictionary<Vector2Int, ItemDefinition> _pileDefs = new Dictionary<Vector2Int, ItemDefinition>();
+        private readonly Dictionary<Vector2Int, float> _lift = new Dictionary<Vector2Int, float>();
 
-        public bool IsOut => _out;
+        private enum Kind { None, Pile, Mat, Gear }
+        private Kind _hoverKind; private Vector2Int _hoverSpot; private int _hoverCell;
+        private RecipeDefinition _ready;
+
+        public bool IsOpen => _open;
 
         private void OnEnable() { Backpack.Changed += MarkDirty; }
-        private void OnDisable() { Backpack.Changed -= MarkDirty; FoldUp(); }
-        private void OnDestroy() { if (_canvasGo != null) Destroy(_canvasGo); if (_root != null) Destroy(_root); }
+        private void OnDisable() { Backpack.Changed -= MarkDirty; Close(true); }
+        private void OnDestroy()
+        {
+            Close(true);
+            _stage?.Dispose();
+            if (_canvasGo != null) Destroy(_canvasGo);
+            ReleasePauseBlock(true);
+        }
+
         private void MarkDirty() => _dirty = true;
 
         private static bool CanAct()
             => SurvivalStats.Instance != null && !PauseState.IsPaused && !PauseState.OpeningBlocked && !ControlLocks.IsLocked && Time.timeScale > 0f;
 
+        // ------------------------------------------------------------------ open / close
+
         private void Update()
         {
-            var cam = Camera.main;
-            var kb = Keyboard.current; var pad = Gamepad.current;
-            // stamp the request first; the old order compared against a zero stamp and threw every request away
+            ReleasePauseBlock(false);
+            var kb = Keyboard.current;
             if (RequestLayOut && _requestedAt <= 0f) _requestedAt = Time.unscaledTime;
-            if (RequestLayOut && Time.unscaledTime - _requestedAt > 3f) RequestLayOut = false;
             if (!RequestLayOut) _requestedAt = 0f;
+            else if (Time.unscaledTime - _requestedAt > 3f) { RequestLayOut = false; _requestedAt = 0f; }
 
-            bool press = (kb != null && kb.spaceKey.wasPressedThisFrame) || (pad != null && pad.buttonWest.wasPressedThisFrame);
-            if (cam == null || !CanAct()) return;
-
-            if (RequestLayOut) { RequestLayOut = false; _requestedAt = 0f; if (!_out) LayOut(cam); }
-            else if (press) { if (_out) FoldUp(); else LayOut(cam); }
-            if (!_out) return;
-
-            if (Vector3.Distance(cam.transform.position, _root.transform.position) > FoldDistance) { FoldUp(); return; }
-            if (_dirty) { Rebuild(); _dirty = false; }
-            FindTarget(cam);
-            if (_hasTarget && ((kb != null && kb.eKey.wasPressedThisFrame) || (pad != null && pad.buttonSouth.wasPressedThisFrame))) UseTarget();
-        }
-
-        private void LateUpdate()
-        {
-            foreach (var p in _piles.Values)
+            if (!_open)
             {
-                bool sel = _hasTarget && _piles.TryGetValue(_target, out var t) && t == p;
-                p.Lift = Mathf.MoveTowards(p.Lift, sel ? 0.02f : 0f, Time.unscaledDeltaTime * 0.15f);
-                p.Group.localPosition = new Vector3(p.Group.localPosition.x, p.Lift, p.Group.localPosition.z);
+                bool press = kb != null && kb.spaceKey.wasPressedThisFrame;
+                if ((press || RequestLayOut) && CanAct()) { RequestLayOut = false; _requestedAt = 0f; Open(); }
+                return;
             }
-            UpdateLabels();
+
+            bool close = kb != null && (kb.spaceKey.wasPressedThisFrame || kb.escapeKey.wasPressedThisFrame || kb.tabKey.wasPressedThisFrame);
+            if (PauseState.IsPaused || (close && Time.frameCount != _openedFrame)) { Close(false); return; }
+
+            if (_dirty) { Rebuild(); _dirty = false; }
+            _stage.Resize();
+            _screen.texture = _stage.Texture;
+            HandleMouse(kb);
         }
 
-        // ------------------------------------------------------------------ spreading and folding
-
-        private void LayOut(Camera cam)
+        private void Open()
         {
-            Vector3 fwd = cam.transform.forward; fwd.y = 0f;
-            if (fwd.sqrMagnitude < 0.01f) fwd = cam.transform.up; fwd.y = 0f; fwd.Normalize();
-            Vector3 centre = cam.transform.position + fwd * (NearEdge + BlanketLayout.Depth * 0.5f);
-            var rot = Quaternion.LookRotation(fwd, Vector3.up);
-
-            // read the ground under 9 points: the cloth rests on the highest, and will not spread on a slope or over a gap
-            float lo = float.MaxValue, hi = float.MinValue;
-            for (int ix = -1; ix <= 1; ix++)
-                for (int iz = -1; iz <= 1; iz++)
-                {
-                    Vector3 p = centre + rot * new Vector3(ix * (BlanketLayout.Width * 0.5f - 0.1f), 0f, iz * (BlanketLayout.Depth * 0.5f - 0.1f));
-                    if (!Physics.Raycast(p + Vector3.up * 1.2f, Vector3.down, out var hit, 4f, ~0, QueryTriggerInteraction.Ignore)) { Say("There is no ground to lay it on."); return; }
-                    lo = Mathf.Min(lo, hit.point.y); hi = Mathf.Max(hi, hit.point.y);
-                }
-            if (hi - lo > MaxUneven) { Say("The ground is too uneven here."); return; }
-            Vector3 pos = new Vector3(centre.x, hi + 0.004f, centre.z);
-
-            int n = Physics.OverlapBoxNonAlloc(pos + Vector3.up * 0.16f, new Vector3(BlanketLayout.Width * 0.5f, 0.1f, BlanketLayout.Depth * 0.5f), Hits, rot, ~0, QueryTriggerInteraction.Ignore);
-            for (int i = 0; i < n; i++)
-                if (Hits[i] != null && Hits[i].transform.root != cam.transform.root) { Say("There is no room to lay it out here."); return; }
-
-            if (_root == null) { _root = new GameObject("Blanket"); BlanketMesh.Create(_root.transform); var it = new GameObject("Items"); it.transform.SetParent(_root.transform, false); _items = it.transform; }
-            _root.transform.SetPositionAndRotation(pos, rot);
-            _root.SetActive(true);
-            _out = true; _dirty = true; _hasTarget = false;
-            if (_canvasGo == null) BuildUi();
+            if (_stage == null) { _stage = new BlanketStage(); _gear = _stage.AddGear(BlanketLayout.GearPos); BuildUi(); }
+            ClearMat(); _dirty = true;
+            _open = true; _openedFrame = Time.frameCount;
+            if (!_locked) { ControlLocks.Add(this); _locked = true; }
+            if (!PauseState.OpeningBlocked) { PauseState.OpeningBlocked = true; _blockedPause = true; }
+            _stage.Show();
+            _screen.texture = _stage.Texture;
             _canvasGo.SetActive(true);
+            Cursor.lockState = CursorLockMode.None; Cursor.visible = true;
+            Rebuild(); _dirty = false;
         }
 
-        private void FoldUp()
+        private void Close(bool immediate)
         {
-            _out = false; _hasTarget = false;
-            if (_root != null) _root.SetActive(false);
+            if (!_open) return;
+            _open = false;
+            if (_stage != null) _stage.Hide();
             if (_canvasGo != null) _canvasGo.SetActive(false);
+            if (_locked) { ControlLocks.Remove(this); _locked = false; }
+            Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false;
+            if (_unblockFrame < 0) _unblockFrame = Time.frameCount + 1;   // keep the pause block one more frame so this Escape is not reused
         }
 
-        // ------------------------------------------------------------------ the piles
+        private void ReleasePauseBlock(bool force)
+        {
+            if (!_blockedPause || _open) return;
+            if (force || (_unblockFrame >= 0 && Time.frameCount >= _unblockFrame))
+            {
+                PauseState.OpeningBlocked = false; _blockedPause = false; _unblockFrame = -1;
+            }
+        }
+
+        // ------------------------------------------------------------------ what is where
+
+        private int OnMat(string id) { int n = 0; for (int i = 0; i < Cells; i++) if (_matId[i] == id) n += _matN[i]; return n; }
+
+        /// <summary>How many of an item lie on the blanket itself: carried, minus what is on the mat.</summary>
+        private int OnBlanket(string id) => Mathf.Max(0, Backpack.Count(id) - OnMat(id));
+
+        private void ClearMat() { for (int i = 0; i < Cells; i++) { _matId[i] = null; _matN[i] = 0; } }
 
         private void Rebuild()
         {
-            foreach (var p in _piles.Values) if (p.Group != null) Destroy(p.Group.gameObject);
-            _piles.Clear();
-            foreach (var kv in Backpack.Contents())
+            _stage.Clear(); _pileGroups.Clear(); _pileDefs.Clear(); _lift.Clear();
+            // drop anything on the mat that is no longer carried (used up, or the save changed)
+            for (int i = 0; i < Cells; i++)
+                if (_matId[i] != null && Backpack.Count(_matId[i]) < _matN[i]) { _matN[i] = Backpack.Count(_matId[i]); if (_matN[i] <= 0) _matId[i] = null; }
+
+            foreach (var def in ItemCatalog.All)
             {
-                var def = kv.Key;
                 if (!BlanketLayout.TryGetSpot(def.Id, out var spot)) continue;
-                int count = Mathf.Clamp(kv.Value, 1, Mathf.Max(1, def.MaxStack));
-                var group = new GameObject(def.Id).transform;
-                group.SetParent(_items, false);
-                var c = BlanketLayout.CellCentre(spot);
-                group.localPosition = new Vector3(c.x, 0f, c.y); group.localRotation = Quaternion.identity;
-                BuildPile(group, def, count);
-                _piles[spot] = new Pile { Group = group, Def = def, Count = kv.Value };
+                int n = Mathf.Min(OnBlanket(def.Id), Mathf.Max(1, def.MaxStack));
+                if (n <= 0) continue;
+                var g = _stage.NewGroup(def.Id, BlanketLayout.CellCentre(spot));
+                ItemPiles.Build(g, def, n, BlanketLayout.CellW, BlanketLayout.CellD, BlanketStage.Top);
+                _pileGroups[spot] = g; _pileDefs[spot] = def; _lift[spot] = 0f;
             }
-        }
-
-        /// <summary>Lays <paramref name="count"/> pieces of one item in its spot: tidy rows, and layers when a spot would overflow. Long things (stick, knife, axe) lie down; the rest stand.</summary>
-        private static void BuildPile(Transform group, ItemDefinition def, int count)
-        {
-            float cw = BlanketLayout.CellW * 0.94f, cd = BlanketLayout.CellD * 0.94f;
-            var probe = MakePiece(def, out Vector3 size, out bool lying);
-            float fx = lying ? size.y : size.x, fz = lying ? size.z * 1.1f : size.z, layerH = lying ? size.x * 0.85f : size.y;
-            float s = Mathf.Min(1f, cw / Mathf.Max(0.01f, fx), cd / Mathf.Max(0.01f, fz));
-            int cols = Mathf.Max(1, Mathf.FloorToInt(cw / (fx * s * 1.04f))), rows = Mathf.Max(1, Mathf.FloorToInt(cd / (fz * s * 1.04f)));
-            int perLayer = cols * rows;
-            var rng = new System.Random(def.Id.GetHashCode());
-            float top = BlanketMesh.Thickness + 0.004f;
-            for (int i = 0; i < count; i++)
+            for (int i = 0; i < Cells; i++)
             {
-                var piece = i == 0 ? probe : MakePiece(def, out _, out _);
-                int layer = i / perLayer, k = i % perLayer;
-                int inLayer = Mathf.Min(perLayer, count - layer * perLayer);
-                int usedCols = Mathf.Min(cols, inLayer), usedRows = Mathf.CeilToInt(inLayer / (float)usedCols);
-                int col = k % usedCols, row = k / usedCols;
-                float stepX = Mathf.Min(fx * s * 1.04f, cw / usedCols), stepZ = Mathf.Min(fz * s * 1.04f, cd / usedRows);
-                float x = (col - (usedCols - 1) * 0.5f) * stepX + ((float)rng.NextDouble() - 0.5f) * 0.006f;
-                float z = (row - (usedRows - 1) * 0.5f) * stepZ + ((float)rng.NextDouble() - 0.5f) * 0.006f;
-                float yaw = ((float)rng.NextDouble() - 0.5f) * (lying ? 14f : 40f);
-                float y = top + layer * layerH * s + (lying ? size.x * s * 0.5f : 0f);
-                piece.SetParent(group, false);
-                piece.localScale = Vector3.one * s;
-                piece.localPosition = new Vector3(x, y, z);
-                piece.localRotation = Quaternion.Euler(0f, yaw, 0f) * (lying ? Quaternion.AngleAxis(-90f, Vector3.forward) : Quaternion.identity);
+                if (_matId[i] == null) continue;
+                var def = ItemCatalog.Get(_matId[i]); if (def == null) continue;
+                var g = _stage.NewGroup("mat " + def.Id, BlanketLayout.MatCellCentre(i));
+                ItemPiles.Build(g, def, _matN[i], BlanketLayout.MatCellW, BlanketLayout.MatCellD, BlanketStage.Top);
             }
+            _ready = FindReady();
+            _stage.Finish();
         }
 
-        /// <summary>One model of the item, wrapped so its origin is the middle of its base (standing) or the middle of the model (lying). Size is reported in the model's own up-axis terms.</summary>
-        private static Transform MakePiece(ItemDefinition def, out Vector3 size, out bool lying)
+        /// <summary>The recipe Jack knows that is complete with what lies on the mat (the one using the most kinds if several are), or null.</summary>
+        private RecipeDefinition FindReady()
         {
-            var holder = new GameObject(def.Id + " piece").transform;
-            var model = BackpackRig.LoadModel(def).transform;
-            model.SetParent(holder, false);
-            model.localScale = Vector3.one * Mathf.Max(0.05f, def.ModelScale);
-            var rends = model.GetComponentsInChildren<Renderer>(true);
-            foreach (var r in rends) BackpackRig.Skin(r);
-
-            Bounds b = Measure(holder, rends);
-            lying = b.size.y >= 0.22f;
-            if (lying && b.size.x > b.size.z) { model.localRotation = Quaternion.Euler(0f, 90f, 0f); b = Measure(holder, rends); }   // thin side up
-            model.localPosition = lying ? -b.center : new Vector3(-b.center.x, -b.min.y, -b.center.z);
-            size = b.size;
-            return holder;
-        }
-
-        private static Bounds Measure(Transform holder, Renderer[] rends)
-        {
-            Bounds bb = default; bool any = false;
-            foreach (var r in rends)
+            RecipeDefinition best = null; int bestKinds = 0;
+            foreach (var r in RecipeBook.All)
             {
-                var mf = r.GetComponent<MeshFilter>(); if (mf == null || mf.sharedMesh == null) continue;
-                var mb = mf.sharedMesh.bounds;
-                for (int i = 0; i < 8; i++)
+                if (r.Ingredients == null || r.Ingredients.Length == 0 || !RecipeBook.IsUnlocked(r)) continue;
+                bool ok = true;
+                foreach (var ing in r.Ingredients) if (OnMat(ing.Item) < ing.Count) { ok = false; break; }
+                if (!ok || !RecipeBook.CanCraft(r)) continue;
+                if (r.Ingredients.Length > bestKinds) { best = r; bestKinds = r.Ingredients.Length; }
+            }
+            return best;
+        }
+
+        // ------------------------------------------------------------------ mouse
+
+        private void HandleMouse(Keyboard kb)
+        {
+            var mouse = Mouse.current; if (mouse == null) return;
+            Vector2 local = _stage.ScreenToLocal(mouse.position.ReadValue());
+
+            _hoverKind = Kind.None;
+            if (BlanketLayout.OnGear(local)) _hoverKind = Kind.Gear;
+            else
+            {
+                int c = BlanketLayout.MatCellAt(local);
+                if (c >= 0 && _matId[c] != null) { _hoverKind = Kind.Mat; _hoverCell = c; }
+                else if (BlanketLayout.CellAt(local, out var spot) && _pileDefs.ContainsKey(spot)) { _hoverKind = Kind.Pile; _hoverSpot = spot; }
+            }
+
+            if (mouse.leftButton.wasPressedThisFrame)
+            {
+                if (_hoverKind == Kind.Gear) Craft();
+                else if (_hoverKind == Kind.Mat) PutBack(_hoverCell, 1);
+                else if (_hoverKind == Kind.Pile) LayOnMat(_pileDefs[_hoverSpot]);
+            }
+            else if (mouse.rightButton.wasPressedThisFrame && _hoverKind == Kind.Mat) PutBack(_hoverCell, _matN[_hoverCell]);
+
+            if (kb != null && kb.eKey.wasPressedThisFrame && _hoverKind == Kind.Pile) UseItem(_pileDefs[_hoverSpot]);
+            if (kb != null && (kb.enterKey.wasPressedThisFrame || kb.cKey.wasPressedThisFrame)) Craft();
+        }
+
+        private void LayOnMat(ItemDefinition def)
+        {
+            if (def == null || OnBlanket(def.Id) <= 0) return;
+            int target = -1;
+            for (int i = 0; i < Cells && target < 0; i++) if (_matId[i] == def.Id) target = i;
+            for (int i = 0; i < Cells && target < 0; i++) if (_matId[i] == null) target = i;
+            if (target < 0) { Say("The mat is full."); return; }
+            _matId[target] = def.Id; _matN[target]++;
+            _dirty = true;
+        }
+
+        private void PutBack(int cell, int count)
+        {
+            _matN[cell] -= count;
+            if (_matN[cell] <= 0) { _matN[cell] = 0; _matId[cell] = null; }
+            _dirty = true;
+        }
+
+        private void Craft()
+        {
+            if (_ready == null) return;
+            var r = _ready;
+            var res = ItemCatalog.Get(r.ResultItem);
+            string name = res != null ? res.DisplayName : r.Name;
+            if (!RecipeBook.Craft(r)) { Say("There is no room for that in the pack."); return; }
+            // what went into it leaves the mat (the pack counters were already reduced by the craft)
+            foreach (var ing in r.Ingredients)
+            {
+                int left = ing.Count;
+                for (int i = 0; i < Cells && left > 0; i++)
                 {
-                    var c = mb.center + Vector3.Scale(mb.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
-                    var p = holder.InverseTransformPoint(r.transform.TransformPoint(c));
-                    if (!any) { bb = new Bounds(p, Vector3.zero); any = true; } else bb.Encapsulate(p);
+                    if (_matId[i] != ing.Item) continue;
+                    int take = Mathf.Min(left, _matN[i]);
+                    _matN[i] -= take; left -= take;
+                    if (_matN[i] <= 0) { _matN[i] = 0; _matId[i] = null; }
                 }
             }
-            return any ? bb : new Bounds(Vector3.zero, Vector3.one * 0.05f);
+            _dirty = true;
+            Say("You make: " + name + ".");
         }
 
-        // ------------------------------------------------------------------ looking and using
-
-        private void FindTarget(Camera cam)
-        {
-            _hasTarget = false;
-            var ray = new Ray(cam.transform.position, cam.transform.forward);
-            var plane = new Plane(_root.transform.up, _root.transform.position + _root.transform.up * (BlanketMesh.Thickness + 0.02f));
-            if (!plane.Raycast(ray, out float d) || d > 3.5f) return;
-            Vector3 local = _root.transform.InverseTransformPoint(ray.GetPoint(d));
-            if (BlanketLayout.CellAt(new Vector2(local.x, local.z), out var spot) && _piles.ContainsKey(spot)) { _target = spot; _hasTarget = true; }
-        }
-
-        private void UseTarget()
+        private void UseItem(ItemDefinition def)
         {
             var stats = SurvivalStats.Instance;
-            if (stats == null || !_piles.TryGetValue(_target, out var pile)) return;
-            var def = pile.Def;
+            if (stats == null || def == null) return;
             if (!def.IsUsable) { Say("Nothing to do with that here."); return; }
-            if (!Backpack.Remove(def.Id)) return;
+            if (OnBlanket(def.Id) <= 0 || !Backpack.Remove(def.Id)) return;
             stats.Apply(def);
             Say(def.UseMessage);
         }
@@ -228,43 +256,169 @@ namespace TheWayOut.Jack.Survival
         private void Say(string text)
         {
             if (string.IsNullOrEmpty(text)) return;
-            EventBus<HintRequested>.Raise(new HintRequested(text, 3f));
-            _messageUntil = Time.unscaledTime + 1.2f;
+            _msg = text;
+            _messageUntil = Time.unscaledTime + 1.5f;
+        }
+
+        // ------------------------------------------------------------------ per frame look
+
+        private void LateUpdate()
+        {
+            if (!_open || _stage == null) return;
+            foreach (var kv in _pileGroups)
+            {
+                bool sel = _hoverKind == Kind.Pile && _hoverSpot == kv.Key;
+                float lift = Mathf.MoveTowards(_lift[kv.Key], sel ? 0.03f : 0f, Time.unscaledDeltaTime * 0.3f);
+                _lift[kv.Key] = lift;
+                kv.Value.localPosition = new Vector3(kv.Value.localPosition.x, lift, kv.Value.localPosition.z);
+            }
+            if (_gear != null) { _gear.Lit = _ready != null; _gear.Hot = _hoverKind == Kind.Gear; }
+            UpdateLabels();
         }
 
         // ------------------------------------------------------------------ text
 
         private void BuildUi()
         {
-            _canvasGo = new GameObject("Blanket Text", typeof(Canvas));
+            _canvasGo = new GameObject("Blanket Screen", typeof(Canvas));
             var canvas = _canvasGo.GetComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay; canvas.sortingOrder = 39;
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay; canvas.sortingOrder = 45;
             var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            _name = SurvivalUi.Label(_canvasGo.transform, font, string.Empty, 26, FontStyle.Bold, Color.white, 0, 0, 800, 140, TextAnchor.UpperCenter);
-            _help = SurvivalUi.Label(_canvasGo.transform, font, string.Empty, 18, FontStyle.Normal, new Color(1f, 1f, 1f, 0.7f), 0, 0, 1000, 30, TextAnchor.UpperCenter);
+            var raw = new GameObject("Blanket", typeof(RectTransform), typeof(RawImage));
+            raw.transform.SetParent(_canvasGo.transform, false);
+            SurvivalUi.Stretch((RectTransform)raw.transform);
+            _screen = raw.GetComponent<RawImage>(); _screen.raycastTarget = false;
+
+            var vig = new GameObject("Vignette", typeof(RectTransform), typeof(RawImage));
+            vig.transform.SetParent(_canvasGo.transform, false);
+            SurvivalUi.Stretch((RectTransform)vig.transform);
+            var vr = vig.GetComponent<RawImage>(); vr.raycastTarget = false; vr.texture = VignetteTexture();
+
+            _title = Lbl(font, 30, FontStyle.Bold, 520, 50, TextAnchor.MiddleCenter);
+            _info = Lbl(font, 22, FontStyle.Normal, 560, 90, TextAnchor.UpperCenter);
+            _tip = Lbl(font, 20, FontStyle.Normal, 440, 300, TextAnchor.UpperLeft);
+            _tip.supportRichText = true;
+            _hover = Lbl(TheWayBack.Interaction.InteractionPromptView.LoadFont(), 32, FontStyle.Normal, 900, 60, TextAnchor.MiddleCenter);
+            _hover.color = new Color(0.93f, 0.9f, 0.82f, 0.85f);
+            _help = Lbl(font, 18, FontStyle.Normal, 1200, 30, TextAnchor.MiddleCenter);
+            _canvasGo.SetActive(false);
+        }
+
+        private static Texture2D _vig;
+        /// <summary>A soft dark edge round the screen, so the cloth looks lit by one lamp.</summary>
+        private static Texture2D VignetteTexture()
+        {
+            if (_vig != null) return _vig;
+            const int n = 128;
+            _vig = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, hideFlags = HideFlags.HideAndDontSave };
+            var px = new Color32[n * n];
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    float dx = (x + 0.5f) / n * 2f - 1f, dy = (y + 0.5f) / n * 2f - 1f;
+                    float d = Mathf.Sqrt(dx * dx * 0.8f + dy * dy * 1.0f);
+                    px[y * n + x] = new Color32(0, 0, 0, (byte)(Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.6f, 1.45f, d)) * 0.7f * 255f));
+                }
+            _vig.SetPixels32(px); _vig.Apply();
+            return _vig;
+        }
+
+        private readonly Dictionary<Text, Image> _backs = new Dictionary<Text, Image>();
+
+        private Text Lbl(Font font, int size, FontStyle style, float w, float h, TextAnchor a)
+        {
+            var back = new GameObject("Text Back", typeof(RectTransform), typeof(Image));
+            back.transform.SetParent(_canvasGo.transform, false);
+            var bi = back.GetComponent<Image>(); bi.color = new Color(0f, 0f, 0f, 0.55f); bi.raycastTarget = false;
+            var t = SurvivalUi.Label(_canvasGo.transform, font, string.Empty, size, style, Color.white, 0, 0, w, h, a);
+            _backs[t] = bi;
+            var sh = t.gameObject.AddComponent<Shadow>(); sh.effectColor = new Color(0f, 0f, 0f, 0.85f); sh.effectDistance = new Vector2(1.5f, -1.5f);
+            return t;
+        }
+
+        /// <summary>Places a label centred on a screen position, shrunk to its text, on a dark panel; an empty label hides itself and its panel.</summary>
+        private void Put(Text t, Vector2 screen, float w, float h)
+        {
+            _backs.TryGetValue(t, out var back);
+            bool empty = string.IsNullOrEmpty(t.text);
+            if (back != null) back.gameObject.SetActive(!empty);
+            t.enabled = !empty;
+            if (empty) return;
+            t.horizontalOverflow = HorizontalWrapMode.Wrap; t.verticalOverflow = VerticalWrapMode.Overflow;
+            SurvivalUi.Place((RectTransform)t.transform, screen.x - w * 0.5f, Screen.height - screen.y - h * 0.5f, w, h);
+            float pw = Mathf.Min(w, t.preferredWidth + 6f), ph = t.preferredHeight + 4f;
+            SurvivalUi.Place((RectTransform)t.transform, screen.x - pw * 0.5f, Screen.height - screen.y - ph * 0.5f, pw, ph);
+            if (back != null) SurvivalUi.Place((RectTransform)back.transform, screen.x - pw * 0.5f - 12f, Screen.height - screen.y - ph * 0.5f - 6f, pw + 24f, ph + 12f);
         }
 
         private void UpdateLabels()
         {
-            if (!_out || _name == null) return;
-            float w = Screen.width, h = Screen.height;
-            string text = string.Empty;
-            if (Time.unscaledTime >= _messageUntil)
+            if (_title == null) return;
+            float k = Mathf.Clamp(Screen.height / 1080f, 0.6f, 1.4f);
+            _title.fontSize = Mathf.RoundToInt(30 * k); _info.fontSize = Mathf.RoundToInt(22 * k); _hover.fontSize = Mathf.RoundToInt(32 * k); _tip.fontSize = Mathf.RoundToInt(20 * k);
+            _title.text = "CRAFTING";
+            Put(_title, _stage.LocalToScreen(BlanketLayout.TitlePos), 520 * k, 50 * k);
+
+            string info;
+            if (_ready != null)
             {
-                if (_hasTarget && _piles.TryGetValue(_target, out var p))
-                {
-                    var def = p.Def;
-                    text = def.DisplayName + (p.Count > 1 ? "  x" + p.Count : string.Empty);
-                    if (def.MaxStack > 1) text += "  (spot holds " + def.MaxStack + ")";
-                    if (!string.IsNullOrEmpty(def.Description)) text += "\n" + def.Description;
-                    if (def.IsUsable) text += "\nE  " + def.UseVerb.ToLowerInvariant();
-                }
-                else if (_piles.Count == 0) text = "You are carrying nothing.";
+                var res = ItemCatalog.Get(_ready.ResultItem);
+                info = "Click the gear to make: " + (res != null ? res.DisplayName : _ready.Name);
             }
-            _name.text = text;
-            SurvivalUi.Place((RectTransform)_name.transform, (w - 800f) * 0.5f, h * 0.7f, 800f, 140f);
-            _help.text = "Space  pick up the blanket";
-            SurvivalUi.Place((RectTransform)_help.transform, (w - 1000f) * 0.5f, h * 0.93f, 1000f, 30f);
+            else if (HasMatItems()) info = "That doesn't make anything.\nClick an item on the mat to take it back.";
+            else info = "Click items to lay them out here.";
+            _info.text = info;
+            Put(_info, _stage.LocalToScreen(BlanketLayout.InfoPos) + Vector2.down * 10f * k, 560 * k, 90 * k);
+
+            string hover = string.Empty;
+            if (Time.unscaledTime < _messageUntil) hover = _msg;
+            else if (_hoverKind == Kind.Pile) hover = Describe(_pileDefs[_hoverSpot], OnBlanket(_pileDefs[_hoverSpot].Id), true);
+            else if (_hoverKind == Kind.Mat) hover = Describe(ItemCatalog.Get(_matId[_hoverCell]), _matN[_hoverCell], false);
+            _hover.text = hover;
+            var mp = Mouse.current != null ? Mouse.current.position.ReadValue() : new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
+            float hw = Mathf.Min(900f * k, _hover.preferredWidth + 6f);
+            Put(_hover, new Vector2(Mathf.Clamp(mp.x + 30f * k + hw * 0.5f, hw * 0.5f + 16f, Screen.width - hw * 0.5f - 16f), Mathf.Clamp(mp.y - 6f * k, 40f * k, Screen.height - 40f * k)), 900 * k, 60 * k);
+
+            if (_hoverKind == Kind.Gear)
+            {
+                _tip.text = RecipeList(out _);
+                Vector2 g = _stage.LocalToScreen(BlanketLayout.GearPos);
+                float w = 470f * k;
+                Put(_tip, new Vector2(Mathf.Clamp(g.x + w * 0.5f + 90f * k, w * 0.5f + 20f, Screen.width - w * 0.5f - 20f), Mathf.Clamp(g.y + 60f * k, 160f * k, Screen.height - 160f * k)), w, 300f * k);
+            }
+            else { _tip.text = string.Empty; Put(_tip, Vector2.zero, 10f, 10f); }
+            _help.text = "Click items to lay them on the mat     Click the gear to craft     E  use     Space  put the blanket away";
+            Put(_help, new Vector2(Screen.width * 0.5f, 22f * k), 1200 * k, 30 * k);
         }
+
+        private bool HasMatItems() { for (int i = 0; i < Cells; i++) if (_matId[i] != null) return true; return false; }
+
+        /// <summary>The recipes Jack knows, one per line with their ingredients; the one complete on the mat is green, one he could make with what he carries is white, the rest grey.</summary>
+        private string RecipeList(out int lines)
+        {
+            var sb = new System.Text.StringBuilder("<b>Recipes you know</b>\n");
+            lines = 1; int shown = 0;
+            foreach (var r in RecipeBook.All)
+            {
+                if (r.Ingredients == null || !RecipeBook.IsUnlocked(r)) continue;
+                if (shown >= 9) { sb.Append("<color=#8a8a80>...</color>\n"); lines++; break; }
+                string color = r == _ready ? "#9fe08a" : (RecipeBook.CanCraft(r) ? "#ffffff" : "#8a8a80");
+                sb.Append("<color=").Append(color).Append(">").Append(r.Name).Append(":  ");
+                for (int i = 0; i < r.Ingredients.Length; i++)
+                {
+                    var ing = r.Ingredients[i]; var d = ItemCatalog.Get(ing.Item);
+                    if (i > 0) sb.Append(" + ");
+                    if (ing.Count > 1) sb.Append(ing.Count).Append(" x ");
+                    sb.Append(d != null ? d.DisplayName.ToLowerInvariant() : ing.Item);
+                }
+                sb.Append("</color>\n"); lines++; shown++;
+            }
+            if (shown == 0) { sb.Append("<color=#8a8a80>None yet. Find a page for the book.</color>\n"); lines++; }
+            return sb.ToString().TrimEnd('\n');
+        }
+
+        /// <summary>Just the name and the count, like the small typewriter line shown when Jack looks at something: "Small sticks x2".</summary>
+        private static string Describe(ItemDefinition def, int n, bool spot)
+            => def == null ? string.Empty : def.DisplayName + (n > 1 ? "  x" + n : string.Empty);
     }
 }
