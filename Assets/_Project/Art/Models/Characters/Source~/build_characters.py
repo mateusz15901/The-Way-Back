@@ -304,8 +304,8 @@ def simplify_materials(rig):
 
 # ----------------------------------------------------------------------------- face shape keys
 FACE_SHAPES = ("MouthOpen", "MouthWide", "MouthPucker", "MouthSmile")
-FACE_VERSION = 3          # bump to regenerate the shapes and mouth parts in an existing Characters.blend
-JAW_ANGLE = 0.34          # radians the jaw swings at MouthOpen = 1
+FACE_VERSION = 9          # bump to regenerate the shapes and mouth parts in an existing Characters.blend
+JAW_ANGLE = 0.30          # radians the jaw swings at MouthOpen = 1
 
 
 def _flat_material(name, rgb, rough):
@@ -345,26 +345,41 @@ def _box(cx, cy, cz, sx, sy, sz):
     return v, f
 
 
+def _jaw_key(ob, hinge, jaw_weight):
+    """MouthOpen shape key that swings the object with the same jaw rotation as the body mesh."""
+    ob.shape_key_add(name="Basis", from_mix=False)
+    key = ob.shape_key_add(name="MouthOpen", from_mix=False)
+    co = np.array([v.co[:] for v in ob.data.vertices], np.float32)
+    ang = JAW_ANGLE * jaw_weight(co[:, 0], co[:, 1], co[:, 2])
+    ry_, rz_ = co[:, 1] - hinge[1], co[:, 2] - hinge[2]
+    moved = co.copy()
+    moved[:, 1] = hinge[1] + ry_ * np.cos(ang) - rz_ * np.sin(ang)
+    moved[:, 2] = hinge[2] + ry_ * np.sin(ang) + rz_ * np.cos(ang)
+    key.data.foreach_set("co", moved.ravel())
+    key.value = 0.0
+
+
 def add_mouth_parts(rig, cx, slit, hinge, lip_front_y, mouth_w, jaw_weight):
     """Dark mouth cavity behind the lips plus upper and lower teeth, so an open mouth shows an inside instead of
     skin. The cavity and the upper teeth follow the head; the lower teeth carry their own MouthOpen shape key that
     swings with the same jaw rotation as the body mesh (they must share the shape key name so CharacterLipSync
     drives them together)."""
     n = rig.name
-    yc = lip_front_y + 0.052                                         # centre of the dental arc, behind the lips
+    yc = lip_front_y + 0.031                                         # centre of the dental arc: its front sits just in front of the dark card
     # cavity: a flattened ellipsoid, darker than anything else on the face
-    rx, ry, rz = mouth_w * 0.42, 0.030, 0.024
+    rx, ry, rz = mouth_w * 0.40, 0.004, 0.0085
     verts, faces, rings, segs = [], [], 8, 14
     for i in range(rings + 1):
         th = np.pi * i / rings
         for j in range(segs):
             ph = 2 * np.pi * j / segs
-            verts.append((cx + rx * np.sin(th) * np.cos(ph), yc + 0.004 + ry * np.sin(th) * np.sin(ph), slit - 0.004 + rz * np.cos(th)))
+            verts.append((cx + rx * np.sin(th) * np.cos(ph), lip_front_y + 0.0155 + ry * np.sin(th) * np.sin(ph), slit - 0.0010 + rz * np.cos(th)))
     for i in range(rings):
         for j in range(segs):
             a, b = i * segs + j, i * segs + (j + 1) % segs
             faces.append((a, b, b + segs, a + segs))
-    _mouth_object(rig, n + "_MouthInside", verts, faces, _flat_material("M_MouthInside", (0.018, 0.004, 0.004), 0.9))
+    card = _mouth_object(rig, n + "_MouthInside", verts, faces, _flat_material("M_MouthInside", (0.018, 0.004, 0.004), 0.9))
+    _jaw_key(card, hinge, jaw_weight)                                  # its lower half drops with the jaw: a dark mouth that grows as it opens
 
     teeth = _flat_material("M_Teeth", (0.80, 0.77, 0.68), 0.45)
     arc_r, count = 0.021, 6
@@ -380,16 +395,7 @@ def add_mouth_parts(rig, cx, slit, hinge, lip_front_y, mouth_w, jaw_weight):
             faces += [tuple(i + off for i in face) for face in f]
         ob = _mouth_object(rig, f"{n}_Teeth{tag}", verts, faces, teeth)
         if shifted:
-            ob.shape_key_add(name="Basis", from_mix=False)
-            key = ob.shape_key_add(name="MouthOpen", from_mix=False)
-            co = np.array([v.co[:] for v in ob.data.vertices], np.float32)
-            ang = JAW_ANGLE * jaw_weight(co[:, 0], co[:, 1], co[:, 2])
-            ry_, rz_ = co[:, 1] - hinge[1], co[:, 2] - hinge[2]
-            moved = co.copy()
-            moved[:, 1] = hinge[1] + ry_ * np.cos(ang) - rz_ * np.sin(ang)
-            moved[:, 2] = hinge[2] + ry_ * np.sin(ang) + rz_ * np.cos(ang)
-            key.data.foreach_set("co", moved.ravel())
-            key.value = 0.0
+            _jaw_key(ob, hinge, jaw_weight)
 
 
 def _smooth(a, e0, e1):
@@ -459,17 +465,23 @@ def add_face_shapes(rig):
     # ---- MouthOpen: weighted rotation of the lower face about the jaw hinge (X axis)
     def jaw_weight(px, py, pz):
         front = _smooth(py, hinge[1] - 0.005, hinge[1] - 0.045)           # in front of the ears only
-        below = _smooth(pz, slit + 0.003, slit - 0.007)                   # lower lip and jaw, not the upper lip
+        below = _smooth(pz, slit - 0.0005, slit - 0.0030)             # the whole lower lip moves rigidly with the jaw, the upper lip not at all
         under = _smooth(pz, chin_z - 0.045, chin_z + 0.004)               # throat fades out under the chin
         side = 1.0 - 0.65 * _smooth(np.abs(px - cx), 0.04, 0.085)         # cheeks follow less than the middle
-        return (front * below * under * side).astype(np.float32)
+        corner_f = 1.0 - 0.2 * _smooth(np.abs(px - cx), 0.3 * mouth_w, 0.7 * mouth_w) * _smooth(np.abs(pz - slit), 0.024, 0.008)  # mouth corners stay put: oval opening
+        return (front * below * under * side * corner_f).astype(np.float32)
 
     w_jaw = jaw_weight(x, y, z)
+    inside = _smooth(y, float(L[:, 1].min()) + 0.0105, float(L[:, 1].min()) + 0.0145) * _smooth(np.abs(x - cx), 0.5 * mouth_w, 0.3 * mouth_w) \
+        * _smooth(z, slit - 0.034, slit - 0.022) * _smooth(z, slit - 0.0005, slit - 0.0035)
+    w_jaw = (w_jaw * (1.0 - 0.6 * inside)).astype(np.float32)   # tongue and mouth floor stay behind the dropping lip
     ang = JAW_ANGLE * w_jaw
     rel_y, rel_z = y - hinge[1], z - hinge[2]
     jaw = co.copy()
     jaw[:, 1] = hinge[1] + rel_y * np.cos(ang) - rel_z * np.sin(ang)
     jaw[:, 2] = hinge[2] + rel_y * np.sin(ang) + rel_z * np.cos(ang)
+    behind = (y > float(L[:, 1].min()) + 0.011) & (np.abs(x - cx) < 0.5 * mouth_w) & (z < slit) & (z > slit - 0.036)
+    jaw[:, 1] = np.where(behind, np.maximum(jaw[:, 1], float(L[:, 1].min()) + 0.026), jaw[:, 1])   # nothing inside the mouth swings out past the lips
 
     # ---- Mouth-area falloff for the lip shapes: 1 at the mouth centre, 0 about 4.5 cm out, front of the face only
     r = np.sqrt(((x - cx) / (0.5 * mouth_w + 0.016)) ** 2 + ((z - slit) / 0.036) ** 2)
@@ -526,7 +538,7 @@ def render_face_shapes(rig, outdir):
     cam_d.lens = 85
     cam = bpy.data.objects.new("FaceCam", cam_d)
     sc.collection.objects.link(cam)
-    cam.location = centre + Vector((0.35, -0.75, 0.0))                 # three-quarter view from the front
+    cam.location = centre + (Vector((0.0, -0.30, -0.19)) if os.environ.get("FACEFRONT") else Vector((0.35, -0.75, 0.0)))   # three-quarter view from the front (FACEFRONT: straight on, close)
     cam.rotation_euler = (centre - cam.location).to_track_quat('-Z', 'Y').to_euler()
     sc.camera = cam
     lights = []
