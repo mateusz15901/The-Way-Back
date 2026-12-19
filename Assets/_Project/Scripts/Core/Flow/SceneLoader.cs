@@ -83,9 +83,11 @@ namespace TheWayBack.Core.Flow
 
             if (screen != null)
             {
+                // Do NOT call Shader.WarmupAllShaders() here: it compiles every loaded shader, including
+                // URP/Terrain/Shader Graph fallback shaders whose keyword spaces do not match, and floods the
+                // console with "State comes from an incompatible keyword space" errors.
                 screen.Report(0.68f, "Compiling shaders");
                 yield return null; yield return null;
-                Shader.WarmupAllShaders();
                 screen.Report(0.82f, "Preparing materials and audio");
                 yield return null;
                 var unload = Resources.UnloadUnusedAssets();
