@@ -5,6 +5,7 @@ using UnityEngine;
 using TheWayBack.Audio;
 using TheWayBack.Core;
 using TheWayBack.Interaction;
+using TheWayBack.Player;
 
 namespace TheWayOut.Jack.Survival
 {
@@ -136,6 +137,125 @@ namespace TheWayOut.Jack.Survival
             return b.center;
         }
 
+        // ------------------------------------------------------------------ bending down: so a low item is reached by a body that bends, not an arm that stretches
+
+        private Transform _pivot;
+        private Vector3 _pivotHome;
+        private float _pitchHome;
+        private bool _dipped;
+
+        private bool FindPivot()
+        {
+            var fpc = FindFirstObjectByType<FirstPersonController>();
+            Transform t = _cam.transform;
+            while (fpc != null && t.parent != null && t.parent != fpc.transform) t = t.parent;
+            if (fpc == null || t.parent != fpc.transform) return false;
+            _pivot = t;
+            _pivotHome = t.localPosition;
+            _pitchHome = fpc.Pitch;
+            return true;
+        }
+
+        /// <summary>Crouches the camera (and tilts it down) so <paramref name="target"/> ends up about 0.5 m below the eyes, then returns.</summary>
+        private IEnumerator Dip(Vector3 target, float seconds)
+        {
+            _dipped = false;
+            if (!FindPivot()) yield break;
+            float below = _cam.transform.position.y - target.y;
+            float down = Mathf.Clamp(below - 0.5f, 0f, 0.8f);
+            if (down < 0.08f) yield break;                                   // within comfortable reach already
+            _dipped = true;
+            Vector3 flat = target - _cam.transform.position; flat.y = 0f;
+            float pitchGoal = Mathf.Clamp(Mathf.Atan2(below - down, Mathf.Max(0.25f, flat.magnitude)) * Mathf.Rad2Deg, _pitchHome, 60f);
+            for (float t = 0f; t < seconds; t += Time.unscaledDeltaTime)
+            {
+                float k = Smooth(t / seconds);
+                _pivot.localPosition = _pivotHome + Vector3.down * (down * k);
+                _pivot.localRotation = Quaternion.Euler(Mathf.Lerp(_pitchHome, pitchGoal, k), 0f, 0f);
+                yield return null;
+            }
+            _pivot.localPosition = _pivotHome + Vector3.down * down;
+            _pivot.localRotation = Quaternion.Euler(pitchGoal, 0f, 0f);
+            _dipDown = down; _dipPitch = pitchGoal;
+        }
+
+        private float _dipDown, _dipPitch;
+
+        private IEnumerator Rise(float seconds)
+        {
+            if (!_dipped || _pivot == null) yield break;
+            for (float t = 0f; t < seconds; t += Time.unscaledDeltaTime)
+            {
+                float k = 1f - Smooth(t / seconds);
+                _pivot.localPosition = _pivotHome + Vector3.down * (_dipDown * k);
+                _pivot.localRotation = Quaternion.Euler(Mathf.Lerp(_pitchHome, _dipPitch, k), 0f, 0f);
+                yield return null;
+            }
+            _pivot.localPosition = _pivotHome;
+            _pivot.localRotation = Quaternion.Euler(_pitchHome, 0f, 0f);
+            _dipped = false;
+        }
+
+        // ------------------------------------------------------------------ knocked down by the cellar door (see PinnedDoor)
+
+        /// <summary>True if the camera rig and hands needed for the "door falls on Jack" scene are available.</summary>
+        public bool CanKnockDown => !_busy && Camera.main != null && EnsureHands() && FindPivot();
+
+        /// <summary>Jack is hit and goes down: controls lock, the camera drops to the floor and looks up at what is on top of him.</summary>
+        public IEnumerator Collapse(float seconds)
+        {
+            _busy = true;
+            Lock();
+            if (!EnsureHands() || !FindPivot()) yield break;
+            _dipped = true; _dipDown = 1.25f; _dipPitch = -40f;
+            for (float t = 0f; t < seconds; t += Time.unscaledDeltaTime)
+            {
+                float k = Mathf.Clamp01(t / seconds); k *= k;               // a fall: slow start, hard end
+                _pivot.localPosition = _pivotHome + Vector3.down * (_dipDown * k);
+                _pivot.localRotation = Quaternion.Euler(Mathf.Lerp(_pitchHome, _dipPitch, k), 0f, 0f);
+                yield return null;
+            }
+            // a little jolt as he lands
+            for (float t = 0f; t < 0.25f; t += Time.unscaledDeltaTime)
+            {
+                float a = (1f - t / 0.25f) * 0.04f;
+                _pivot.localPosition = _pivotHome + Vector3.down * _dipDown + new Vector3(Mathf.Sin(t * 70f), Mathf.Cos(t * 55f), 0f) * a;
+                yield return null;
+            }
+            _pivot.localPosition = _pivotHome + Vector3.down * _dipDown;
+            _pivot.localRotation = Quaternion.Euler(_dipPitch, 0f, 0f);
+        }
+
+        /// <summary>Both hands come up and shove the door away; <paramref name="progress"/> gets 0..1 so the caller can move the door with the push.</summary>
+        public IEnumerator PushHands(float seconds, Action<float> progress)
+        {
+            Show(_left, true); Show(_right, true);
+            _left.Rig?.SetPose("relaxed", true); _right.Rig?.SetPose("relaxed", true);
+            for (float t = 0f; t < seconds; t += Time.unscaledDeltaTime)
+            {
+                float k = Mathf.Clamp01(t / seconds);
+                float lift = Smooth(k * 3f);                       // hands come up first
+                float shove = Smooth((k - 0.3f) / 0.7f);           // then push
+                foreach (var h in new[] { _left, _right })
+                {
+                    Vector3 wrist = new Vector3(0.11f * h.Sign, Mathf.Lerp(-0.4f, -0.02f, lift), Mathf.Lerp(0.1f, 0.3f, lift) + 0.12f * shove);
+                    Place(h, wrist, new Vector3(0f, 0.75f, 0.65f), new Vector3(0f, 0.3f, -1f));
+                }
+                progress?.Invoke(shove);
+                yield return null;
+            }
+            progress?.Invoke(1f);
+            Show(_left, false); Show(_right, false);
+        }
+
+        /// <summary>He gets up: the camera comes back to where it was and the player gets the controls back.</summary>
+        public IEnumerator StandUp(float seconds)
+        {
+            yield return Rise(seconds);
+            Unlock();
+            _busy = false;
+        }
+
         // ------------------------------------------------------------------ pickup: reach, grab, lift off, pocket
 
         private bool StartPickup(string itemId, GameObject visual, Action done)
@@ -150,6 +270,7 @@ namespace TheWayOut.Jack.Survival
             _busy = true;
             Lock();
             var hand = _right;
+            yield return Dip(CentreOf(visual), 0.35f);
             Show(hand, true);
             hand.Rig?.SetPose("relaxed", true);
             Transform ct = _cam.transform;
@@ -194,6 +315,7 @@ namespace TheWayOut.Jack.Survival
             }
             if (visual != null) visual.transform.localScale = startScale;
             Show(hand, false);
+            yield return Rise(0.3f);
             Unlock();
             _busy = false;
             done?.Invoke();
@@ -229,6 +351,7 @@ namespace TheWayOut.Jack.Survival
         {
             _busy = true;
             Lock();
+            yield return Dip(pin.position, 0.35f);
             Transform ct = _cam.transform;
             Show(_left, true); Show(_right, true);
             _left.Rig?.SetPose("grip_torch", true); _right.Rig?.SetPose("grip_torch", true);
@@ -301,6 +424,7 @@ namespace TheWayOut.Jack.Survival
             pin.position = pinStart;
             Destroy(driver); Destroy(hammer);
             Show(_left, false); Show(_right, false);
+            yield return Rise(0.35f);
             Unlock();
             _busy = false;
             done?.Invoke();

@@ -25,6 +25,9 @@ namespace TheWayBack.Player
 
         public bool IsOn => _isOn;
 
+        /// <summary>The beam's light, so a held torch model can copy its settings and take over as the light source.</summary>
+        public Light Beam => lightSource;
+
         private void Awake()
         {
             if (input == null) input = GetComponentInParent<PlayerInputReader>();

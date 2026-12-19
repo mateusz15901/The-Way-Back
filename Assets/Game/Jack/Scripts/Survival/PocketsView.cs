@@ -15,7 +15,7 @@ namespace TheWayOut.Jack.Survival
     /// <para>
     /// How it is built, and why: no skeleton posing and no full-body model (that put the camera inside the shirt). A small "viewmodel" is
     /// parented to the camera at fixed positions, like the watch: <c>Resources/TheWayOut/Pockets/JeansLegs.fbx</c> (the jeans part of Jack's suit mesh,
-    /// hips to mid-calf, real texture and pocket stitching, plus a few marker empties), a plain tee hem over the open waist, and the real first-person
+    /// hips to mid-calf, real texture and pocket stitching, plus a few marker empties), the real first-person
     /// arm model with a sleeve, placed so the wrist is at the pocket mouth and the fingers dive into the cloth (the thigh hides them). The legs are placed where
     /// Jack's own body is (pelvis below the eyes, standing on the floor found by a raycast, shoes included) and the head dips far enough to look at his lap, so the jeans
     /// come out of the bottom of the view and run away to the floor. Both pockets are on the one static mesh; only the arm changes side, so there is no mirroring.
@@ -31,7 +31,7 @@ namespace TheWayOut.Jack.Survival
         private const float MaxPitch = 75f;
         private const float PelvisHeight = 0.95f; // pelvis marker height above the soles in the leg model, metres
         private const float EyeFallback = 1.6f;   // eye height above the floor if the floor can not be found
-        private const float BodyBack = 0.08f;     // the eyes sit this far in front of the pelvis
+        private const float BodyBack = 0.2f;      // the eyes sit this far in front of the pelvis (head leaning forward to look at the lap): puts the waist opening out of view and the pocket at the centre
         private const float ShoulderDrop = 0.25f; // shoulder this far below the eyes
         private const float ShoulderOut = 0.2f;   // and this far to the side
         private const float SlideDown = 0.45f;    // how far below the view the legs wait, in metres
@@ -43,7 +43,7 @@ namespace TheWayOut.Jack.Survival
         private const string ShoeTexture = "TheWayOut/Pockets/shoes_diffuse";
 
         // ---- floating name, camera space, right pocket (left mirrors x) ----
-        private static readonly Vector3 LabelSpot = new Vector3(0.0f, -0.07f, 0.5f);
+        private static readonly Vector3 LabelSpot = new Vector3(-0.05f, -0.03f, 0.5f);
         private const float TextSize = 0.0016f;
 
         private class Side
@@ -62,7 +62,7 @@ namespace TheWayOut.Jack.Survival
         private Camera _cam;
         private Transform _pivot, _root;
         private TextMesh _label;
-        private Transform _leg, _hem;
+        private Transform _leg;
         private Vector3 _origin0, _up0, _front0;           // pelvis markers in the leg model's own space
         private Side _shown;                                 // the side whose pocket the legs are currently laid out for
         private float _eyeHeight = EyeFallback;
@@ -371,16 +371,7 @@ namespace TheWayOut.Jack.Survival
             _right.Mouth0 = rightIsA ? a : b;
             _left.Mouth0 = rightIsA ? b : a;
 
-            // A plain tee hem over the open waist so the jeans do not end in thin air.
-            var hem = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            Object.Destroy(hem.GetComponent<Collider>());
-            hem.name = "Tee Hem";
-            hem.transform.SetParent(_root, false);
-            var hr = hem.GetComponent<Renderer>();
-            hr.sharedMaterial = SurvivalUi.Mat(new Color(0.62f, 0.62f, 0.6f), false);
-            hr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; hr.receiveShadows = false;
-            _hem = hem.transform;
-            _leg.gameObject.SetActive(false); _hem.gameObject.SetActive(false);
+            _leg.gameObject.SetActive(false);
         }
 
         private static Material LegMat(string texture)
@@ -430,7 +421,7 @@ namespace TheWayOut.Jack.Survival
 
             bool legsOn = _la > 0.001f, armOn = _a > 0.001f;
             _root.gameObject.SetActive(_t > 0.001f || legsOn);
-            if (_leg != null) { _leg.gameObject.SetActive(legsOn); _hem.gameObject.SetActive(legsOn); }
+            if (_leg != null) _leg.gameObject.SetActive(legsOn);
             foreach (var side in new[] { _right, _left })
             {
                 bool on = armOn && side == s;
@@ -458,9 +449,6 @@ namespace TheWayOut.Jack.Survival
                 Quaternion rot = body * Quaternion.Inverse(Quaternion.LookRotation(_front0, _up0));
                 _leg.localRotation = rot;
                 _leg.localPosition = pelvis - rot * _origin0;
-                _hem.localRotation = body;
-                _hem.localPosition = pelvis + upW * 0.26f + frontW * 0.125f;
-                _hem.localScale = new Vector3(0.42f, 0.4f, 0.03f);
             }
             Vector3 mouth = _leg != null ? _leg.localPosition + _leg.localRotation * s.Mouth0 : pelvis;
             Vector3 rightW = Vector3.Cross(upW, frontW);   // left-handed: right = up x forward
