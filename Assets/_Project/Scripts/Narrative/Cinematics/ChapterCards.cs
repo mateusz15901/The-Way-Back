@@ -46,7 +46,19 @@ namespace TheWayBack.Narrative
 
         // ------------------------------------------------------------------ runtime
 
+        private const int BodySize = 32, SubSize = 22, NameSize = 64;
+
         private static ChapterCards _instance;
+        private AudioSource _audio;
+        private AudioClip[] _ticks;
+        private AudioClip _space, _carriage, _bell;
+
+        private static Font LoadFont()
+        {
+            // Courier Prime (OFL), shared Resources folder; falls back to the built-in font if it is missing.
+            var f = Resources.Load<Font>("TheWayOut/Fonts/CourierPrime-Regular");
+            return f != null ? f : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        }
 
         private CanvasGroup _root;
         private Text _text;
@@ -87,17 +99,86 @@ namespace TheWayBack.Narrative
             bg.raycastTarget = true; // swallows clicks on the menu underneath
             Stretch(bg.rectTransform);
 
-            _text = MakeText(canvasGo.transform, "Text", 54, TextAnchor.MiddleCenter, 0.5f);
-            _sub = MakeText(canvasGo.transform, "Sub", 30, TextAnchor.UpperCenter, 0.4f);
+            _text = MakeText(canvasGo.transform, "Text", BodySize, TextAnchor.MiddleCenter, 0.5f);
+            _sub = MakeText(canvasGo.transform, "Sub", SubSize, TextAnchor.UpperCenter, 0.4f);
             _sub.color = new Color(0.62f, 0.62f, 0.62f, 1f);
+            _audio = gameObject.AddComponent<AudioSource>();
+            _audio.playOnAwake = false;
+            _audio.spatialBlend = 0f;
+            _audio.ignoreListenerPause = true; // still audible while the world is frozen under the Jack card
+            BuildSounds();
             Hide();
+        }
+
+        // ------------------------------------------------------------------ typewriter sounds (synthesised)
+
+        private void BuildSounds()
+        {
+            _ticks = new AudioClip[4];
+            for (int i = 0; i < _ticks.Length; i++) _ticks[i] = Clack("tick" + i, 0.05f, 1800f + i * 260f, 150f + i * 12f, 0.55f, 70 + i);
+            _space = Clack("space", 0.07f, 900f, 95f, 0.5f, 90);
+            _carriage = Clack("return", 0.16f, 700f, 70f, 0.8f, 99);
+            _bell = Bell();
+        }
+
+        private static AudioClip Clack(string name, float seconds, float clickHz, float thumpHz, float gain, int seed)
+        {
+            const int rate = 44100;
+            int n = (int)(seconds * rate);
+            var data = new float[n];
+            var rng = new System.Random(seed);
+            float prev = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)rate;
+                float noise = (float)(rng.NextDouble() * 2.0 - 1.0);
+                float hp = noise - prev; // crude high-pass: a sharp metallic click
+                prev = noise;
+                float click = hp * Mathf.Exp(-t * clickHz * 0.22f);
+                float thump = Mathf.Sin(2f * Mathf.PI * thumpHz * t) * Mathf.Exp(-t * 90f);
+                data[i] = Mathf.Clamp((click * 0.6f + thump * 0.8f) * gain, -1f, 1f);
+            }
+            var clip = AudioClip.Create(name, n, 1, rate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        private static AudioClip Bell()
+        {
+            const int rate = 44100;
+            int n = (int)(1.1f * rate);
+            var data = new float[n];
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)rate;
+                float env = Mathf.Exp(-t * 4.5f);
+                data[i] = (Mathf.Sin(2f * Mathf.PI * 2350f * t) * 0.5f + Mathf.Sin(2f * Mathf.PI * 3520f * t) * 0.25f) * env * 0.35f;
+            }
+            var clip = AudioClip.Create("bell", n, 1, rate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        private void Play(AudioClip clip, float volume)
+        {
+            if (_audio == null || clip == null) return;
+            _audio.pitch = UnityEngine.Random.Range(0.94f, 1.06f);
+            _audio.PlayOneShot(clip, volume);
+        }
+
+        private static void Tick(char c)
+        {
+            if (_instance == null) return;
+            if (c == '\n') _instance.Play(_instance._carriage, 0.7f);
+            else if (c == ' ') _instance.Play(_instance._space, 0.35f);
+            else _instance.Play(_instance._ticks[UnityEngine.Random.Range(0, _instance._ticks.Length)], 0.5f);
         }
 
         private static Text MakeText(Transform parent, string name, int size, TextAnchor anchor, float yAnchor)
         {
             var t = new GameObject(name).AddComponent<Text>();
             t.transform.SetParent(parent, false);
-            t.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            t.font = LoadFont();
             t.fontSize = size;
             t.alignment = anchor;
             t.color = new Color(0.9f, 0.9f, 0.9f, 1f);
@@ -196,7 +277,7 @@ namespace TheWayBack.Narrative
             _running = true;
             ControlLocks.Add(this);
             _text.text = JackName;
-            _text.fontSize = 110;
+            _text.fontSize = NameSize;
             _text.rectTransform.anchorMin = new Vector2(0.15f, 0.55f);
             _text.rectTransform.anchorMax = new Vector2(0.85f, 0.55f);
             _sub.text = JackStamp + "\n" + JackPlace;
@@ -219,7 +300,7 @@ namespace TheWayBack.Narrative
 
             SetFrozen(false);
             ControlLocks.Remove(this);
-            _text.fontSize = 54;
+            _text.fontSize = BodySize;
             _text.rectTransform.anchorMin = new Vector2(0.15f, 0.5f);
             _text.rectTransform.anchorMax = new Vector2(0.85f, 0.5f);
             yield return Alpha(_root, 1f, 0f, 1.5f);
@@ -249,18 +330,29 @@ namespace TheWayBack.Narrative
         {
             t.color = Fade(t.color, 1f);
             t.supportRichText = true;
+            const string hide = "<color=#00000000>";
             int shown = 0;
             float clock = 0f;
             while (shown < full.Length)
             {
                 clock += Time.unscaledDeltaTime;
-                if (clock > 0.4f && AnyPress()) shown = full.Length;
-                else shown = Mathf.Min(full.Length, Mathf.FloorToInt(clock * charsPerSecond));
-                // The not-yet-typed rest stays in the text, invisible, so the centred layout doesn't shift.
-                t.text = full.Substring(0, shown) + "<color=#00000000>" + full.Substring(shown) + "</color>";
+                int target = Mathf.Min(full.Length, Mathf.FloorToInt(clock * charsPerSecond));
+                if (clock > 0.4f && AnyPress()) { shown = full.Length; }
+                else
+                {
+                    // One key sound per letter typed this frame, never more than 2 at once.
+                    int sounds = 0;
+                    for (; shown < target; shown++)
+                        if (sounds++ < 2) Tick(full[shown]);
+                }
+                // A dot-style cursor sits after the last typed letter; the untyped rest is invisible, so the
+                // centred layout stays put.
+                string cursor = shown < full.Length && Mathf.FloorToInt(clock * 6f) % 2 == 0 ? "." : " ";
+                t.text = shown < full.Length ? full.Substring(0, shown) + cursor + hide + full.Substring(shown) + "</color>" : full;
                 yield return null;
             }
             t.text = full;
+            if (_instance != null && full.Length > 0) _instance.Play(_instance._bell, 0.25f);
         }
 
         private static IEnumerator WaitSkippable(float seconds)
