@@ -76,6 +76,11 @@ namespace TheWayOut.Jack.EditorTools
             data.alphamapResolution = 512;
             data.baseMapResolution = 512;
             data.SetDetailResolution(512, 16);
+            // A slow night breeze through the grass (terrain grass sways on its own; cheap).
+            data.wavingGrassStrength = 0.25f;
+            data.wavingGrassSpeed = 0.18f;
+            data.wavingGrassAmount = 0.35f;
+            data.wavingGrassTint = new Color(0.62f, 0.66f, 0.6f);
             data.size = new Vector3(TerrainSize, TerrainHeight, TerrainSize);
             Vector3 origin = new Vector3(_houseRect.center.x - TerrainSize / 2f, TerrainBase, _houseRect.center.y - TerrainSize / 2f);
 
@@ -136,7 +141,9 @@ namespace TheWayOut.Jack.EditorTools
 
             // Grass: patchy, more in the open round the house than under the trees, none on the track or under the house.
             var grassTex = AssetDatabase.LoadAssetAtPath<Texture2D>(ForestRoot + "/Textures/Grass_BaseColor.png");
-            if (grassTex != null)
+            // Off: Unity's terrain grass billboards rendered as solid black patches in the moonlight (seen in test renders
+            // with every other plant, fern and shadow ruled out). The 3D grass clumps in Undergrowth cover the ground instead.
+            if (TerrainGrass && grassTex != null)
             {
                 data.detailPrototypes = new[]
                 {
@@ -189,6 +196,8 @@ namespace TheWayOut.Jack.EditorTools
             _terrain.drawInstanced = true;
             go.isStatic = true;
         }
+
+        private static readonly bool TerrainGrass = false;
 
         private static TerrainLayer Layer(string set, float tileMetres)
         {
@@ -331,8 +340,8 @@ namespace TheWayOut.Jack.EditorTools
             float R() => (float)rng.NextDouble();
             Vector2 c = _houseRect.center;
 
-            var fernMat = Lit("M_Forest_Fern", LoadTexture($"{PolyRoot}/Props/fern_02/fern_02_BaseColor"), new Color(0.62f, 0.68f, 0.56f), 0.1f,
-                LoadTexture($"{PolyRoot}/Props/fern_02/fern_02_Normal"));
+            var fernMat = Lit("M_Forest_Fern", LoadTexture($"{PolyRoot}/Props/fern_02/fern_02_BaseColor"), new Color(1.0f, 1.08f, 0.9f), 0.1f,
+                null);   // no normal map: seen from behind it turned whole drifts black at night
             Cutout(fernMat, 0.45f);
             fernMat.SetFloat("_Cull", 0f);
             fernMat.doubleSidedGI = true;
@@ -353,6 +362,8 @@ namespace TheWayOut.Jack.EditorTools
                         height: byHeight ? size : 0f, longest: byHeight ? 0f : size, collider: collider, extraYaw: R() * 360f);
                     if (go == null) return;
                     if (swap != null) foreach (var rr in go.GetComponentsInChildren<Renderer>()) { var m = rr.sharedMaterials; for (int i = 0; i < m.Length; i++) m[i] = swap; rr.sharedMaterials = m; }
+                    // Small walk-through clutter (ferns, twigs) casts no moon shadow: at a low moon those shadows were long black blots.
+                    if (!collider) foreach (var rr in go.GetComponentsInChildren<Renderer>()) rr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                     if (tiltToGround)
                     {
                         Vector3 nrm = _terrain != null ? _terrain.terrainData.GetInterpolatedNormal(

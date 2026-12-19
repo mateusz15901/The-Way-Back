@@ -6,7 +6,8 @@
         "TheWayBack.Audio",
         "TheWayBack.Player",
         "TheWayBack.Interaction",
-        "TheWayBack.Narrative"
+        "TheWayBack.Narrative",
+        "UnityEngine.UI"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

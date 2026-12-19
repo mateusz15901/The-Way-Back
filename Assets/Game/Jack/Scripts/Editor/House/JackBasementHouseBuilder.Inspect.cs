@@ -130,6 +130,8 @@ namespace TheWayOut.Jack.EditorTools
             ("23_forest_track", new Vector3(5.4f, 2.2f, -9f), new Vector3(4.0f, 1.0f, -40f)),
             ("24_forest_to_house", new Vector3(16f, 3.0f, -24f), new Vector3(5.6f, 2.0f, 3.0f)),
             ("25_forest_floor", new Vector3(-12f, 1.8f, -4f), new Vector3(-22f, 0.0f, -14f)),
+            ("26_yard_to_moon", new Vector3(5.2f, 1.7f, -6f), new Vector3(19.8f, 10.4f, -16.5f)),
+            ("27_treeline_back", new Vector3(-4f, 1.7f, -16f), new Vector3(5.2f, 2.0f, 0f)),
         };
 
         private static void Shoot(string outDir, StringBuilder report)
@@ -175,6 +177,16 @@ namespace TheWayOut.Jack.EditorTools
                     File.WriteAllBytes(file, tex.EncodeToJPG(80));
                 }
                 report.AppendLine($"  {name}");
+            }
+            // Sky check: what the skybox is, and the moon view at a few exposures (to calibrate the night sky).
+            var sky = RenderSettings.skybox;
+            if (sky == null) report.AppendLine("  sky: none");
+            else
+            {
+                var st = sky.HasProperty("_MainTex") ? sky.GetTexture("_MainTex") as Texture2D : null;
+                string texInfo = st == null ? "none" : st.name + " " + st.format + " " + st.width + "x" + st.height;
+                float exposure = sky.HasProperty("_Exposure") ? sky.GetFloat("_Exposure") : -1f;
+                report.AppendLine($"  sky: {sky.name} shader={sky.shader.name} supported={sky.shader.isSupported} tex={texInfo} exposure={exposure} fog={RenderSettings.fogColor}");
             }
             cam.targetTexture = null;
             Object.DestroyImmediate(rt);

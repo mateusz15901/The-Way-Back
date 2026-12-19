@@ -14,13 +14,24 @@ namespace TheWayOut.Jack.EditorTools
         private const string Root = "Assets/Game/Jack/Art/Forest/";
 
         // Bump when the rules change so the files are reimported with them.
-        public override uint GetVersion() => 2;
+        public override uint GetVersion() => 3;
 
         private void OnPreprocessTexture()
         {
             if (!assetPath.StartsWith(Root) || assetPath.Contains("~/")) return;
             var importer = (TextureImporter)assetImporter;
             string file = System.IO.Path.GetFileNameWithoutExtension(assetPath);
+            if (assetPath.Contains("/Sky/"))
+            {
+                // Night sky panorama for the skybox: HDR, no mips (they seam at the wrap), wraps round horizontally.
+                importer.textureType = TextureImporterType.Default;
+                importer.mipmapEnabled = false;
+                importer.maxTextureSize = 2048;
+                importer.textureCompression = TextureImporterCompression.CompressedHQ;
+                importer.wrapModeU = TextureWrapMode.Repeat;
+                importer.wrapModeV = TextureWrapMode.Clamp;
+                return;
+            }
             bool card = file.StartsWith("FirBranch") || file.StartsWith("Grass") || (file.StartsWith("Plant_") && file.EndsWith("_BaseColor")) || file.StartsWith("Mist");
 
             importer.mipmapEnabled = true;

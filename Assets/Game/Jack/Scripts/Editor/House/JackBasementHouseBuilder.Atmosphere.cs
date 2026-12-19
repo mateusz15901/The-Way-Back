@@ -16,10 +16,43 @@ namespace TheWayOut.Jack.EditorTools
     {
         private static void BuildAtmosphere(Transform parent)
         {
+            BuildSky();
+            Group(parent, "Sky Camera", Vector3.zero).AddComponent<SkyCamera>();
             var mist = BuildGroundMist(parent);
             var quality = Group(parent, "Forest Quality", Vector3.zero).AddComponent<ForestQuality>();
             Set(quality, "terrain", _terrain);
             SetObjects(quality, "atmosphere", new Object[] { mist });
+        }
+
+        // ------------------------------------------------------------------ night sky
+
+        /// <summary>Towards the moon in the sky panorama (Poly Haven kloppenheim_02, moon at about 17 degrees; raised to 26 here).</summary>
+        private static readonly Vector3 MoonDirection = new Vector3(0.731f, 0.438f, -0.523f).normalized;
+
+        /// <summary>
+        /// A real night sky (CC0 HDRI with stars and a low moon) instead of a flat colour, kept dim; the fog colour is
+        /// matched to the sky's horizon so distant trees fade into the sky instead of standing out as black cut-outs.
+        /// </summary>
+        private static void BuildSky()
+        {
+            var tex = AssetDatabase.LoadAssetAtPath<Texture>(ForestRoot + "/Sky/NightSky_Kloppenheim02.hdr");
+            if (tex == null) { Debug.LogWarning("[JackHouse] Night sky panorama missing; keeping the flat sky."); return; }
+            string path = $"{GeneratedFolder}/M_NightSky.mat";
+            ProjectPathsEnsure();
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m == null)
+            {
+                m = new Material(Shader.Find("Skybox/Panoramic"));
+                AssetDatabase.CreateAsset(m, path);
+            }
+            m.SetTexture("_MainTex", tex);
+            m.SetFloat("_Exposure", 0.35f);   // calibrated from test renders: stars show, tree tops stand dark against the sky
+            m.SetFloat("_Rotation", 0f);
+            m.SetFloat("_Mapping", 1f);        // latitude-longitude
+            m.SetFloat("_ImageType", 0f);      // 360 degrees
+            EditorUtility.SetDirty(m);
+            RenderSettings.skybox = m;
+            RenderSettings.fogColor = new Color(0.105f, 0.12f, 0.145f);   // a little darker than the horizon, so far trees fade but keep their outline
         }
 
         // ------------------------------------------------------------------ ground mist

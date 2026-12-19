@@ -165,10 +165,61 @@ namespace TheWayOut.Jack.EditorTools
             SetObjects(visit, "headlights", lights);
             SetObjects(visit, "beams", beams.ToArray());
 
-            var key = FindDeep(_upper, "Pickup_FrontDoorKey");
-            var pickup = key != null ? key.GetComponent<PickupItem>() : null;
-            if (pickup == null) { Debug.LogWarning("[JackHouse] No front door key pickup found; the car will never come."); return; }
-            AddListener(pickup, "onInteract", visit.Begin);
+            Set(visit, "stays", true);
+            Set(visit, "speed", 6.5f);
+            Set(visit, "startDelay", 0.8f);
+            Set(visit, "stopSound", null);
+
+            // The car comes when Jack steps out of the front door, not before: he sees the lights coming up the track.
+            if (_frontDoorOut == null) { Debug.LogWarning("[JackHouse] No front door trigger; the car will never come."); return; }
+            AddListener(_frontDoorOut, "onPlayerEnter", visit.Begin);
+            BuildEscape(parent, visit);
+        }
+
+        // ------------------------------------------------------------------ end of the chapter
+
+        private static void BuildEscape(Transform parent, CarVisit visit)
+        {
+            var escape = Group(parent, "Chapter Escape (into the trees)", Vector3.zero).AddComponent<ChapterEscape>();
+            var rectSo = new SerializedObject(escape);
+            rectSo.FindProperty("house").rectValue = _houseRect;
+            rectSo.ApplyModifiedPropertiesWithoutUndo();
+            var track = new System.Collections.Generic.List<Vector3>();
+            for (float z = _houseRect.yMin; z > -110f; z -= 4f) track.Add(new Vector3(TrackX(z), 0f, z));
+            SetVectors(escape, "track", track.ToArray());
+            Set(escape, "treeline", 11f);
+            Set(escape, "trackHalfWidth", 3.5f);
+            Set(escape, "segment", _segment);
+            Set(escape, "car", visit);
+
+            var door = LoadClip("Assets/Game/Jack/Audio/SFX/07_Car/sfx_car_door_outside.wav");
+            var steps1 = LoadClip("Assets/Game/Jack/Audio/SFX/07_Upstairs/sfx_upstairs_steps_01.wav");
+            var steps2 = LoadClip("Assets/Game/Jack/Audio/SFX/07_Upstairs/sfx_upstairs_steps_02.wav");
+            // What Jack hears from the dark: they get out, go in, and go through the house. Times from the moment the screen is black.
+            var cues = new (float at, AudioClip clip, float volume, float pitch)[]
+            {
+                (2.8f, door, 0.75f, 0.96f),
+                (3.5f, door, 0.65f, 1.04f),
+                (6.6f, Sfx("sfx_door_creak"), 0.5f, 0.9f),
+                (8.2f, steps2, 0.5f, 1f),
+                (11.8f, Sfx("sfx_door_close"), 0.45f, 0.92f),
+                (13.6f, steps1, 0.42f, 0.97f),
+                (16.4f, Sfx("sfx_distant_thud"), 0.55f, 0.95f),
+            };
+            var so = new SerializedObject(escape);
+            var prop = so.FindProperty("cues");
+            prop.arraySize = cues.Length;
+            for (int i = 0; i < cues.Length; i++)
+            {
+                var e = prop.GetArrayElementAtIndex(i);
+                e.FindPropertyRelative("at").floatValue = cues[i].at;
+                e.FindPropertyRelative("clip").objectReferenceValue = cues[i].clip;
+                e.FindPropertyRelative("volume").floatValue = cues[i].volume;
+                e.FindPropertyRelative("pitch").floatValue = cues[i].pitch;
+            }
+            so.ApplyModifiedPropertiesWithoutUndo();
+            Set(escape, "cardAt", 20f);
+            AddListener(_frontDoorOut, "onPlayerEnter", escape.Arm);
         }
 
         private static Material _lens;
