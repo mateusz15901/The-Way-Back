@@ -21,7 +21,7 @@ namespace TheWayBack.EditorTools
         private const string LitShader = "Universal Render Pipeline/Lit";
 
         // Bump this when the rules change so existing models are reimported with them.
-        public override uint GetVersion() => 4;
+        public override uint GetVersion() => 5;
 
         // Run after the render pipeline's own material description preprocessor.
         public override int GetPostprocessOrder() => 100;
@@ -38,6 +38,7 @@ namespace TheWayBack.EditorTools
                 importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
                 importer.importAnimation = false;
                 importer.importBlendShapes = false;
+                importer.isReadable = true; // CharacterLipSync builds its mouth shape from the head vertices at runtime
                 importer.materialImportMode = ModelImporterMaterialImportMode.ImportViaMaterialDescription;
                 importer.materialLocation = ModelImporterMaterialLocation.InPrefab;
                 importer.materialSearch = ModelImporterMaterialSearch.Local;
