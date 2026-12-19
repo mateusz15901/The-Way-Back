@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fa0efe963f7d4a7db8c96a27000151c6, type: 3}
+  m_Name: BARK_DrawerEmpty
+  m_EditorClassIdentifier: TheWayOut.Jack::TheWayOut.Jack.Barks.JackBarkSet
+  directorNotes: An empty drawer, first time it's opened.
+  order: 0
+  cooldownSeconds: 4
+  maxPlays: 0
+  chance: 1
+  waitIfBusySeconds: 0
+  lines:
+  - speaker: {fileID: 11400000, guid: b0bc1402869598140bb034230e44eab2, type: 2}
+    text: Nothing.
+    voiceClip: {fileID: 8300000, guid: b215383135354d0c8ea31da992afe0be, type: 3}
+    durationOverride: 0
+    pauseAfter: 0
+    voiceVolume: 1
+    setFlag: 
+  - speaker: {fileID: 11400000, guid: b0bc1402869598140bb034230e44eab2, type: 2}
+    text: Empty.
+    voiceClip: {fileID: 8300000, guid: 5478bb17c49c4b09945505bd09c6e716, type: 3}
+    durationOverride: 0
+    pauseAfter: 0
+    voiceVolume: 1
+    setFlag: 
+  - speaker: {fileID: 11400000, guid: b0bc1402869598140bb034230e44eab2, type: 2}
+    text: Cleared out.
+    voiceClip: {fileID: 8300000, guid: 556897c695254831805f7c904f95aa2e, type: 3}
+    durationOverride: 0
+    pauseAfter: 0
+    voiceVolume: 1
+    setFlag: 

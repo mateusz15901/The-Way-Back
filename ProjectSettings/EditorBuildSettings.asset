@@ -6,6 +6,30 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/_Project/Scenes/00_MainMenu.unity
+    guid: 3b4902b3f33d2be4493c39b442c9213d
+  - enabled: 1
+    path: Assets/_Project/Scenes/Chapter01/01_TheDrive.unity
+    guid: 6603f6aa0ca675748b77aacb8a55a03b
+  - enabled: 1
+    path: Assets/_Project/Scenes/Chapter01/02_NewsCrash.unity
+    guid: 75027af495eb07c43917bb970e579ef9
+  - enabled: 1
+    path: Assets/_Project/Scenes/Chapter01/03_EmergencyRescue.unity
+    guid: e257b017b604d5c4986c920cf4a91b9f
+  - enabled: 1
+    path: Assets/_Project/Scenes/Chapter01/04_Hospital.unity
+    guid: 1f908471ad86c404d8593c5b27b09af2
+  - enabled: 1
+    path: Assets/_Project/Scenes/Chapter01/05_PoliceInterview.unity
+    guid: e991ca62d9329cd4fa7a93ad2ac43d90
+  - enabled: 1
+    path: Assets/_Project/Scenes/Chapter01/06_NewsMissing.unity
+    guid: e00d8e9ea2e3bf242abbc366ea656ae9
+  - enabled: 1
+    path: Assets/_Project/Scenes/Chapter01/07_JackWakes.unity
+    guid: 0866d83bafc42bb4286590e9862eb9a9
+  - enabled: 0
     path: Assets/Scenes/SampleScene.unity
     guid: 99c9720ab356a0642a771bea13969a05
   m_configObjects:

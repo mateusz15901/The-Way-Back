@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fa0efe963f7d4a7db8c96a27000151c6, type: 3}
+  m_Name: BARK_Photo
+  m_EditorClassIdentifier: TheWayOut.Jack::TheWayOut.Jack.Barks.JackBarkSet
+  directorNotes: 'The framed photo: an older couple outside this house. It''s someone''s home.'
+  order: 1
+  cooldownSeconds: 3
+  maxPlays: 2
+  chance: 1
+  waitIfBusySeconds: 0
+  lines:
+  - speaker: {fileID: 11400000, guid: b0bc1402869598140bb034230e44eab2, type: 2}
+    text: Who are these people?
+    voiceClip: {fileID: 8300000, guid: ce9053e66d7a437ba917d33f38f0ec9c, type: 3}
+    durationOverride: 0
+    pauseAfter: 0
+    voiceVolume: 1
+    setFlag: 
+  - speaker: {fileID: 11400000, guid: b0bc1402869598140bb034230e44eab2, type: 2}
+    text: Is this their house?
+    voiceClip: {fileID: 8300000, guid: 056bb0ca73d54a389a0fc07a0d74a3e6, type: 3}
+    durationOverride: 0
+    pauseAfter: 0
+    voiceVolume: 1
+    setFlag: 

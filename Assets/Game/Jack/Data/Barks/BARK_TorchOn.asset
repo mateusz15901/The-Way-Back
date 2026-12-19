@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fa0efe963f7d4a7db8c96a27000151c6, type: 3}
+  m_Name: BARK_TorchOn
+  m_EditorClassIdentifier: TheWayOut.Jack::TheWayOut.Jack.Barks.JackBarkSet
+  directorNotes: First time the torch goes on.
+  order: 0
+  cooldownSeconds: 0
+  maxPlays: 1
+  chance: 1
+  waitIfBusySeconds: 0
+  lines:
+  - speaker: {fileID: 11400000, guid: b0bc1402869598140bb034230e44eab2, type: 2}
+    text: That's better.
+    voiceClip: {fileID: 8300000, guid: 5165b886cd62460cbd7c835df0b2956a, type: 3}
+    durationOverride: 0
+    pauseAfter: 0
+    voiceVolume: 1
+    setFlag: 
