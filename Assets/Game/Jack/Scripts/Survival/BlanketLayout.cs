@@ -24,11 +24,11 @@ namespace TheWayOut.Jack.Survival
         /// crafting gear below them. Positions are blanket space.
         /// </summary>
         public const int MatCols = 3, MatRows = 3, MatCells = MatCols * MatRows;
-        public const float MatCellW = 0.27f, MatCellD = 0.3f, GearSize = 0.26f;
-        public static readonly Vector2 GearPos = new Vector2(0f, -0.5f), TitlePos = new Vector2(0f, 0.74f), InfoPos = new Vector2(0f, -0.7f);
+        public const float MatCellW = 0.27f, MatCellD = 0.28f, GearSize = 0.24f;
+        public static readonly Vector2 GearPos = new Vector2(0f, -0.57f), TitlePos = new Vector2(0f, 0.74f), InfoPos = new Vector2(0f, 0.6f);
 
         /// <summary>Centre of a mat cell (cell 0 is top left).</summary>
-        public static Vector2 MatCellCentre(int i) => new Vector2((i % MatCols - 1) * 0.28f, 0.5f - (i / MatCols) * 0.32f);
+        public static Vector2 MatCellCentre(int i) => new Vector2((i % MatCols - 1) * 0.28f, 0.34f - (i / MatCols) * 0.30f);
 
         /// <summary>The mat cell under a position, or -1.</summary>
         public static int MatCellAt(Vector2 local)

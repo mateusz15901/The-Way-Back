@@ -132,7 +132,7 @@ namespace TheWayOut.Jack.Survival
         {
             var g = NewGroup("Mat", at, BlanketMesh.Thickness + 0.012f);
             var sr = g.gameObject.AddComponent<SpriteRenderer>();
-            sr.sprite = MatSprite(); sr.color = new Color(0.02f, 0.02f, 0.015f, 0.5f);
+            sr.sprite = MatSprite(); sr.color = new Color(0.02f, 0.02f, 0.015f, 0.62f);
             g.localRotation = Quaternion.Euler(90f, 0f, 0f);
             g.localScale = new Vector3(width, depth, 1f);
         }

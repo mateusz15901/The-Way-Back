@@ -32,7 +32,7 @@ namespace TheWayOut.Jack.Survival
             go.GetComponent<MeshRenderer>().sharedMaterial = gear._mat;
             var lg = new GameObject("Gear Light"); lg.transform.SetParent(go.transform, false); lg.transform.localPosition = new Vector3(0f, 0.18f, 0f);
             gear._light = lg.AddComponent<Light>();
-            gear._light.type = LightType.Point; gear._light.range = 0.8f; gear._light.intensity = 0f; gear._light.color = new Color(1f, 0.7f, 0.25f); gear._light.shadows = LightShadows.None;
+            gear._light.type = LightType.Point; gear._light.range = 0.55f; gear._light.intensity = 0f; gear._light.color = new Color(1f, 0.7f, 0.25f); gear._light.shadows = LightShadows.None;
             return gear;
         }
 
@@ -42,9 +42,9 @@ namespace TheWayOut.Jack.Survival
             if (_glow > 0.01f) _spin += Time.unscaledDeltaTime * 22f * _glow;
             transform.localRotation = Quaternion.Euler(0f, _spin, 0f);
             float pulse = Lit ? 0.85f + 0.15f * Mathf.Sin(Time.unscaledTime * 3f) : 0f;
-            float e = (_glow * 2.2f * pulse) + (Hot ? 0.35f : 0f);
+            float e = (_glow * 0.85f * pulse) + (Hot ? 0.35f : 0f);
             _mat.SetColor("_EmissionColor", new Color(1f, 0.62f, 0.15f) * e);
-            if (_light != null) _light.intensity = _glow * 1.4f * pulse;
+            if (_light != null) _light.intensity = _glow * 0.45f * pulse;
         }
 
         private static Mesh BuildMesh(float r)
