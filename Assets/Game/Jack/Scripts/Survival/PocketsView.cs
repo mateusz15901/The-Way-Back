@@ -16,9 +16,9 @@ namespace TheWayOut.Jack.Survival
     /// How it is built, and why: no skeleton posing and no full-body model (that put the camera inside the shirt). A small "viewmodel" is
     /// parented to the camera at fixed positions, like the watch: <c>Resources/TheWayOut/Pockets/JeansLegs.fbx</c> (the jeans part of Jack's suit mesh,
     /// hips to mid-calf, real texture and pocket stitching, plus a few marker empties), a plain tee hem over the open waist, and the real first-person
-    /// arm model with a sleeve, placed so the wrist is at the pocket mouth and the fingers dive into the cloth (the thigh hides them). The legs are laid out as
-    /// seen looking down at your own lap: waist near the bottom of the view, knees up and away, so the right pocket is on the right and nothing is mirrored.
-    /// The same mesh is re-placed for the left pocket (its left pocket mouth goes to the left target), so there is no negative scale anywhere.
+    /// arm model with a sleeve, placed so the wrist is at the pocket mouth and the fingers dive into the cloth (the thigh hides them). The legs are placed where
+    /// Jack's own body is (pelvis below the eyes, standing on the floor found by a raycast, shoes included) and the head dips far enough to look at his lap, so the jeans
+    /// come out of the bottom of the view and run away to the floor. Both pockets are on the one static mesh; only the arm changes side, so there is no mirroring.
     /// Every layout number is a constant below.
     /// </para>
     /// Contents come from <see cref="Backpack"/>, saved with the story state. No UI, no scene or prefab changes.
@@ -27,19 +27,23 @@ namespace TheWayOut.Jack.Survival
     public class PocketsView : MonoBehaviour
     {
         // ---- layout, camera space (x right, y up, z forward, camera at the origin) ----
-        private const float HeadDip = 28f;        // degrees the head dips (never less than the player's own pitch, never more than MaxPitch)
-        private const float MaxPitch = 40f;
-        private const float LegTilt = 35f;        // degrees the thigh's front turns up towards the top of the screen (0 = facing the camera square-on)
-        private static readonly Vector3 MouthTarget = new Vector3(0.17f, -0.13f, 0.62f);   // where the active pocket mouth lands (x mirrors for the left pocket)
+        private const float HeadDip = 65f;        // degrees the head dips to look at his lap (never less than the player's own pitch, never more than MaxPitch)
+        private const float MaxPitch = 75f;
+        private const float PelvisHeight = 0.95f; // pelvis marker height above the soles in the leg model, metres
+        private const float EyeFallback = 1.6f;   // eye height above the floor if the floor can not be found
+        private const float BodyBack = 0.08f;     // the eyes sit this far in front of the pelvis
+        private const float ShoulderDrop = 0.25f; // shoulder this far below the eyes
+        private const float ShoulderOut = 0.2f;   // and this far to the side
         private const float SlideDown = 0.45f;    // how far below the view the legs wait, in metres
         private const float NearClip = 0.05f;     // camera near plane while open, so nothing close is clipped
         private const float FillIntensity = 0.9f; // light that keeps the jeans readable in the dark
         private const float SleeveRadius = 0.052f;
         private const string LegModel = "TheWayOut/Pockets/JeansLegs";
         private const string LegTexture = "TheWayOut/Pockets/jeans_diffuse";
+        private const string ShoeTexture = "TheWayOut/Pockets/shoes_diffuse";
 
         // ---- floating name, camera space, right pocket (left mirrors x) ----
-        private static readonly Vector3 LabelSpot = new Vector3(-0.03f, -0.10f, 0.55f);
+        private static readonly Vector3 LabelSpot = new Vector3(0.0f, -0.07f, 0.5f);
         private const float TextSize = 0.0016f;
 
         private class Side
@@ -61,6 +65,8 @@ namespace TheWayOut.Jack.Survival
         private Transform _leg, _hem;
         private Vector3 _origin0, _up0, _front0;           // pelvis markers in the leg model's own space
         private Side _shown;                                 // the side whose pocket the legs are currently laid out for
+        private float _eyeHeight = EyeFallback;
+        private float _la;                                   // 0 legs waiting below the view, 1 in place
         private float _a;                                    // 0 legs and arm waiting below the view, 1 in place
         private float _nearBackup = -1f;
         private readonly Side _right = new Side { Pocket = Backpack.Right, Sign = 1f };
@@ -175,8 +181,18 @@ namespace TheWayOut.Jack.Survival
             if (!PauseState.OpeningBlocked) { PauseState.OpeningBlocked = true; _blockedPause = true; }
             _right.Index = _left.Index = 0;
             _current = _shown = _right;
-            _a = 0f;
+            _a = 0f; _la = 0f;
+            MeasureEyeHeight();
             _messageUntil = 0f;
+        }
+
+        /// <summary>How high the camera is above the floor, so the legs stand on it.</summary>
+        private void MeasureEyeHeight()
+        {
+            _eyeHeight = EyeFallback;
+            if (_cam == null) return;
+            if (Physics.Raycast(_cam.transform.position, Vector3.down, out var hit, 3f, ~0, QueryTriggerInteraction.Ignore))
+                _eyeHeight = Mathf.Clamp(hit.distance, 1.2f, 2.0f);
         }
 
         private void SwitchTo(Side s)
@@ -199,7 +215,7 @@ namespace TheWayOut.Jack.Survival
             _active = false;
             _t = 0f;
             if (_locked) { ControlLocks.Remove(this); _locked = false; }
-            _a = 0f;
+            _a = 0f; _la = 0f;
             if (_pivot != null) _pivot.localRotation = Quaternion.Euler(_fpc != null ? _fpc.Pitch : 0f, 0f, 0f);
             if (_nearBackup >= 0f) { if (_cam != null) _cam.nearClipPlane = _nearBackup; _nearBackup = -1f; }
             if (_root != null) _root.gameObject.SetActive(false);
@@ -329,14 +345,11 @@ namespace TheWayOut.Jack.Survival
             go.name = "Jeans";
             _leg = go.transform;
 
-            var mat = SurvivalUi.Mat(Color.white, false);
-            var tex = Resources.Load<Texture2D>(LegTexture);
-            if (tex != null) { mat.mainTexture = tex; if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", tex); }
-            if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", 0.08f);
-            if (mat.HasProperty("_Cull")) mat.SetFloat("_Cull", 0f);     // double sided: the open waist and any flipped faces still look like cloth
+            var jeansMat = LegMat(LegTexture);
+            var shoeMat = LegMat(ShoeTexture);
             foreach (var r in go.GetComponentsInChildren<Renderer>(true))
             {
-                r.sharedMaterial = mat;
+                r.sharedMaterial = r.name.StartsWith("Shoes") ? shoeMat : jeansMat;
                 r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 r.receiveShadows = false;
             }
@@ -370,6 +383,16 @@ namespace TheWayOut.Jack.Survival
             _leg.gameObject.SetActive(false); _hem.gameObject.SetActive(false);
         }
 
+        private static Material LegMat(string texture)
+        {
+            var mat = SurvivalUi.Mat(Color.white, false);
+            var tex = Resources.Load<Texture2D>(texture);
+            if (tex != null) { mat.mainTexture = tex; if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", tex); }
+            if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", 0.08f);
+            if (mat.HasProperty("_Cull")) mat.SetFloat("_Cull", 0f);     // double sided: the open waist and any flipped faces still look like cloth
+            return mat;
+        }
+
         private void BuildArm(Side s, string armModel, string rigSide)
         {
             s.Arm = ArmAssets.Spawn(armModel, _root);
@@ -388,60 +411,72 @@ namespace TheWayOut.Jack.Survival
             s.Sleeve.gameObject.SetActive(false);
         }
 
-        /// <summary>Slides the legs and the active hand up into view, laid out for the pocket being checked.</summary>
+        /// <summary>
+        /// Lays the real legs out where Jack's own body is: the pelvis straight below the eyes (a little behind them), standing on the floor, facing
+        /// the way the player faces. The camera is pitched down at his lap, so the legs come out of the bottom of the view and run away to the floor.
+        /// The active hand goes into the pocket on its side; the arm comes from the shoulder.
+        /// </summary>
         private void PoseLegs()
         {
             if (_shown == null) _shown = _right;
+            float dt = Time.unscaledDeltaTime;
+            _la = Mathf.MoveTowards(_la, _active ? 1f : 0f, dt / 0.45f);
             float goal = _active && _current == _shown ? 1f : 0f;
-            _a = Mathf.MoveTowards(_a, goal, Time.unscaledDeltaTime / 0.35f);
-            if (_a <= 0.001f && _active && _current != null && _current != _shown) _shown = _current;   // swap pockets while hidden
+            _a = Mathf.MoveTowards(_a, goal, dt / 0.35f);
+            if (_a <= 0.001f && _active && _current != null && _current != _shown) _shown = _current;   // swap pockets with the hand out
             Side s = _shown;
-            _right.Shuffle = Mathf.MoveTowards(_right.Shuffle, 0f, Time.unscaledDeltaTime / 0.3f);
-            _left.Shuffle = Mathf.MoveTowards(_left.Shuffle, 0f, Time.unscaledDeltaTime / 0.3f);
+            _right.Shuffle = Mathf.MoveTowards(_right.Shuffle, 0f, dt / 0.3f);
+            _left.Shuffle = Mathf.MoveTowards(_left.Shuffle, 0f, dt / 0.3f);
 
-            bool show = _a > 0.001f;
-            _root.gameObject.SetActive(_t > 0.001f || show);
-            if (_leg != null) { _leg.gameObject.SetActive(show); _hem.gameObject.SetActive(show); }
+            bool legsOn = _la > 0.001f, armOn = _a > 0.001f;
+            _root.gameObject.SetActive(_t > 0.001f || legsOn);
+            if (_leg != null) { _leg.gameObject.SetActive(legsOn); _hem.gameObject.SetActive(legsOn); }
             foreach (var side in new[] { _right, _left })
             {
-                bool on = show && side == s;
+                bool on = armOn && side == s;
                 if (side.Arm != null && side.Arm.activeSelf != on) side.Arm.SetActive(on);
                 if (side.Sleeve.gameObject.activeSelf != on) side.Sleeve.gameObject.SetActive(on);
             }
-            if (!show) return;
-            float a = _a * _a * (3f - 2f * _a);
+            if (!legsOn) return;
+            float la = _la * _la * (3f - 2f * _la);
+            float aa = _a * _a * (3f - 2f * _a);
             float sg = s.Sign;
+            Transform ct = _cam.transform;
 
-            // The thigh frame in camera space: "up the leg" points down the screen and towards the camera (looking down at your own lap),
-            // the front of the thigh faces the camera tilted up a little, so the character's right is +x and nothing is mirrored.
-            float r = LegTilt * Mathf.Deg2Rad;
-            Vector3 upW = new Vector3(0f, -Mathf.Cos(r), -Mathf.Sin(r));
-            Vector3 frontW = new Vector3(0f, Mathf.Sin(r), -Mathf.Cos(r));
-            Vector3 target = new Vector3(MouthTarget.x * sg, MouthTarget.y - SlideDown * (1f - a), MouthTarget.z);
+            // The real body in camera space: world up, and the way the body faces (the player root's heading, level).
+            Vector3 upW = ct.InverseTransformDirection(Vector3.up).normalized;
+            Vector3 face = _fpc != null ? _fpc.transform.forward : ct.forward;
+            face.y = 0f;
+            if (face.sqrMagnitude < 0.001f) face = Vector3.ProjectOnPlane(ct.forward, Vector3.up);
+            Vector3 frontW = ct.InverseTransformDirection(face.normalized).normalized;
+            Vector3 slide = new Vector3(0f, -SlideDown * (1f - la), 0f);
+            Vector3 pelvis = ct.InverseTransformPoint(ct.position - Vector3.up * (_eyeHeight - PelvisHeight) - face.normalized * BodyBack) + slide;
 
             if (_leg != null)
             {
-                Quaternion rot = Quaternion.LookRotation(frontW, upW) * Quaternion.Inverse(Quaternion.LookRotation(_front0, _up0));
+                Quaternion body = Quaternion.LookRotation(frontW, upW);
+                Quaternion rot = body * Quaternion.Inverse(Quaternion.LookRotation(_front0, _up0));
                 _leg.localRotation = rot;
-                _leg.localPosition = target - rot * s.Mouth0;
-                Vector3 pelvis = _leg.localPosition + rot * _origin0;
-                _hem.localRotation = Quaternion.LookRotation(frontW, upW);
-                _hem.localPosition = pelvis + upW * 0.2f + frontW * 0.125f;
-                _hem.localScale = new Vector3(0.42f, 0.26f, 0.03f);
+                _leg.localPosition = pelvis - rot * _origin0;
+                _hem.localRotation = body;
+                _hem.localPosition = pelvis + upW * 0.26f + frontW * 0.125f;
+                _hem.localScale = new Vector3(0.42f, 0.4f, 0.03f);
             }
+            Vector3 mouth = _leg != null ? _leg.localPosition + _leg.localRotation * s.Mouth0 : pelvis;
+            Vector3 rightW = Vector3.Cross(upW, frontW);   // left-handed: right = up x forward
 
-            // Hand: wrist at the pocket mouth, fingers diving into the cloth and down the leg. Rummages a little after each scroll.
-            Vector3 fingers = (-frontW * 0.6f - upW * 0.7f + new Vector3(-0.1f * sg, 0f, 0f)).normalized;
-            Vector3 back = (frontW + (-upW) * 0.2f).normalized;
-            Vector3 wrist = target + frontW * 0.03f;
+            // Hand: wrist just in front of the pocket mouth, fingers diving down into it. Rummages a little after each scroll.
+            Vector3 shoulder = new Vector3(0f, 0f, 0f) + rightW * (ShoulderOut * sg) - upW * ShoulderDrop + slide;
+            Vector3 wrist = mouth + frontW * 0.03f + new Vector3(0f, -SlideDown * (1f - aa) * 0.5f, 0f);
+            Vector3 forearm = (wrist - shoulder).normalized;
+            Vector3 fingers = (forearm * 0.55f - upW * 0.55f - frontW * 0.3f - rightW * (0.1f * sg)).normalized;
+            Vector3 back = (frontW + upW * 0.3f).normalized;
             float sh = Mathf.Sin(s.Shuffle * 18f) * s.Shuffle;
-            wrist += fingers * (0.014f * sh) + new Vector3(0.008f * sg, 0.006f, 0f) * sh;
+            wrist += fingers * (0.014f * sh) + rightW * (0.008f * sg * sh);
             if (s.Arm != null) ArmAssets.PlaceArm(s.Arm, wrist, fingers, back);
 
-            // Sleeve: the arm continues past its cut end, back towards the shoulder, below and out of frame.
-            Vector3 from = wrist - fingers * 0.2f;
-            Vector3 to = wrist - fingers * 1.0f + new Vector3(0.2f * sg, 0f, 0f);
-            Between(s.Sleeve, from, to, SleeveRadius);
+            // Sleeve: the arm continues past its cut end back to the shoulder, just below the view.
+            Between(s.Sleeve, wrist - fingers * 0.2f, shoulder - forearm * 0.3f, SleeveRadius);
         }
 
         private void UpdateLabel()

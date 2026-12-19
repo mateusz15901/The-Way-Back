@@ -11,9 +11,14 @@ OUT = sys.argv[-1]
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.fbx(filepath=SRC)
 suit = bpy.data.objects['Jack_male_casualsuit06']
+shoes = bpy.data.objects['Jack_shoes06']
+mw = suit.matrix_world.copy(); shoes_mw = shoes.matrix_world.copy()
 for o in list(bpy.data.objects):
-    if o is not suit: bpy.data.objects.remove(o, do_unlink=True)
-mw = suit.matrix_world.copy()
+    if o is not suit and o is not shoes: bpy.data.objects.remove(o, do_unlink=True)
+shoes.parent = None
+for m in list(shoes.modifiers): shoes.modifiers.remove(m)
+for g in list(shoes.vertex_groups): shoes.vertex_groups.remove(g)
+shoes.data.transform(shoes_mw); shoes.matrix_world = __import__('mathutils').Matrix.Identity(4); shoes.name = 'Shoes'
 suit.parent = None
 suit.data.transform(mw)          # bake the parent chain (armature rotation/scale) into the mesh: world coordinates, metres
 suit.matrix_world = __import__('mathutils').Matrix.Identity(4)
@@ -25,13 +30,13 @@ kill = []
 for f in bm.faces:
     v = sum(l[uv].uv.y for l in f.loops) / len(f.loops)
     zmax = max(vt.co.z for vt in f.verts)
-    if v >= 0.55 or zmax < 0.30: kill.append(f)
+    if v >= 0.55: kill.append(f)   # whole jeans down to the ankle, so the legs reach the floor
 bmesh.ops.delete(bm, geom=kill, context='FACES')
 bm.to_mesh(suit.data); bm.free()
 for p in suit.data.polygons: p.use_smooth = True
 suit.name = 'Jeans'
 print('faces kept', len(suit.data.polygons))
-objs = [suit]
+objs = [suit, shoes]
 for n, loc in (('Origin', (0, 0, 0.95)), ('UpPt', (0, 0, 1.05)), ('FrontPt', (0, -0.1, 0.95)),
                ('MouthR', (-0.122, -0.098, 0.937)), ('MouthL', (0.110, -0.117, 0.927))):
     e = bpy.data.objects.new(n, None); bpy.context.collection.objects.link(e); e.location = loc; objs.append(e)
