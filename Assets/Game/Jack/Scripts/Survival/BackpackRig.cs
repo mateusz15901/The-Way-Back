@@ -5,7 +5,7 @@ using TheWayBack.Interaction;
 namespace TheWayOut.Jack.Survival
 {
     /// <summary>
-    /// The 3D rucksack in front of the camera and everything laid out on and in it. No input, no UI: <see cref="BackpackView"/> drives it.
+    /// The 3D rucksack in front of the camera, shut, with the things carried in its outside places. Everything else is laid out on the blanket (<see cref="BlanketView"/>). No input, no UI: <see cref="BackpackView"/> drives it.
     /// <para>
     /// Models live in <c>Resources/TheWayOut/Backpack</c> (built by <c>Art/Backpack/Source~/build_backpack.py</c>): <c>Rucksack.fbx</c> with a "Flap" object and
     /// marker empties (S_side_*, S_front_*, S_strap_*, C_Min/C_Max, M_*), and <c>Items/&lt;id&gt;.fbx</c> for each item. An item without a model gets a plain grey box,
@@ -17,9 +17,7 @@ namespace TheWayOut.Jack.Survival
     {
         private const string Folder = "TheWayOut/Backpack/";
         private const int SlotsPerPlace = 2;
-        private const float OpenAngle = 118f;
-        private const int InsideCols = 4;
-        private const float TargetHeight = 0.52f;
+                private const float TargetHeight = 0.52f;
 
         private sealed class Shown
         {
@@ -28,28 +26,22 @@ namespace TheWayOut.Jack.Survival
             public Vector3 BasePos;
             public Quaternion BaseRot;
             public float Length;
-            public bool Inside;
             public Renderer[] Renders;
         }
 
         public readonly Transform Root;
         private readonly Transform _bag;
-        private Transform _flap;
         private Vector3 _up, _right, _front;      // bag-local directions
-        private Quaternion _flapClosed, _flapOpen;
-        private Light _fill;
-        private int _insideTotal;
         private Vector3 _cMin, _cMax;
         private readonly Dictionary<string, Transform> _marks = new Dictionary<string, Transform>();
-        private readonly List<Shown> _outside = new List<Shown>(), _inside = new List<Shown>();
+        private readonly List<Shown> _outside = new List<Shown>();
         private static readonly Dictionary<string, Material> Mats = new Dictionary<string, Material>();
 
         public bool Ready { get; }
         public IReadOnlyList<ItemDefinition> Outside => Defs(_outside);
-        public IReadOnlyList<ItemDefinition> Inside => Defs(_inside);
 
-        /// <summary>The camera-space position/rotation the bag settles in when shut (front view) and when open and tilted towards the player.</summary>
-        public static readonly Vector3 ClosedPos = new Vector3(0f, -0.02f, 0.8f), OpenPos = new Vector3(0f, -0.04f, 0.66f);
+        /// <summary>The camera-space position/rotation the bag settles in (front view).</summary>
+        public static readonly Vector3 ClosedPos = new Vector3(0f, -0.02f, 0.8f);
         public static readonly Vector3 ClosedEuler = new Vector3(-6f, 0f, 0f);
 
         public BackpackRig(Transform cameraTransform)
@@ -63,8 +55,7 @@ namespace TheWayOut.Jack.Survival
             _bag.name = "Rucksack";
             _bag.localPosition = Vector3.zero; _bag.localRotation = Quaternion.identity;
             foreach (var t in _bag.GetComponentsInChildren<Transform>(true)) _marks[t.name] = t;
-            _flap = Find("Flap");
-            if (_flap == null || Find("M_Top") == null || Find("M_Right") == null || Find("M_Front") == null) { Debug.LogWarning("BackpackRig: Rucksack.fbx is missing its markers."); return; }
+            if (Find("M_Top") == null || Find("M_Right") == null || Find("M_Front") == null) { Debug.LogWarning("BackpackRig: Rucksack.fbx is missing its markers."); return; }
 
             Vector3 Local(string n) => _bag.InverseTransformPoint(Find(n).position);
             Vector3 b = Local("M_Base");
@@ -76,12 +67,6 @@ namespace TheWayOut.Jack.Survival
             _bag.localRotation = Quaternion.Euler(0f, 180f, 0f) * Quaternion.Inverse(q);
             FitToView();
 
-            // open the lid the way that swings its front edge up and over the back
-            _flapClosed = _flap.localRotation;
-            Vector3 probe = _front * 0.2f;
-            Quaternion pos = Quaternion.AngleAxis(OpenAngle, _right), neg = Quaternion.AngleAxis(-OpenAngle, _right);
-            _flapOpen = Vector3.Dot(pos * probe, _up) >= Vector3.Dot(neg * probe, _up) ? _flapClosed * pos : _flapClosed * neg;
-
             foreach (var r in _bag.GetComponentsInChildren<Renderer>(true)) { Skin(r); r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; }
 
             // A soft light so the black fabric reads in a dark cellar.
@@ -90,11 +75,6 @@ namespace TheWayOut.Jack.Survival
             lg.transform.localPosition = new Vector3(0.15f, 0.3f, -0.6f);
             var l = lg.AddComponent<Light>();
             l.type = LightType.Point; l.range = 3f; l.intensity = 0.55f; l.color = new Color(1f, 0.93f, 0.8f); l.shadows = LightShadows.None;
-            var fg = new GameObject("Rucksack Fill");
-            fg.transform.SetParent(Root, false);
-            fg.transform.localPosition = new Vector3(0f, 0.4f, -0.35f);   // above and in front of the opening once the pack tilts
-            _fill = fg.AddComponent<Light>();
-            _fill.type = LightType.Point; _fill.range = 1.5f; _fill.intensity = 0f; _fill.color = new Color(1f, 0.97f, 0.9f); _fill.shadows = LightShadows.None;
             Ready = true;
         }
 
@@ -123,28 +103,27 @@ namespace TheWayOut.Jack.Survival
 
         // ------------------------------------------------------------------ contents
 
-        /// <summary>Lays out whatever Jack carries: outside places first (2 per kind), the rest inside.</summary>
+        /// <summary>Puts what Jack carries in the outside places (2 per kind). Anything that does not fit an outside place is only on the blanket.</summary>
         public void Refresh(IReadOnlyList<ItemDefinition> carried)
         {
             if (!Ready) return;
             foreach (var s in _outside) if (s.T != null) Object.Destroy(s.T.gameObject);
-            foreach (var s in _inside) if (s.T != null) Object.Destroy(s.T.gameObject);
-            _outside.Clear(); _inside.Clear();
-
+            _outside.Clear();
+            Hidden = 0;
             var used = new Dictionary<string, int>();
-            _insideTotal = 0;
-            { var pre = new Dictionary<string, int>(); foreach (var d in carried) { string pl = d.Carry ?? string.Empty; pre.TryGetValue(pl, out int pn); if (pl.Length > 0 && pn < SlotsPerPlace && Find("S_" + pl + "_" + (pn + 1)) != null) pre[pl] = pn + 1; else _insideTotal++; } }
             foreach (var def in carried)
             {
                 string place = def.Carry ?? string.Empty;
                 used.TryGetValue(place, out int n);
-                bool outside = place.Length > 0 && n < SlotsPerPlace && Find("S_" + place + "_" + (n + 1)) != null;
-                if (outside) { used[place] = n + 1; _outside.Add(Spawn(def, place, n + 1, -1)); }
-                else _inside.Add(Spawn(def, null, 0, _inside.Count));
+                if (place.Length > 0 && n < SlotsPerPlace && Find("S_" + place + "_" + (n + 1)) != null) { used[place] = n + 1; _outside.Add(Spawn(def, place, n + 1)); }
+                else Hidden++;
             }
         }
 
-        private Shown Spawn(ItemDefinition def, string place, int slot, int insideIndex)
+        /// <summary>How many kinds of items are carried but not in an outside place (they are on the blanket).</summary>
+        public int Hidden { get; private set; }
+
+        private Shown Spawn(ItemDefinition def, string place, int slot)
         {
             var go = LoadModel(def);
             var t = go.transform;
@@ -154,27 +133,8 @@ namespace TheWayOut.Jack.Survival
             foreach (var r in rends) { Skin(r); r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; }
             float len = Length(go, rends) / Mathf.Max(0.0001f, _bag.lossyScale.y);
 
-            var s = new Shown { Def = def, T = t, Length = len, Inside = insideIndex >= 0, Renders = rends };
+            var s = new Shown { Def = def, T = t, Length = len, Renders = rends };
             Quaternion upRot = Quaternion.FromToRotation(Vector3.up, _up);
-            if (insideIndex >= 0)
-            {
-                int perLayer = InsideCols * 3;
-                int layer = insideIndex / perLayer, k = insideIndex % perLayer;
-                int cols = Mathf.Clamp(_insideTotal, 1, InsideCols), rows = Mathf.Clamp(Mathf.CeilToInt(_insideTotal / (float)cols), 1, 3);
-                int col = k % cols, row = (k / cols) % rows;
-                float fx = (col + 0.5f) / cols, fy = (row + 0.5f) / rows;
-                // inside the opening: x along _right, depth along _front (rows run back to front)
-                Vector3 span = _cMax - _cMin;
-                float sx = Vector3.Dot(span, _right), sf = Vector3.Dot(span, _front);
-                float x0 = Vector3.Dot(_cMin, _right), f0 = Vector3.Dot(_cMin, _front), z = Vector3.Dot(_cMin, _up);
-                float x = x0 + sx * fx, f = f0 + sf * fy;
-                float poke = Mathf.Min(len, 0.11f) * (layer == 0 ? 1f : 0.55f);
-                Vector3 pos = _right * x + _front * f + _up * (z - (len - poke));
-                float jitter = (Mathf.Abs(def.Id.GetHashCode()) % 100) / 100f;
-                Quaternion lean = Quaternion.AngleAxis((jitter - 0.5f) * 26f, _front) * Quaternion.AngleAxis(((jitter * 7f) % 1f - 0.5f) * 18f, _right);
-                s.BasePos = pos; s.BaseRot = lean * upRot;
-            }
-            else
             {
                 Vector3 m = _bag.InverseTransformPoint(Find("S_" + place + "_" + slot).position);
                 if (place == "side")
@@ -197,7 +157,7 @@ namespace TheWayOut.Jack.Survival
             return s;
         }
 
-        private static GameObject LoadModel(ItemDefinition def)
+        internal static GameObject LoadModel(ItemDefinition def)
         {
             string path = string.IsNullOrEmpty(def.Model) ? Folder + "Items/" + def.Id : def.Model;
             var prefab = Resources.Load<GameObject>(path);
@@ -233,41 +193,21 @@ namespace TheWayOut.Jack.Survival
 
         // ------------------------------------------------------------------ pose
 
-        /// <summary>0 = shut, front view; 1 = lid back and the bag tilted towards the player. <paramref name="selected"/> is shown lifted out.</summary>
-        public void Pose(float open, int selectedOutside, int selectedInside, float time)
+        /// <summary>Settles the bag in front of the camera; <paramref name="selected"/> is shown lifted out.</summary>
+        public void Pose(int selectedOutside, float time)
         {
             if (!Ready) return;
-            float e = open * open * (3f - 2f * open);
-            Root.localPosition = Vector3.Lerp(ClosedPos, OpenPos, e);
-            // tilt the top of the bag towards the camera (about the camera's x axis) as it opens
-            Root.localRotation = Quaternion.Euler(Mathf.Lerp(ClosedEuler.x, -52f, e), 0f, 0f);
-            _flap.localRotation = Quaternion.Slerp(_flapClosed, _flapOpen, Mathf.Clamp01(e * 1.3f));
-            if (_fill != null) _fill.intensity = Mathf.Lerp(0f, 0.7f, e);
-            for (int i = 0; i < _outside.Count; i++) Place(_outside[i], i == selectedOutside, time, 1f - e);
-            for (int i = 0; i < _inside.Count; i++) Place(_inside[i], i == selectedInside, time, e);
+            Root.localPosition = ClosedPos;
+            Root.localRotation = Quaternion.Euler(ClosedEuler.x, 0f, 0f);
+            for (int i = 0; i < _outside.Count; i++) Place(_outside[i], i == selectedOutside, time);
         }
 
-        private void Place(Shown s, bool selected, float time, float visible)
+        private void Place(Shown s, bool selected, float time)
         {
-            // outside items stay put while the bag opens; inside ones appear once the lid is mostly back
-            bool show = !s.Inside || visible > 0.3f;
-            foreach (var r in s.Renders) r.enabled = show;
-            if (!show) return;
-            float lift = selected ? (s.Inside ? 0.07f : 0.13f) : 0f;
+            float lift = selected ? 0.13f : 0f;
             Quaternion spin = selected ? Quaternion.AngleAxis(Mathf.Sin(time * 1.4f) * 14f, _up) : Quaternion.identity;
-            s.T.localPosition = Vector3.Lerp(s.T.localPosition, s.BasePos + _up * lift + (selected ? _front * (s.Inside ? 0.0f : 0.06f) : Vector3.zero), 0.35f);
+            s.T.localPosition = Vector3.Lerp(s.T.localPosition, s.BasePos + _up * lift + (selected ? _front * 0.06f : Vector3.zero), 0.35f);
             s.T.localRotation = Quaternion.Slerp(s.T.localRotation, spin * s.BaseRot, 0.35f);
-        }
-
-        /// <summary>Camera-space position just above the selected item, for its name label.</summary>
-        public bool TryItemWorld(bool inside, int index, out Vector3 world)
-        {
-            var l = inside ? _inside : _outside;
-            world = Vector3.zero;
-            if (index < 0 || index >= l.Count) return false;
-            var s = l[index];
-            world = s.T.TransformPoint(Vector3.up * s.Length * 0.5f);
-            return true;
         }
 
         public void SetVisible(bool v) { if (Root != null) Root.gameObject.SetActive(v); }
@@ -275,7 +215,7 @@ namespace TheWayOut.Jack.Survival
 
         // ------------------------------------------------------------------ materials
 
-        private static void Skin(Renderer r)
+        internal static void Skin(Renderer r)
         {
             var src = r.sharedMaterials;
             var dst = new Material[src.Length];
@@ -288,12 +228,14 @@ namespace TheWayOut.Jack.Survival
             r.sharedMaterials = dst;
         }
 
-        private static Material Material(string n)
+        internal static Material Material(string n)
         {
             if (Mats.TryGetValue(n, out var m) && m != null) return m;
             Color c; float smooth = 0.3f, metal = 0f; bool fabric = false;
             switch (n)
             {
+                case "olive_fabric": c = new Color(0.1f, 0.115f, 0.05f); smooth = 0.2f; fabric = true; break;
+                case "olive_webbing": c = new Color(0.07f, 0.08f, 0.04f); smooth = 0.18f; fabric = true; break;
                 case "black_fabric": c = new Color(0.012f, 0.012f, 0.014f); smooth = 0.22f; fabric = true; break;
                 case "black_webbing": c = new Color(0.008f, 0.008f, 0.009f); smooth = 0.2f; fabric = true; break;
                 case "lining": c = new Color(0.2f, 0.2f, 0.21f); smooth = 0.15f; fabric = true; break;
@@ -324,7 +266,7 @@ namespace TheWayOut.Jack.Survival
             m.color = c; if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
             if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", smooth);
             if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", metal);
-            if (n.StartsWith("black_") || n == "plastic_black" || n == "rubber")
+            if (n.StartsWith("black_") || n.StartsWith("olive_") || n == "plastic_black" || n == "rubber")
             {
                 // black means black: no sky reflections or specular sheen washing it grey
                 if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.04f);
@@ -333,7 +275,7 @@ namespace TheWayOut.Jack.Survival
             {
                 var albedo = Resources.Load<Texture2D>(Folder + "fabric_albedo");
                 var normal = Resources.Load<Texture2D>(Folder + "fabric_normal");
-                if (albedo != null && !n.StartsWith("black_")) { m.mainTexture = albedo; if (m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", albedo); m.mainTextureScale = new Vector2(6f, 6f); if (m.HasProperty("_BaseMap")) m.SetTextureScale("_BaseMap", new Vector2(6f, 6f)); }
+                if (albedo != null && !n.StartsWith("black_") && !n.StartsWith("olive_")) { m.mainTexture = albedo; if (m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", albedo); m.mainTextureScale = new Vector2(6f, 6f); if (m.HasProperty("_BaseMap")) m.SetTextureScale("_BaseMap", new Vector2(6f, 6f)); }
                 if (normal != null && m.HasProperty("_BumpMap")) { m.SetTexture("_BumpMap", normal); m.EnableKeyword("_NORMALMAP"); m.SetTextureScale("_BumpMap", new Vector2(6f, 6f)); }
             }
             Mats[n] = m;

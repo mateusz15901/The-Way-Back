@@ -37,6 +37,12 @@ namespace TheWayBack.Interaction
         /// <summary>Scales the 3D model in the rucksack view (1 = real size). The model is looked up at <see cref="Model"/>, else "TheWayOut/Backpack/Items/&lt;Id&gt;".</summary>
         public float ModelScale = 1f;
 
+        /// <summary>
+        /// Fixed spot on the blanket (Space): column 0 = left, row 0 = nearest to the player. -1 / -1 = none given, the item then takes the first free
+        /// spot in catalogue order. The number of pieces laid out is never more than <see cref="MaxStack"/>. Data only, set it in the items JSON.
+        /// </summary>
+        public int BlanketCol = -1, BlanketRow = -1;
+
         /// <summary>Effect when used, in percent of a full bar. Positive restores.</summary>
         public float Food, Water, Health;
         /// <summary>"Eat", "Drink", or null if the item cannot be used.</summary>

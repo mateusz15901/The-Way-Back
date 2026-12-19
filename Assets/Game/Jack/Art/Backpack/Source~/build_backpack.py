@@ -25,7 +25,7 @@ MATS = {}
 def reset():
     bpy.ops.wm.read_factory_settings(use_empty=True); MATS.clear()
 
-COL = {"black_fabric": (0.025, 0.025, 0.027), "black_webbing": (0.015, 0.015, 0.016), "lining": (0.12, 0.12, 0.125), "zipper_metal": (0.35, 0.35, 0.37),
+COL = {"olive_fabric": (0.1, 0.12, 0.05), "olive_webbing": (0.075, 0.085, 0.04), "black_fabric": (0.025, 0.025, 0.027), "black_webbing": (0.015, 0.015, 0.016), "lining": (0.12, 0.12, 0.125), "zipper_metal": (0.35, 0.35, 0.37),
        "plastic_black": (0.01, 0.01, 0.011), "steel": (0.6, 0.62, 0.65), "wood": (0.33, 0.2, 0.1), "rubber": (0.02, 0.02, 0.02),
        "rock": (0.38, 0.37, 0.35), "bottle_plastic": (0.75, 0.88, 0.95), "cap_blue": (0.1, 0.35, 0.75), "label_white": (0.9, 0.9, 0.88),
        "torch_yellow": (0.9, 0.7, 0.05), "lens": (0.8, 0.85, 0.9), "tin_metal": (0.65, 0.66, 0.68), "tin_red": (0.6, 0.05, 0.04), "tin_orange": (0.8, 0.35, 0.05),
@@ -150,7 +150,7 @@ def rucksack():
     bmesh.ops.reverse_faces(bm, faces=walls)
     for f in new: f.material_index = 1
     bm.normal_update()
-    body = obj_from("Body", bm, "black_fabric", smooth=True)
+    body = obj_from("Body", bm, "olive_fabric", smooth=True)
     body.data.materials.append(mat("lining"))
     for i, p in enumerate(body.data.polygons): pass
     bb = body.modifiers.new("b", 'BEVEL'); bb.width = 0.03; bb.segments = 4; bb.limit_method = 'ANGLE'; bb.angle_limit = math.radians(50)
@@ -161,26 +161,33 @@ def rucksack():
     # lid (flap): top slab + front panel + strap + buckle, built in place, then its origin is moved to the back hinge
     yh = D * 0.5 - 0.012
     yf = -D * 0.5 * 0.9 - 0.012
-    lid = [box("l1", (W * 0.98, (yh - yf) + 0.03, 0.032), (0, (yh + yf) / 2, H + 0.012), "black_fabric", bevel=0.012),
-           box("l2", (W * 0.98, 0.032, 0.2), (0, yf - 0.0, H - 0.085), "black_fabric", bevel=0.012),
-           box("l3", (0.05, 0.012, 0.22), (0, yf - 0.018, H - 0.09), "black_webbing", bevel=0.004),
-           box("l4", (0.04, 0.016, 0.045), (0, yf - 0.02, H - 0.17), "plastic_black", bevel=0.006)]
+    lid = [box("l1", (W * 0.98, (yh - yf) + 0.03, 0.032), (0, (yh + yf) / 2, H + 0.012), "olive_fabric", bevel=0.012),
+           box("l2", (W * 0.98, 0.032, 0.12), (0, yf - 0.0, H - 0.06), "olive_fabric", bevel=0.012),
+           box("l3", (0.05, 0.012, 0.14), (0, yf - 0.018, H - 0.07), "olive_webbing", bevel=0.004),
+           box("l4", (0.04, 0.016, 0.045), (0, yf - 0.02, H - 0.12), "plastic_black", bevel=0.006)]
     for o in lid: bake(o)
     flap = join(lid, "Flap")
     flap.data.transform(__import__("mathutils").Matrix.Translation((0, -yh, -H)))
     flap.location = (0, yh, H)
     # accessories, in place
     fy = -D * 0.5 * 0.9
-    pz0, pzh = H * 0.1, H * 0.46
-    extras = [box("FrontPocket", (W * 0.8, 0.07, pzh), (0, fy - 0.03, pz0 + pzh / 2), "black_fabric", bevel=0.025),
+    pz0, pzh = H * 0.1, H * 0.4
+    extras = [box("FrontPocket", (W * 0.8, 0.07, pzh), (0, fy - 0.03, pz0 + pzh / 2), "olive_fabric", bevel=0.025),
               box("PocketZip", (W * 0.66, 0.012, 0.012), (0, fy - 0.068, pz0 + pzh - 0.03), "zipper_metal", bevel=0.003),
               box("ZipPull", (0.012, 0.01, 0.04), (W * 0.28, fy - 0.075, pz0 + pzh - 0.05), "zipper_metal", bevel=0.003)]
     for sx in (-1, 1):
-        extras.append(box("SideP", (0.075, D * 0.62, H * 0.38), (sx * (W * 0.5 + 0.015), -0.01, H * 0.2), "black_fabric", bevel=0.025))
-        extras.append(box("Strap", (0.065, 0.03, H * 0.8), (sx * 0.09, D * 0.5 + 0.012, H * 0.5), "black_webbing", bevel=0.012))
-    for z in (pz0 + pzh + 0.05, pz0 + pzh + 0.125):   # webbing across the front above the pocket for lashing things
-        extras.append(box("Web", (W * 0.92, 0.014, 0.022), (0, fy + 0.0, z), "black_webbing", bevel=0.004))
-    extras.append(box("Handle", (0.11, 0.02, 0.02), (0, D * 0.5 - 0.03, H + 0.0), "black_webbing", bevel=0.006))
+        extras.append(box("SideP", (0.075, D * 0.62, H * 0.38), (sx * (W * 0.5 + 0.015), -0.01, H * 0.2), "olive_fabric", bevel=0.025))
+        extras.append(box("Strap", (0.065, 0.03, H * 0.8), (sx * 0.09, D * 0.5 + 0.012, H * 0.5), "olive_webbing", bevel=0.012))
+    for z in (pz0 + pzh + 0.03, pz0 + pzh + 0.09):   # webbing across the front above the pocket for lashing things
+        extras.append(box("Web", (W * 0.92, 0.014, 0.022), (0, fy + 0.0, z), "olive_webbing", bevel=0.004))
+    # MOLLE grid: rows of short webbing loops on the front panel between the pocket and the lid
+    for zz in (pz0 + pzh + 0.06, pz0 + pzh + 0.12):
+        for xi in range(-3, 4):
+            extras.append(box("Molle", (0.034, 0.014, 0.014), (xi * 0.042, fy - 0.004, zz), "olive_webbing", bevel=0.003, seg=2))
+    for sx in (-1, 1):   # side compression strap and buckle on each bottle pouch
+        extras.append(box("Compress", (0.012, 0.035, 0.15), (sx * (W * 0.5 + 0.0555), -0.07, H * 0.2), "olive_webbing", bevel=0.004))
+        extras.append(box("Buckle", (0.016, 0.032, 0.03), (sx * (W * 0.5 + 0.058), -0.07, H * 0.2 + 0.03), "plastic_black", bevel=0.005))
+    extras.append(box("Handle", (0.11, 0.02, 0.02), (0, D * 0.5 - 0.03, H + 0.0), "olive_webbing", bevel=0.006))
     for o in [body] + extras: bake(o)
     fixed = join([body] + extras, "Body")
     uv(fixed); uv(flap)
@@ -188,7 +195,7 @@ def rucksack():
           empty("C_Min", (-W / 2 + 0.04, -D / 2 + 0.035, H - 0.04)), empty("C_Max", (W / 2 - 0.04, D / 2 - 0.035, H - 0.04)),
           empty("S_side_1", (-(W * 0.5 + 0.015), -0.01, H * 0.2 + 0.0)), empty("S_side_2", ((W * 0.5 + 0.015), -0.01, H * 0.2)),
           empty("S_front_1", (-0.07, fy - 0.03, pz0 + pzh - 0.04)), empty("S_front_2", (0.07, fy - 0.03, pz0 + pzh - 0.04)),
-          empty("S_strap_1", (0, fy - 0.025, pz0 + pzh + 0.05)), empty("S_strap_2", (0, fy - 0.025, pz0 + pzh + 0.125))]
+          empty("S_strap_1", (0, fy - 0.025, pz0 + pzh + 0.03)), empty("S_strap_2", (0, fy - 0.025, pz0 + pzh + 0.09))]
     return fixed, flap, mk
 
 

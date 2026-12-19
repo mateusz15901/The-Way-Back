@@ -1,0 +1,135 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace TheWayOut.Jack.Survival
+{
+    /// <summary>
+    /// Builds the camo blanket: a quilted, rounded-corner rectangle (<see cref="BlanketLayout.Width"/> x <see cref="BlanketLayout.Depth"/>) with soft puffs between
+    /// the stitched seams and a thin rolled edge. The multicam pattern and the seams come from <c>Resources/TheWayOut/Blanket/camo_albedo.png</c> and
+    /// <c>camo_normal.png</c> (made by <c>Art/Blanket/Source~/build_camo.py</c>); the mesh puffs follow the same wave grid so the light catches them.
+    /// Local space: x right, z away from the player, the top of the cloth at y = <see cref="Thickness"/>.
+    /// </summary>
+    public static class BlanketMesh
+    {
+        public const float Thickness = 0.018f, Radius = 0.14f;
+        private const int Rings = 36, Outline = 160;
+        private const float PxW = 2048f, PxH = 1280f;   // the texture's size, so the puffs match the seams painted in it
+
+        public static GameObject Create(Transform parent)
+        {
+            var go = new GameObject("Camo Blanket", typeof(MeshFilter), typeof(MeshRenderer));
+            go.transform.SetParent(parent, false);
+            go.GetComponent<MeshFilter>().sharedMesh = BuildMesh();
+            var r = go.GetComponent<MeshRenderer>();
+            r.sharedMaterial = MakeMaterial();
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+            r.receiveShadows = true;
+            return go;
+        }
+
+        private static Material MakeMaterial()
+        {
+            var shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (shader == null) shader = Shader.Find("Standard");
+            var m = new Material(shader) { name = "camo_blanket" };
+            var albedo = Resources.Load<Texture2D>("TheWayOut/Blanket/camo_albedo");
+            var normal = Resources.Load<Texture2D>("TheWayOut/Blanket/camo_normal");
+            m.color = Color.white;
+            if (albedo != null) { m.mainTexture = albedo; if (m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", albedo); }
+            else { var c = new Color(0.55f, 0.5f, 0.33f); m.color = c; if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c); Debug.LogWarning("Blanket: camo_albedo missing (Git LFS pointer?)."); }
+            if (normal != null && m.HasProperty("_BumpMap")) { m.SetTexture("_BumpMap", normal); m.EnableKeyword("_NORMALMAP"); if (m.HasProperty("_BumpScale")) m.SetFloat("_BumpScale", 0.4f); }
+            if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.08f);
+            if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", 0f);
+            return m;
+        }
+
+        /// <summary>Height of the cloth's surface above its flat top, from the quilting waves (same formula as the texture).</summary>
+        private static float Puff(float x, float z)
+        {
+            float px = (x / BlanketLayout.Width + 0.5f) * PxW, py = (0.5f - z / BlanketLayout.Depth) * PxH;
+            float u = (px + 22f * Mathf.Sin(py / 90f)) / 220f, v = (py + 22f * Mathf.Sin(px / 130f)) / 210f;
+            float a = Mathf.Sin(Mathf.PI * u), b = Mathf.Sin(Mathf.PI * v);
+            return Mathf.Pow(Mathf.Clamp01(a * a * b * b), 0.6f) * 0.008f;
+        }
+
+        private static Mesh BuildMesh()
+        {
+            float hw = BlanketLayout.Width * 0.5f, hd = BlanketLayout.Depth * 0.5f;
+            var outline = new Vector2[Outline];
+            for (int i = 0; i < Outline; i++) outline[i] = RoundedRect(i / (float)Outline, hw, hd, Radius);
+
+            var verts = new List<Vector3>(); var uvs = new List<Vector2>(); var tris = new List<int>();
+            Vector2 UV(float x, float z) => new Vector2(x / BlanketLayout.Width + 0.5f, z / BlanketLayout.Depth + 0.5f);
+            void Add(float x, float y, float z) { verts.Add(new Vector3(x, y, z)); uvs.Add(UV(x, z)); }
+
+            // side wall: the ground edge, then the top edge, rolled slightly down
+            for (int i = 0; i < Outline; i++) Add(outline[i].x, 0f, outline[i].y);
+            // top rings from the edge (ring 0) to the middle
+            for (int k = 0; k <= Rings; k++)
+            {
+                float t = 1f - k / (float)Rings * 0.97f;
+                for (int i = 0; i < Outline; i++)
+                {
+                    float x = outline[i].x * t, z = outline[i].y * t;
+                    float edge = Mathf.Clamp01(k / 2f);   // the outer two rings roll down to the edge
+                    Add(x, Thickness - 0.006f * (1f - edge) + Puff(x, z) * edge, z);
+                }
+            }
+            int centre = verts.Count; Add(0f, Thickness + Puff(0f, 0f), 0f);
+
+            // wall (ring -1 = ground edge) to ring 0
+            for (int i = 0; i < Outline; i++)
+            {
+                int a = i, b = (i + 1) % Outline, c = Outline + i, d = Outline + (i + 1) % Outline;
+                tris.AddRange(new[] { a, c, b, b, c, d });
+            }
+            for (int k = 0; k < Rings; k++)
+                for (int i = 0; i < Outline; i++)
+                {
+                    int r0 = Outline * (1 + k), r1 = Outline * (2 + k), j = (i + 1) % Outline;
+                    tris.AddRange(new[] { r0 + i, r1 + i, r0 + j, r0 + j, r1 + i, r1 + j });
+                }
+            int last = Outline * (1 + Rings);
+            for (int i = 0; i < Outline; i++) tris.AddRange(new[] { last + i, centre, last + (i + 1) % Outline });
+
+            var mesh = new Mesh { name = "Camo Blanket" };
+            mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+            mesh.SetVertices(verts); mesh.SetUVs(0, uvs); mesh.SetTriangles(tris, 0);
+            mesh.RecalculateNormals(); mesh.RecalculateTangents(); mesh.RecalculateBounds();
+            // if the winding came out downwards, flip it
+            if (mesh.normals[Outline + Outline * 4].y < 0f) { var t = mesh.triangles; for (int i = 0; i < t.Length; i += 3) { int q = t[i]; t[i] = t[i + 1]; t[i + 1] = q; } mesh.triangles = t; mesh.RecalculateNormals(); mesh.RecalculateTangents(); }
+            return mesh;
+        }
+
+        /// <summary>Point on the rounded rectangle's outline, <paramref name="f"/> = 0..1 once round, starting at the right-hand end of the near edge.</summary>
+        private static Vector2 RoundedRect(float f, float hw, float hd, float r)
+        {
+            float sx = hw - r, sz = hd - r;
+            float arc = Mathf.PI * 0.5f * r, lx = 2f * sx, lz = 2f * sz;
+            float total = 2f * lx + 2f * lz + 4f * arc, s = f * total;
+            // walk: near edge (right to left), bottom-left arc... we simply go anticlockwise viewed from above
+            // 1. near edge from the middle going left is not needed: start at (sx, -hd) and go along +x
+            float[] seg = { lx, arc, lz, arc, lx, arc, lz, arc };
+            for (int i = 0; i < seg.Length; i++)
+            {
+                if (s <= seg[i] || i == seg.Length - 1)
+                {
+                    float u = seg[i] > 0f ? Mathf.Clamp01(s / seg[i]) : 0f;
+                    switch (i)
+                    {
+                        case 0: return new Vector2(-sx + lx * u, -hd);                         // near edge, left to right
+                        case 1: { float a = -Mathf.PI * 0.5f + u * Mathf.PI * 0.5f; return new Vector2(sx + Mathf.Cos(a) * r, -sz + Mathf.Sin(a) * r); }
+                        case 2: return new Vector2(hw, -sz + lz * u);                           // right edge, near to far
+                        case 3: { float a = u * Mathf.PI * 0.5f; return new Vector2(sx + Mathf.Cos(a) * r, sz + Mathf.Sin(a) * r); }
+                        case 4: return new Vector2(sx - lx * u, hd);                            // far edge, right to left
+                        case 5: { float a = Mathf.PI * 0.5f + u * Mathf.PI * 0.5f; return new Vector2(-sx + Mathf.Cos(a) * r, sz + Mathf.Sin(a) * r); }
+                        case 6: return new Vector2(-hw, sz - lz * u);                           // left edge, far to near
+                        default: { float a = Mathf.PI + u * Mathf.PI * 0.5f; return new Vector2(-sx + Mathf.Cos(a) * r, -sz + Mathf.Sin(a) * r); }
+                    }
+                }
+                s -= seg[i];
+            }
+            return Vector2.zero;
+        }
+    }
+}
