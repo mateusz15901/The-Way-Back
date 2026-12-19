@@ -96,7 +96,6 @@ namespace TheWayBack.Interaction
             int have = story.GetCounter(CountPrefix + itemId);
             if (have < amount) return false;
             story.SetCounter(CountPrefix + itemId, have - amount);
-            if (have - amount == 0) story.SetCounter(PocketPrefix + itemId, 0);
             Changed?.Invoke();
             return true;
         }

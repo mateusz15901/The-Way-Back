@@ -19,6 +19,7 @@ namespace TheWayOut.Jack.Survival
         private const int SlotsPerPlace = 2;
         private const float OpenAngle = 118f;
         private const int InsideCols = 4;
+        private const float TargetHeight = 0.52f;
 
         private sealed class Shown
         {
@@ -46,7 +47,7 @@ namespace TheWayOut.Jack.Survival
         public IReadOnlyList<ItemDefinition> Inside => Defs(_inside);
 
         /// <summary>The camera-space position/rotation the bag settles in when shut (front view) and when open and tilted towards the player.</summary>
-        public static readonly Vector3 ClosedPos = new Vector3(0f, -0.03f, 0.78f), OpenPos = new Vector3(0f, -0.2f, 0.62f);
+        public static readonly Vector3 ClosedPos = new Vector3(0f, -0.02f, 0.8f), OpenPos = new Vector3(0f, -0.04f, 0.66f);
         public static readonly Vector3 ClosedEuler = new Vector3(-6f, 0f, 0f);
 
         public BackpackRig(Transform cameraTransform)
@@ -68,6 +69,11 @@ namespace TheWayOut.Jack.Survival
             _up = (Local("M_Top") - b).normalized; _right = (Local("M_Right") - b).normalized; _front = (Local("M_Front") - b).normalized;
             _cMin = Local("C_Min"); _cMax = Local("C_Max");
 
+            // Face the pack towards the player (front marker to the camera, top up), centre it and scale it to a fixed height.
+            var q = Quaternion.LookRotation(_front, _up);
+            _bag.localRotation = Quaternion.Euler(0f, 180f, 0f) * Quaternion.Inverse(q);
+            FitToView();
+
             // open the lid the way that swings its front edge up and over the back
             _flapClosed = _flap.localRotation;
             Vector3 probe = _front * 0.2f;
@@ -79,10 +85,30 @@ namespace TheWayOut.Jack.Survival
             // A soft light so the black fabric reads in a dark cellar.
             var lg = new GameObject("Rucksack Light");
             lg.transform.SetParent(Root, false);
-            lg.transform.localPosition = new Vector3(0.12f, 0.3f, -0.1f);
+            lg.transform.localPosition = new Vector3(0.15f, 0.3f, -0.6f);
             var l = lg.AddComponent<Light>();
-            l.type = LightType.Point; l.range = 2f; l.intensity = 1.6f; l.color = new Color(1f, 0.93f, 0.8f); l.shadows = LightShadows.None;
+            l.type = LightType.Point; l.range = 3f; l.intensity = 0.55f; l.color = new Color(1f, 0.93f, 0.8f); l.shadows = LightShadows.None;
             Ready = true;
+        }
+
+        private void FitToView()
+        {
+            Bounds bb = default; bool any = false;
+            foreach (var r in _bag.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                var mf = r.GetComponent<MeshFilter>(); if (mf == null || mf.sharedMesh == null) continue;
+                var mb = mf.sharedMesh.bounds;
+                for (int i = 0; i < 8; i++)
+                {
+                    var c = mb.center + Vector3.Scale(mb.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
+                    var p = Root.InverseTransformPoint(r.transform.TransformPoint(c));
+                    if (!any) { bb = new Bounds(p, Vector3.zero); any = true; } else bb.Encapsulate(p);
+                }
+            }
+            if (!any || bb.size.y < 0.01f) return;
+            float s = TargetHeight / bb.size.y;
+            _bag.localScale = Vector3.one * s;
+            _bag.localPosition = -bb.center * s;
         }
 
         private Transform Find(string n) => _marks.TryGetValue(n, out var t) ? t : null;
@@ -117,7 +143,7 @@ namespace TheWayOut.Jack.Survival
             t.localScale = Vector3.one * Mathf.Max(0.05f, def.ModelScale);
             var rends = go.GetComponentsInChildren<Renderer>(true);
             foreach (var r in rends) { Skin(r); r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; }
-            float len = Length(go, rends);
+            float len = Length(go, rends) / Mathf.Max(0.0001f, _bag.lossyScale.y);
 
             var s = new Shown { Def = def, T = t, Length = len, Inside = insideIndex >= 0, Renders = rends };
             Quaternion upRot = Quaternion.FromToRotation(Vector3.up, _up);
@@ -151,6 +177,8 @@ namespace TheWayOut.Jack.Survival
                 }
                 else // strap: lying across the webbing, handle towards the left (slot 1) or right (slot 2)
                 {
+                    float maxLen = Mathf.Abs(Vector3.Dot(_cMax - _cMin, _right)) * 0.85f;
+                    if (len > maxLen && maxLen > 0.02f) { float k = maxLen / len; t.localScale *= k; len *= k; s.Length = len; }
                     Quaternion lie = Quaternion.FromToRotation(Vector3.up, slot == 1 ? _right : -_right);
                     s.BasePos = m - (slot == 1 ? _right : -_right) * (len * 0.5f); s.BaseRot = lie;
                 }
@@ -202,7 +230,7 @@ namespace TheWayOut.Jack.Survival
             float e = open * open * (3f - 2f * open);
             Root.localPosition = Vector3.Lerp(ClosedPos, OpenPos, e);
             // tilt the top of the bag towards the camera (about the camera's x axis) as it opens
-            Root.localRotation = Quaternion.Euler(Mathf.Lerp(ClosedEuler.x, 58f, e), 0f, 0f);
+            Root.localRotation = Quaternion.Euler(Mathf.Lerp(ClosedEuler.x, -52f, e), 0f, 0f);
             _flap.localRotation = Quaternion.Slerp(_flapClosed, _flapOpen, Mathf.Clamp01(e * 1.3f));
             for (int i = 0; i < _outside.Count; i++) Place(_outside[i], i == selectedOutside, time, 1f - e);
             for (int i = 0; i < _inside.Count; i++) Place(_inside[i], i == selectedInside, time, e);
@@ -255,8 +283,8 @@ namespace TheWayOut.Jack.Survival
             Color c; float smooth = 0.3f, metal = 0f; bool fabric = false;
             switch (n)
             {
-                case "black_fabric": c = new Color(0.045f, 0.045f, 0.05f); smooth = 0.25f; fabric = true; break;
-                case "black_webbing": c = new Color(0.03f, 0.03f, 0.032f); smooth = 0.2f; fabric = true; break;
+                case "black_fabric": c = new Color(0.012f, 0.012f, 0.014f); smooth = 0.22f; fabric = true; break;
+                case "black_webbing": c = new Color(0.008f, 0.008f, 0.009f); smooth = 0.2f; fabric = true; break;
                 case "lining": c = new Color(0.2f, 0.2f, 0.21f); smooth = 0.15f; fabric = true; break;
                 case "zipper_metal": c = new Color(0.45f, 0.45f, 0.47f); smooth = 0.7f; metal = 0.9f; break;
                 case "plastic_black": c = new Color(0.02f, 0.02f, 0.022f); smooth = 0.45f; break;
@@ -277,7 +305,7 @@ namespace TheWayOut.Jack.Survival
                 case "bandage_white": c = new Color(0.85f, 0.84f, 0.8f); smooth = 0.1f; break;
                 case "iron": c = new Color(0.14f, 0.13f, 0.12f); smooth = 0.4f; metal = 0.7f; break;
                 case "micarta": c = new Color(0.05f, 0.045f, 0.04f); smooth = 0.35f; break;
-                default: c = new Color(0.3f, 0.3f, 0.3f); break;
+                default: c = new Color(0.3f, 0.3f, 0.3f); Debug.LogWarning("[BackpackRig] unknown material name: " + n); break;
             }
             var shader = Shader.Find("Universal Render Pipeline/Lit");
             if (shader == null) shader = Shader.Find("Standard");
@@ -285,11 +313,16 @@ namespace TheWayOut.Jack.Survival
             m.color = c; if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
             if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", smooth);
             if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", metal);
+            if (n.StartsWith("black_") || n == "plastic_black" || n == "rubber")
+            {
+                // black means black: no sky reflections or specular sheen washing it grey
+                if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.04f);
+            }
             if (fabric)
             {
                 var albedo = Resources.Load<Texture2D>(Folder + "fabric_albedo");
                 var normal = Resources.Load<Texture2D>(Folder + "fabric_normal");
-                if (albedo != null) { m.mainTexture = albedo; if (m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", albedo); m.mainTextureScale = new Vector2(6f, 6f); if (m.HasProperty("_BaseMap")) m.SetTextureScale("_BaseMap", new Vector2(6f, 6f)); }
+                if (albedo != null && !n.StartsWith("black_")) { m.mainTexture = albedo; if (m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", albedo); m.mainTextureScale = new Vector2(6f, 6f); if (m.HasProperty("_BaseMap")) m.SetTextureScale("_BaseMap", new Vector2(6f, 6f)); }
                 if (normal != null && m.HasProperty("_BumpMap")) { m.SetTexture("_BumpMap", normal); m.EnableKeyword("_NORMALMAP"); m.SetTextureScale("_BumpMap", new Vector2(6f, 6f)); }
             }
             Mats[n] = m;
