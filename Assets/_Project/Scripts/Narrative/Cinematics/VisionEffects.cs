@@ -8,8 +8,8 @@ namespace TheWayBack.Narrative
 {
     /// <summary>
     /// "What Blake sees" effects for the rescue and hospital scenes:
-    ///  - eyelids: a soft, lens-shaped eye opening drawn into a small mask texture (curved lids that pinch together at the
-    ///    corners, feathered edge with a faint red glow of light through the lid, near-black lids), pipeline-independent.
+    ///  - eyelids: a soft almond-shaped eye opening drawn into a small mask texture (feathered edge on plain black),
+    ///    pipeline-independent.
     ///    The old two-bar objects (upperLid/lowerLid) stay in the prefab but are hidden.
     ///  - blur: drives the weight of a Volume whose profile contains Depth of Field (URP: Gaussian or Bokeh)
     ///  - edge darkening: a UI vignette image alpha (works without post-processing)
@@ -103,37 +103,30 @@ namespace TheWayBack.Narrative
         }
 
         /// <summary>
-        /// Draws the lids for an eye that is <paramref name="open"/> (0..1) open. The opening is a lens: tallest in the middle,
-        /// pinched towards the corners (half-height 1.5 - 0.5x² of the screen height at full open, so it clears the whole screen
-        /// exactly at 1). The edge is feathered, softer the more open the eye is, and glows a dull red where light comes
-        /// through the thin lid; deep in the lid it is almost black.
+        /// Draws the lids for an eye that is <paramref name="open"/> (0..1) open: a wide almond/ellipse of clear picture on
+        /// black with a soft feathered edge. The ellipse is short and narrower than the screen when the eye is nearly shut and
+        /// grows past every corner at 1. Plain black, no colour.
         /// </summary>
         private void DrawMask(float open)
         {
-            // Eyes open a little faster than the lids' middle rises: the ease keeps the last bit of the opening gentle.
             float e = open * open * (3f - 2f * open) * 0.35f + open * 0.65f;
-            float feather = Mathf.Lerp(0.02f, 0.5f, Mathf.Clamp01(e * 1.6f));
-            const float lidR = 0.045f, lidG = 0.010f, lidB = 0.008f;   // lid seen from inside: near black, slightly warm
-            const float glowR = 0.55f, glowG = 0.10f, glowB = 0.07f;   // the edge, lit through the lid
+            float hh = e * 1.5f;                                  // half-height of the opening, in screen-height units
+            float w = Mathf.Lerp(0.8f, 3f, e * e);                // half-width, in screen-width units
+            float feather = Mathf.Lerp(0.12f, 0.4f, e);
             for (int y = 0; y < MaskHeight; y++)
             {
                 float ny = ((y + 0.5f) / MaskHeight) * 2f - 1f;
-                float ay = Mathf.Abs(ny);
+                float py = ny / Mathf.Max(0.001f, hh);
                 for (int x = 0; x < MaskWidth; x++)
                 {
                     float nx = ((x + 0.5f) / MaskWidth) * 2f - 1f;
-                    float half = e * (1.5f - 0.5f * nx * nx);
-                    // Distance outside the opening, in screen-height units; negative inside.
-                    float d = ay - half;
-                    float t = Mathf.Clamp01((d + feather * 0.35f) / feather);
+                    float px = nx / w;
+                    // r = 1 on the edge of the ellipse. Slightly pointed ends, like the corners of a real eye.
+                    float r = Mathf.Sqrt(px * px + py * py) + 0.12f * Mathf.Abs(px) * Mathf.Abs(py);
+                    float t = Mathf.Clamp01((r - 1f + feather * 0.5f) / feather);
                     t = t * t * (3f - 2f * t);
-                    // Closed (or nearly): no slit of light left in the middle.
                     if (e < 0.02f) t = 1f;
-                    float glow = (1f - t) > 0f ? Mathf.Clamp01(t * 2.2f) * (1f - Mathf.Clamp01((t - 0.55f) / 0.45f)) : 0f;
-                    float r = Mathf.Lerp(lidR, glowR, glow);
-                    float g = Mathf.Lerp(lidG, glowG, glow);
-                    float b = Mathf.Lerp(lidB, glowB, glow);
-                    _pixels[y * MaskWidth + x] = new Color(r, g, b, t);
+                    _pixels[y * MaskWidth + x] = new Color(0f, 0f, 0f, t);
                 }
             }
             _mask.SetPixels32(_pixels);
