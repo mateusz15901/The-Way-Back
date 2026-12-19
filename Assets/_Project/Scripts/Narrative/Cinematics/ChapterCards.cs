@@ -42,7 +42,7 @@ namespace TheWayBack.Narrative
 
         // ------------------------------------------------------------------ timing
 
-        private const float CharsPerSecond = 22f, FadeOut = 1.0f, HoldMin = 2.4f, HoldPerChar = 0.045f, Gap = 0.6f;
+        internal const float CharsPerSecond = 22f, FadeOut = 1.0f, HoldMin = 2.4f, HoldPerChar = 0.045f, Gap = 0.6f;
 
         // ------------------------------------------------------------------ runtime
 
@@ -53,7 +53,7 @@ namespace TheWayBack.Narrative
         private AudioClip[] _ticks;
         private AudioClip _space, _carriage;
 
-        private static Font LoadFont()
+        internal static Font LoadFont()
         {
             // Courier Prime (OFL), shared Resources folder; falls back to the built-in font if it is missing.
             var f = Resources.Load<Font>("TheWayOut/Fonts/CourierPrime-Regular");
@@ -309,7 +309,7 @@ namespace TheWayBack.Narrative
         }
 
         /// <summary>Types <paramref name="full"/> into <paramref name="t"/> letter by letter. A key press finishes it.</summary>
-        private static IEnumerator Type(Text t, string full, float charsPerSecond)
+        internal static IEnumerator Type(Text t, string full, float charsPerSecond)
         {
             t.color = Fade(t.color, 1f);
             t.supportRichText = true;
