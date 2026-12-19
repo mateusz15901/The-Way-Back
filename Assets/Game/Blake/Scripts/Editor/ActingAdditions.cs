@@ -110,6 +110,9 @@ namespace TheWayOut.Blake.EditorTools
                 // The nurse stands closer in against the bed rail so she can reach his hand over it.
                 var hand = BuildBlakeHand(root, new Vector3(0.3f, 0.72f, 0f));
                 Place(nurse, new Vector3(0.66f, 0f, -0.05f), hand.grasp.position);
+                // The tablet she carries would be in the hand that takes his: she has put it down.
+                foreach (var r in nurse.GetComponentsInChildren<Renderer>(true))
+                    if (r.name.Contains("Tablet")) r.gameObject.SetActive(false);
 
                 // Hold from her asking until just after she says she has no news (lines 2..4 of DLG_04_Hospital).
                 float hold = HoldSeconds();
@@ -140,7 +143,7 @@ namespace TheWayOut.Blake.EditorTools
 
             foreach (var t in AllSceneTransforms())
             {
-                if (!(t.name == "Doctor")) continue;
+                if (t.name != "Doctor" || (t.parent != null && t.parent.name == "Model")) continue;
                 t.gameObject.AddComponent<CharacterActor>();
                 var look = t.gameObject.AddComponent<LeanLookLayer>();
                 look.when = CueFilter.Always(1.5f);
@@ -384,10 +387,20 @@ namespace TheWayOut.Blake.EditorTools
                 if (t.gameObject.scene.IsValid()) yield return t;
         }
 
+        /// <summary>
+        /// The person prop named <paramref name="name"/>. Each person has a second node of the same name inside its "Model"
+        /// (the FBX armature node); that one must never be moved or given a CharacterActor, so it is skipped.
+        /// </summary>
         private static Transform FindScene(string name)
         {
-            foreach (var t in AllSceneTransforms()) if (t.name == name) return t;
-            return null;
+            Transform fallback = null;
+            foreach (var t in AllSceneTransforms())
+            {
+                if (t.name != name) continue;
+                if (t.parent != null && t.parent.name == "Model") { fallback = fallback != null ? fallback : t; continue; }
+                return t;
+            }
+            return fallback;
         }
 
         private static Camera FindCamera()
