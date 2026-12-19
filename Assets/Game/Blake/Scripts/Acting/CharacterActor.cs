@@ -102,6 +102,12 @@ namespace TheWayOut.Blake.Acting
             float each = breath * breathDegrees / _spines.Count;
             foreach (var s in _spines) s.rotation = Quaternion.AngleAxis(each, transform.right) * s.rotation;
 
+            // Weight shifting and loose arms: nobody stands like a pole.
+            float sway = Mathf.Sin(t * 0.37f) * 1.1f + Mathf.Sin(t * 0.83f + 1.3f) * 0.4f;
+            _spines[0].rotation = Quaternion.AngleAxis(sway, transform.forward) * _spines[0].rotation;
+            if (_upperL != null) _upperL.rotation = Quaternion.AngleAxis(sway * 0.7f + breath * 0.6f, transform.forward) * _upperL.rotation;
+            if (_upperR != null) _upperR.rotation = Quaternion.AngleAxis(sway * 0.7f - breath * 0.6f, transform.forward) * _upperR.rotation;
+
             if (headDriftDegrees > 0f)
             {
                 float yaw = (Mathf.PerlinNoise(t * 0.17f, _phase) - 0.5f) * 2f * headDriftDegrees;

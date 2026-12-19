@@ -3,6 +3,7 @@ using UnityEditor;
 using UnityEngine;
 using TheWayBack.EditorTools;
 using TheWayOut.Blake.Acting;
+using TheWayOut.Blake.Cinematics;
 using static TheWayBack.EditorTools.GreyboxKit;
 using D = TheWayBack.EditorTools.Chapter01DataBuilder;
 
@@ -36,6 +37,9 @@ namespace TheWayOut.Blake.EditorTools
             Register(D.RescueScene, AddRescue);
             Register(D.HospitalScene, AddHospital);
             Register(D.PoliceScene, AddPolice);
+            // Last, in every scene with people in it: whoever is still standing like a pole gets some life.
+            foreach (var scene in new[] { D.NewsCrashScene, D.RescueScene, D.HospitalScene, D.PoliceScene, D.NewsMissingScene })
+                Register(scene, AnimateEveryone);
         }
 
         private static void Register(string scene, System.Action action)
@@ -79,19 +83,7 @@ namespace TheWayOut.Blake.EditorTools
             tap.tapsPerLine = 4;
             tap.firstTapDelay = 0.5f;
 
-            var second = FindScene("Paramedic 2");
-            if (second != null)
-            {
-                second.gameObject.AddComponent<CharacterActor>();
-                var look = second.gameObject.AddComponent<LeanLookLayer>();
-                look.when = CueFilter.Always(1.5f);
-                look.lookTarget = cheek;
-                look.lookWeight = 0.7f;
-                var talk = second.gameObject.AddComponent<TalkGestureLayer>();
-                talk.when = new CueFilter("paramedic2", "", 0f, 0.2f);
-                talk.amplitude = 0.5f;
-                talk.bothHands = false;
-            }
+            // Paramedic 2 and the officer get their life from AnimateEveryone (glances, fidgets, gestures on his radio lines).
             if (camera == null) Debug.LogWarning("[Acting] No camera found in the rescue scene.");
         }
 
@@ -303,6 +295,77 @@ namespace TheWayOut.Blake.EditorTools
             return keys;
         }
 
+        // ------------------------------------------------------------------ everyone else
+
+        /// <summary>
+        /// Gives every person in the open scene who has no <see cref="CharacterActor"/> yet: breathing and weight shift (from the
+        /// actor), glances between Blake (the camera) and other points, small hand movements while standing, and gestures
+        /// while their own voice lines play. Skips the car scene (those hands are on the wheel), sleepers and photographs.
+        /// </summary>
+        public static void AnimateEveryone()
+        {
+            var camera = FindCamera();
+            var people = new List<Transform>();
+            foreach (var t in AllSceneTransforms())
+            {
+                if (t.Find("Model") == null || t.GetComponent<CharacterActor>() != null) continue;
+                string n = t.name.ToLowerInvariant();
+                if (n.Contains("photo") || n.Contains("mum") || n.Contains("sleep") || t.GetComponentInChildren<SleepingBreath>(true) != null) continue;
+                if (t.GetComponent<TheWayBack.Chapter01.SteeringWheelGrip>() != null) continue;
+                people.Add(t);
+            }
+            foreach (var person in people)
+            {
+                person.gameObject.AddComponent<CharacterActor>();
+                bool crew = person.name.Contains("(");       // the A&E crew running beside the trolley
+                if (camera != null)
+                {
+                    var glance = person.gameObject.AddComponent<GlanceLayer>();
+                    glance.mainTarget = camera.transform;
+                    var spots = new List<Transform>();
+                    foreach (var side in new[] { -1f, 1f })
+                    {
+                        var spot = Group(person, side < 0 ? "Glance Left" : "Glance Right", new Vector3(side * 1.6f, 1.5f, 1.2f)).transform;
+                        spots.Add(spot);
+                    }
+                    glance.otherTargets = spots.ToArray();
+                    glance.holdSeconds = crew ? new Vector2(1.2f, 2.5f) : new Vector2(1.8f, 4.5f);
+                }
+
+                string speaker = SpeakerFor(person.name);
+                if (!crew && person.GetComponent<TypingLayer>() == null && person.GetComponent<TalkGestureLayer>() == null)
+                {
+                    // Hands are never completely still: a small fidget while listening...
+                    var idle = person.gameObject.AddComponent<TalkGestureLayer>();
+                    idle.when = CueFilter.Always(2f);
+                    idle.amplitude = 0.3f;
+                    idle.bothHands = false;
+                    idle.nodDegrees = new Vector2(0.5f, 0.5f);
+                    // ...and proper gestures while they speak.
+                    if (speaker != null)
+                    {
+                        var talk = person.gameObject.AddComponent<TalkGestureLayer>();
+                        talk.when = new CueFilter(speaker, "", 0f, 0.3f);
+                        talk.amplitude = 0.7f;
+                    }
+                }
+            }
+        }
+
+        private static string SpeakerFor(string name)
+        {
+            string n = name.ToLowerInvariant();
+            if (n.Contains("paramedic 2")) return "paramedic2";
+            if (n.Contains("paramedic")) return "paramedic";
+            if (n.Contains("nurse")) return "nurse";
+            if (n.Contains("doctor")) return "doctor";
+            if (n.Contains("officer") || n.Contains("police")) return "police";
+            if (n.Contains("anchor")) return "anchor";
+            if (n.Contains("hale")) return "ds_hale";
+            if (n.Contains("moreno")) return "dc_moreno";
+            return null;
+        }
+
         // ------------------------------------------------------------------ helpers
 
         /// <summary>Squeezes the model's width (shoulders and all): a 12% narrower doctor.</summary>
@@ -338,7 +401,9 @@ namespace TheWayOut.Blake.EditorTools
         private static Camera FindCamera()
         {
             foreach (var c in Object.FindObjectsByType<Camera>(FindObjectsInactive.Include, FindObjectsSortMode.None))
-                if (c.gameObject.scene.IsValid() && (c.name == "Cinematic Camera" || c.name.StartsWith("Ward Camera"))) return c;
+                if (c.gameObject.scene.IsValid() && (c.name == "Cinematic Camera" || c.name.StartsWith("Ward Camera") || c.name.StartsWith("Arrival Camera"))) return c;
+            foreach (var c in Object.FindObjectsByType<Camera>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (c.gameObject.scene.IsValid()) return c;
             return null;
         }
 

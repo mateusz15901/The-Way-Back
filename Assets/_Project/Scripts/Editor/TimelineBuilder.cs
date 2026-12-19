@@ -51,7 +51,7 @@ namespace TheWayBack.EditorTools
                 var asset = (SubtitleClip)clip.asset;
                 asset.speaker = line.speaker;
                 asset.text = line.text;
-                if (line.voiceClip != null) Audio("Voice", line.voiceClip, t);
+                if (line.voiceClip != null) Audio("Voice", line.voiceClip, t, line.voiceVolume);
                 t += clip.duration + line.pauseAfter;
             }
             return t;

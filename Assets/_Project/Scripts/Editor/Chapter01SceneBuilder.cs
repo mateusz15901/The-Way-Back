@@ -912,6 +912,13 @@ namespace TheWayBack.EditorTools
             CinematicCamera(null, new Vector3(0f, 0.22f, 0f), new Vector3(-28f, 12f, 14f), 58f);
 
             var dialogue = D.LoadDialogue("DLG_03_Rescue");
+            // Right after a crash, with broken ribs, Blake can only croak his brother's name; the recorded take is a shout.
+            if (dialogue != null && dialogue.lines.Count > 2)
+            {
+                dialogue.lines[2].voiceVolume = 0.28f;
+                dialogue.lines[2].text = "Jack...";
+                EditorUtility.SetDirty(dialogue);
+            }
             var tl = TimelineBuilder.Create("TL_03_Rescue");
             tl.Fade(0, 0.2, 1f, 0f)                                         // screen clear, eyelids still shut
               .Vision(0, 3, 0f, 0f, 1f, 1f, 1f, 1f)
