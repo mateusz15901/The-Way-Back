@@ -20,6 +20,7 @@ namespace TheWayBack.Interaction
         [SerializeField] private Color idleDotColor = new Color(1f, 1f, 1f, 0.15f);
         [SerializeField] private Color focusDotColor = new Color(1f, 1f, 1f, 0.85f);
 
+        private InteractionPromptView _promptView;
         private Coroutine _hintRoutine;
         private bool _inCinematic;
         private bool _isPlayableSegment;
@@ -27,6 +28,13 @@ namespace TheWayBack.Interaction
         private void Refresh()
         {
             if (rootGroup != null) rootGroup.alpha = _isPlayableSegment && !_inCinematic ? 1f : 0f;
+        }
+
+        private void Awake()
+        {
+            // The old plain-text prompt is replaced by the key-cap prompt, built in code under the same HUD.
+            if (promptText != null) promptText.gameObject.SetActive(false);
+            if (rootGroup != null) _promptView = InteractionPromptView.Create((RectTransform)rootGroup.transform);
         }
 
         private void OnEnable()
@@ -73,7 +81,8 @@ namespace TheWayBack.Interaction
         {
             bool hasFocus = evt.Target != null && !_inCinematic;
             if (crosshairDot != null) crosshairDot.color = hasFocus ? focusDotColor : idleDotColor;
-            if (promptText != null) promptText.text = hasFocus ? evt.Prompt : string.Empty;
+            if (_promptView != null) _promptView.Show(hasFocus ? evt.Prompt : null);
+            else if (promptText != null) promptText.text = hasFocus ? evt.Prompt : string.Empty;
         }
 
         private void OnHint(HintRequested evt)
