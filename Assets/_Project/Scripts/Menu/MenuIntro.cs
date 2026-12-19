@@ -32,7 +32,8 @@ namespace TheWayBack.Menu
             if (cover != null) cover.alpha = 1f;
             if (title != null) title.alpha = 0f;
             if (subtitle != null) subtitle.alpha = 0f;
-            foreach (var e in entries) if (e != null) e.alpha = 0f;
+            // Entries are inert until they have faded in: no clicks, no hover sounds on invisible buttons.
+            foreach (var e in entries) SetUsable(e, false);
             if (titleSpacing != null) titleSpacing.Spacing = startSpacing;
             _nextFlicker = Random.Range(6f, 12f);
             StartCoroutine(Run());
@@ -60,9 +61,23 @@ namespace TheWayBack.Menu
             yield return FadeGroup(subtitle, 0f, 1f, 1.2f);
             foreach (var entry in entries)
             {
-                if (entry != null) StartCoroutine(FadeGroup(entry, 0f, 1f, 0.7f));
+                if (entry != null) StartCoroutine(RevealEntry(entry));
                 yield return new WaitForSecondsRealtime(0.18f);
             }
+        }
+
+        private IEnumerator RevealEntry(CanvasGroup entry)
+        {
+            yield return FadeGroup(entry, 0f, 1f, 0.7f);
+            SetUsable(entry, true);
+        }
+
+        private static void SetUsable(CanvasGroup group, bool usable)
+        {
+            if (group == null) return;
+            group.alpha = usable ? 1f : 0f;
+            group.interactable = usable;
+            group.blocksRaycasts = usable;
         }
 
         private static IEnumerator FadeGroup(CanvasGroup group, float from, float to, float seconds)
