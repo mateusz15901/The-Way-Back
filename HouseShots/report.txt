@@ -1,0 +1,71 @@
+[Log] [JackHouse] House enlarged x1.3: 458 slabs, 6 boxes, 6 rails, 185 objects (143 groups) moved.
+[Log] [JackHouse] 07_JackWakes built: 3388 models placed, 0 missing.
+
+== Materials without a colour texture (surfaces) or with a missing shader
+
+== Solid colliders standing in a doorway (1.0 m either side of the opening)
+  Door_Utility: leaf centre (14.01, 1.01, 5.56), size (0.86, 2.02, 0.06)
+  Door_Master: leaf centre (6.30, 3.81, 2.03), size (0.06, 2.02, 0.86)
+  Door_Kitchen: leaf centre (8.74, 1.01, 1.93), size (0.06, 2.02, 0.86)
+  Door_Study: leaf centre (8.74, 3.81, 2.03), size (0.06, 2.02, 0.86)
+  Door_Front (locked): leaf centre (7.54, 1.01, 0.00), size (0.86, 2.02, 0.06)
+  Door_Lounge: leaf centre (6.30, 1.01, 3.76), size (0.06, 2.02, 0.86)
+  Door_Dining: leaf centre (6.30, 1.01, 7.34), size (0.06, 2.02, 0.86)
+  Door_Side (locked): leaf centre (14.75, 1.01, 6.84), size (0.06, 2.02, 0.86)
+  Door_SpareRoom: leaf centre (6.30, 3.81, 7.34), size (0.06, 2.02, 0.86)
+  Cellar Door: leaf centre (10.15, -1.59, 5.56), size (0.86, 2.02, 0.06)
+
+== Screenshots
+  01_cellarA_wake
+  02_cellarA_west
+  03_cellarA_door
+  04_cellarA_bench
+  05_cellarB_stairs
+  06_cellar_stairs_up
+  07_utility
+  08_utility_to_kitchen
+  09_kitchen
+  10_kitchen_units
+  11_hall_front
+  12_hall_stairs
+  13_lounge
+  14_lounge_back
+  15_dining
+  16_landing
+  17_master
+  18_master_chest
+  19_spare
+  20_study
+  21_outside_front
+  22_outside_corner
+  23_forest_track
+  24_forest_to_house
+  25_forest_floor
+  26_yard_to_moon
+  27_treeline_back
+  sky: M_NightSky shader=Skybox/Panoramic supported=True tex=NightSky_Kloppenheim02 BC6H 2048x1024 exposure=0.35 fog=RGBA(0.105, 0.120, 0.145, 1.000)
+
+== Walk test (player-sized capsule, doors open)
+  wake spot -> cellar door: ok
+  through the cellar door: ok
+  room B -> foot of cellar stairs: ok
+  up the cellar stairs: ok
+  off the top step into the utility room: ok
+  utility -> utility door: ok
+  through the utility door: ok
+  kitchen, round the table: ok
+  kitchen -> kitchen door: ok
+  into the hall: ok
+  up the house stairs: ok
+  landing, round the stairwell: ok
+  landing south: ok
+  into the master bedroom: ok
+  into the spare room: ok
+  into the study: ok
+  down the house stairs: ok
+  hall -> front door: ok
+  out of the front door: ok
+  to the end trigger: ok
+  into the lounge: ok
+  into the dining room: ok
+  22 of 22 legs walked.
