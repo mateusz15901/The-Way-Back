@@ -66,7 +66,15 @@ namespace TheWayOut.Blake.Acting
 
             HeadGazeLocal = Quaternion.Inverse(Head.rotation) * transform.forward;
             _layers = GetComponents<ActingLayer>();
-            _phase = (GetInstanceID() & 0xFFFF) * 0.0137f;
+            _phase = StableSeed(name) * 0.0137f;
+        }
+
+        /// <summary>A small repeatable number from a name, so two people don't breathe in step (GetInstanceID is obsolete in Unity 6.x).</summary>
+        public static int StableSeed(string text)
+        {
+            int h = 17;
+            foreach (char c in text) h = h * 31 + c;
+            return h & 0xFFFF;
         }
 
         private void Drive(Transform t)
