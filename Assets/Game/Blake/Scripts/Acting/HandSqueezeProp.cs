@@ -3,33 +3,39 @@ using UnityEngine;
 namespace TheWayOut.Blake.Acting
 {
     /// <summary>
-    /// Blake's own hand as he would see it from the bed: it rests just below the bottom of the frame, rises into view when
-    /// the nurse takes it, and closes round hers in a weak squeeze with a firmer second pulse when she asks "Can you squeeze
-    /// my hand for me?". The finger pivots are made by the scene builder (curl is a rotation about each pivot's local X, up).
+    /// Blake's own right arm as he sees it from the bed: a real hand and forearm (the Blake character's mesh trimmed to the arm,
+    /// bones posed here), lying on the blanket just below the frame. When the nurse reaches for it, it rises a little to meet her and,
+    /// after she asks "Can you squeeze my hand for me?", the fingers close round hers in a weak squeeze with a firmer second
+    /// pulse, then slowly let go. The scene builder (<c>ActingAdditions.BuildBlakeHand</c>) wires the bones and the calibrated curl axes.
     /// </summary>
+    [DefaultExecutionOrder(400)]
     public class HandSqueezeProp : MonoBehaviour
     {
-        [Tooltip("The nurse's line that starts it: the hand lifts for the whole of the hold window, the squeeze follows the line.")]
-        public CueFilter holdWhen = new CueFilter("nurse", "squeeze my hand", -0.4f, 0f, 0.8f, 0.9f);
-        [Tooltip("Finger and thumb pivots to curl: knuckle pivots first, then each one's next joint pivot.")]
-        public Transform[] knuckles = new Transform[0];
-        public Transform[] middleJoints = new Transform[0];
-        public Transform thumb;
-        [Range(0f, 100f)] public float knuckleCurl = 62f;
-        [Range(0f, 100f)] public float middleCurl = 72f;
-        [Range(0f, 60f)] public float thumbCurl = 30f;
-        public float liftHeight = 0.1f;
+        [Tooltip("When the hand comes up to meet the nurse (before she asks) and how long she holds it.")]
+        public CueFilter holdWhen = new CueFilter("nurse", "squeeze my hand", -1.2f, 0f, 1.0f, 0.9f);
+        public Transform upper, lower, hand;
+        [Tooltip("Index, middle, ring, pinky, thumb: three bones each (15 in all), with the curl axis of every bone.")]
+        public Transform[] fingerBones = new Transform[0];
+        public Vector3[] curlAxes = new Vector3[0];
+        public Vector3 palmLocal, fingerLocal;
+        public Vector3 restWrist, liftedWrist, elbowPole;
+        [Tooltip("Moved onto the palm every frame: where the nurse's hand lands.")]
+        public Transform grasp;
+        [Tooltip("Degrees each finger bone closes at full curl (knuckle, middle, tip); the thumb uses 0.5 of it.")]
+        public Vector3 curlDegrees = new Vector3(60f, 80f, 50f);
+        [Range(0f, 1f)] public float relaxedCurl = 0.3f;
+        [Range(0f, 1f)] public float squeezedCurl = 0.9f;
         [Tooltip("Seconds after the nurse finishes asking before his fingers close.")]
         public float reactionDelay = 0.35f;
 
         /// <summary>0 open .. 1 full squeeze right now (read by the nurse's hand for her small response).</summary>
         public float Squeeze { get; private set; }
-        /// <summary>0 resting on the blanket .. 1 lifted to the nurse.</summary>
+        /// <summary>0 resting on the blanket .. 1 raised to the nurse.</summary>
         public float Lift { get; private set; }
 
-        private Vector3 _restPosition;
-        private Quaternion[] _knuckleRest, _middleRest;
-        private Quaternion _thumbRest;
+        private Quaternion _upperRest, _lowerRest, _handRest;
+        private Quaternion[] _fingerRest;
+        private bool _ready;
 
         // (seconds after he starts, strength): a weak close, a firmer pulse, a second softer one, then slowly letting go.
         private static readonly Vector2[] Curve =
@@ -40,33 +46,43 @@ namespace TheWayOut.Blake.Acting
 
         private void Start()
         {
-            _restPosition = transform.position;
-            _knuckleRest = new Quaternion[knuckles.Length];
-            for (int i = 0; i < knuckles.Length; i++) _knuckleRest[i] = knuckles[i].localRotation;
-            _middleRest = new Quaternion[middleJoints.Length];
-            for (int i = 0; i < middleJoints.Length; i++) _middleRest[i] = middleJoints[i].localRotation;
-            if (thumb != null) _thumbRest = thumb.localRotation;
+            if (upper == null || lower == null || hand == null) return;
+            _upperRest = upper.localRotation; _lowerRest = lower.localRotation; _handRest = hand.localRotation;
+            _fingerRest = new Quaternion[fingerBones.Length];
+            for (int i = 0; i < fingerBones.Length; i++) _fingerRest[i] = fingerBones[i] != null ? fingerBones[i].localRotation : Quaternion.identity;
+            _ready = true;
         }
 
         private void LateUpdate()
         {
+            if (!_ready) return;
             double t = ActingClock.Now;
             Lift = holdWhen.Weight(t);
-            transform.position = _restPosition + Vector3.up * (liftHeight * Lift);
 
             Squeeze = 0f;
             if (holdWhen.TryGetFirst(out var first))
             {
                 double start = first.end - holdWhen.endOffset + reactionDelay; // the end of her line, without the hold offset
-                float s = (float)(t - start);
-                Squeeze = Sample(s) * Lift;
+                Squeeze = Sample((float)(t - start)) * Lift;
             }
 
-            for (int i = 0; i < knuckles.Length; i++)
-                if (knuckles[i] != null) knuckles[i].localRotation = _knuckleRest[i] * Quaternion.Euler(-knuckleCurl * Squeeze, 0f, 0f);
-            for (int i = 0; i < middleJoints.Length; i++)
-                if (middleJoints[i] != null) middleJoints[i].localRotation = _middleRest[i] * Quaternion.Euler(-middleCurl * Squeeze, 0f, 0f);
-            if (thumb != null) thumb.localRotation = _thumbRest * Quaternion.Euler(0f, -thumbCurl * Squeeze, 0f);
+            upper.localRotation = _upperRest; lower.localRotation = _lowerRest; hand.localRotation = _handRest;
+            Vector3 wrist = Vector3.Lerp(restWrist, liftedWrist, Lift);
+            ArmIK.Solve(upper, lower, hand, wrist, elbowPole, 1f);
+            // Palm up, fingers pointing away from him, tilted a touch inwards.
+            HandRig.Orient(lower, hand, palmLocal, fingerLocal, new Vector3(-0.2f, 1f, 0f), Vector3.forward + Vector3.left * 0.12f, 1f);
+
+            if (grasp != null) grasp.position = hand.position + hand.TransformDirection(fingerLocal) * 0.05f + hand.TransformDirection(palmLocal) * 0.045f;
+
+            float curl = Mathf.Lerp(relaxedCurl, squeezedCurl, Squeeze);
+            for (int i = 0; i < fingerBones.Length && i < curlAxes.Length; i++)
+            {
+                if (fingerBones[i] == null) continue;
+                int joint = i % 3;
+                bool thumb = i >= 12;
+                float deg = curlDegrees[joint] * curl * (thumb ? 0.5f : 1f);
+                fingerBones[i].localRotation = _fingerRest[i] * Quaternion.AngleAxis(deg, curlAxes[i]);
+            }
         }
 
         private static float Sample(float s)
