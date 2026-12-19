@@ -200,6 +200,18 @@ namespace TheWayOut.Jack.Survival
 
             if (kb != null && kb.eKey.wasPressedThisFrame && _hoverKind == Kind.Pile) UseItem(_pileDefs[_hoverSpot]);
             if (kb != null && (kb.enterKey.wasPressedThisFrame || kb.cKey.wasPressedThisFrame)) Craft();
+            if (kb != null && _hoverKind == Kind.Pile)
+                for (int i = 0; i < QuickSlots.Count; i++)
+                    if (((UnityEngine.InputSystem.Controls.KeyControl)kb[Key.Digit1 + i]).wasPressedThisFrame) KeepInPocket(_pileDefs[_hoverSpot], i);
+        }
+
+        /// <summary>Digit 1-6 over an item: keep it in that outside pocket of the rucksack (pressing the number it already has empties it).</summary>
+        private void KeepInPocket(ItemDefinition def, int slot)
+        {
+            if (def == null) return;
+            if (!QuickSlots.Eligible(def)) { Say("Too small to keep in a pocket."); return; }
+            if (QuickSlots.Get(slot) == def.Id) { QuickSlots.Assign(slot, null); Say(def.DisplayName + " out of pocket " + (slot + 1) + "."); }
+            else { QuickSlots.Assign(slot, def.Id); Say(def.DisplayName + " in pocket " + (slot + 1) + "."); }
         }
 
         private void LayOnMat(ItemDefinition def)
@@ -372,7 +384,7 @@ namespace TheWayOut.Jack.Survival
 
             string hover = string.Empty;
             if (Time.unscaledTime < _messageUntil) hover = _msg;
-            else if (_hoverKind == Kind.Pile) hover = Describe(_pileDefs[_hoverSpot], OnBlanket(_pileDefs[_hoverSpot].Id), true);
+            else if (_hoverKind == Kind.Pile) hover = Describe(_pileDefs[_hoverSpot], OnBlanket(_pileDefs[_hoverSpot].Id), true) + PocketTag(_pileDefs[_hoverSpot]);
             else if (_hoverKind == Kind.Mat) hover = Describe(ItemCatalog.Get(_matId[_hoverCell]), _matN[_hoverCell], false);
             _hover.text = hover;
             var mp = Mouse.current != null ? Mouse.current.position.ReadValue() : new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
@@ -387,8 +399,14 @@ namespace TheWayOut.Jack.Survival
                 Put(_tip, new Vector2(Mathf.Clamp(g.x + w * 0.5f + 90f * k, w * 0.5f + 20f, Screen.width - w * 0.5f - 20f), Mathf.Clamp(g.y + 60f * k, 160f * k, Screen.height - 160f * k)), w, 300f * k);
             }
             else { _tip.text = string.Empty; Put(_tip, Vector2.zero, 10f, 10f); }
-            _help.text = "Click  lay out     Gear  make     E  use     Space  put away";
+            _help.text = "Click  lay out     Gear  make     E  use     1-6  keep in pocket     Space  put away";
             Put(_help, new Vector2(Screen.width * 0.5f, 22f * k), 1200 * k, 30 * k);
+        }
+
+        private static string PocketTag(ItemDefinition def)
+        {
+            int s = QuickSlots.SlotOf(def.Id);
+            return s >= 0 ? "   [pocket " + (s + 1) + "]" : string.Empty;
         }
 
         private bool HasMatItems() { for (int i = 0; i < Cells; i++) if (_matId[i] != null) return true; return false; }

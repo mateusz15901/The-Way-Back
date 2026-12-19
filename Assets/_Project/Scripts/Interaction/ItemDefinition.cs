@@ -34,6 +34,8 @@ namespace TheWayBack.Interaction
         /// "strap" = lashed across the front webbing. Only 2 items fit each outside place; the rest go inside. Data only, set it in the items JSON.
         /// </summary>
         public string Carry = "";
+        /// <summary>True for tiny things you hold in a hand (a leaf, a pebble): these cannot be kept in the rucksack's quick places. Data only.</summary>
+        public bool Tiny;
         /// <summary>Scales the 3D model in the rucksack view (1 = real size). The model is looked up at <see cref="Model"/>, else "TheWayOut/Backpack/Items/&lt;Id&gt;".</summary>
         public float ModelScale = 1f;
 
