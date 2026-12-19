@@ -208,7 +208,7 @@ namespace TheWayOut.Jack.Survival
             int target = -1;
             for (int i = 0; i < Cells && target < 0; i++) if (_matId[i] == def.Id) target = i;
             for (int i = 0; i < Cells && target < 0; i++) if (_matId[i] == null) target = i;
-            if (target < 0) { Say("The mat is full."); return; }
+            if (target < 0) { Say("No room left on the mat."); return; }
             _matId[target] = def.Id; _matN[target]++;
             _dirty = true;
         }
@@ -226,7 +226,7 @@ namespace TheWayOut.Jack.Survival
             var r = _ready;
             var res = ItemCatalog.Get(r.ResultItem);
             string name = res != null ? res.DisplayName : r.Name;
-            if (!RecipeBook.Craft(r)) { Say("There is no room for that in the pack."); return; }
+            if (!RecipeBook.Craft(r)) { Say("I can't carry any more."); return; }
             // what went into it leaves the mat (the pack counters were already reduced by the craft)
             foreach (var ing in r.Ingredients)
             {
@@ -240,14 +240,14 @@ namespace TheWayOut.Jack.Survival
                 }
             }
             _dirty = true;
-            Say("You make: " + name + ".");
+            Say("You make " + Article(name) + ". It will do.");
         }
 
         private void UseItem(ItemDefinition def)
         {
             var stats = SurvivalStats.Instance;
             if (stats == null || def == null) return;
-            if (!def.IsUsable) { Say("Nothing to do with that here."); return; }
+            if (!def.IsUsable) { Say("Nothing to do with that."); return; }
             if (OnBlanket(def.Id) <= 0 || !Backpack.Remove(def.Id)) return;
             stats.Apply(def);
             Say(def.UseMessage);
@@ -356,17 +356,17 @@ namespace TheWayOut.Jack.Survival
             if (_title == null) return;
             float k = Mathf.Clamp(Screen.height / 1080f, 0.6f, 1.4f);
             _title.fontSize = Mathf.RoundToInt(30 * k); _info.fontSize = Mathf.RoundToInt(22 * k); _hover.fontSize = Mathf.RoundToInt(32 * k); _tip.fontSize = Mathf.RoundToInt(20 * k);
-            _title.text = "CRAFTING";
+            _title.text = "WHAT I CAN MAKE";
             Put(_title, _stage.LocalToScreen(BlanketLayout.TitlePos), 520 * k, 50 * k);
 
             string info;
             if (_ready != null)
             {
                 var res = ItemCatalog.Get(_ready.ResultItem);
-                info = "Click the gear to make: " + (res != null ? res.DisplayName : _ready.Name);
+                info = "I can make " + Article(res != null ? res.DisplayName : _ready.Name) + " with this.\nClick the gear.";
             }
-            else if (HasMatItems()) info = "That doesn't make anything.\nClick an item on the mat to take it back.";
-            else info = "Click items to lay them out here.";
+            else if (HasMatItems()) info = "Nothing I can make with these.\nClick one to take it back.";
+            else info = "Lay things out here to see what I can make.";
             _info.text = info;
             Put(_info, _stage.LocalToScreen(BlanketLayout.InfoPos) + Vector2.down * 10f * k, 560 * k, 90 * k);
 
@@ -387,7 +387,7 @@ namespace TheWayOut.Jack.Survival
                 Put(_tip, new Vector2(Mathf.Clamp(g.x + w * 0.5f + 90f * k, w * 0.5f + 20f, Screen.width - w * 0.5f - 20f), Mathf.Clamp(g.y + 60f * k, 160f * k, Screen.height - 160f * k)), w, 300f * k);
             }
             else { _tip.text = string.Empty; Put(_tip, Vector2.zero, 10f, 10f); }
-            _help.text = "Click items to lay them on the mat     Click the gear to craft     E  use     Space  put the blanket away";
+            _help.text = "Click  lay out     Gear  make     E  use     Space  put away";
             Put(_help, new Vector2(Screen.width * 0.5f, 22f * k), 1200 * k, 30 * k);
         }
 
@@ -396,7 +396,7 @@ namespace TheWayOut.Jack.Survival
         /// <summary>The recipes Jack knows, one per line with their ingredients; the one complete on the mat is green, one he could make with what he carries is white, the rest grey.</summary>
         private string RecipeList(out int lines)
         {
-            var sb = new System.Text.StringBuilder("<b>Recipes you know</b>\n");
+            var sb = new System.Text.StringBuilder("<b>What I know how to make</b>\n");
             lines = 1; int shown = 0;
             foreach (var r in RecipeBook.All)
             {
@@ -413,11 +413,19 @@ namespace TheWayOut.Jack.Survival
                 }
                 sb.Append("</color>\n"); lines++; shown++;
             }
-            if (shown == 0) { sb.Append("<color=#8a8a80>None yet. Find a page for the book.</color>\n"); lines++; }
+            if (shown == 0) { sb.Append("<color=#8a8a80>Nothing yet. I need to find out how.</color>\n"); lines++; }
             return sb.ToString().TrimEnd('\n');
         }
 
         /// <summary>Just the name and the count, like the small typewriter line shown when Jack looks at something: "Small sticks x2".</summary>
+        /// <summary>"a stone axe", "a bandage": the item name in lower case with its article.</summary>
+        private static string Article(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return "something";
+            string n = name.ToLowerInvariant();
+            return ("aeiou".IndexOf(n[0]) >= 0 ? "an " : "a ") + n;
+        }
+
         private static string Describe(ItemDefinition def, int n, bool spot)
             => def == null ? string.Empty : def.DisplayName + (n > 1 ? "  x" + n : string.Empty);
     }
