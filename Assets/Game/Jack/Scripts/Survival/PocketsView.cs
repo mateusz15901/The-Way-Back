@@ -20,7 +20,8 @@ namespace TheWayOut.Jack.Survival
     [DefaultExecutionOrder(-50)]
     public class PocketsView : MonoBehaviour
     {
-        private const float LookDown = 55f;          // degrees the head tilts to look at the pockets
+        private const float LookDown = 58f;          // degrees the head tilts to look at the pockets
+        private const float MaxPitch = 66f;          // never tilt further than this (no flipping over)
         private const float ForearmLength = 0.22f;   // sleeve cylinders start this far up the arm from the wrist
         private const float TextSize = 0.0035f;      // TextMesh characterSize (tune in play)
 
@@ -140,9 +141,10 @@ namespace TheWayOut.Jack.Survival
             float e = _t * _t * (3f - 2f * _t);
             // Tilt the head by turning the camera pivot (the controller leaves it alone while controls are locked).
             float pitch = _fpc != null ? _fpc.Pitch : 0f;
-            _pivot.localRotation = Quaternion.Euler(Mathf.Lerp(pitch, Mathf.Max(pitch, LookDown), e), 0f, 0f);
+            float goalPitch = Mathf.Min(MaxPitch, Mathf.Max(pitch, LookDown));
+            _pivot.localRotation = Quaternion.Euler(Mathf.Lerp(pitch, goalPitch, e), 0f, 0f);
             _body.gameObject.SetActive(e > 0.02f);
-            _body.localPosition = _pivot.localPosition;   // follows crouching
+            _body.position = _pivot.position;   // follows crouching
 
             PoseSide(_right, e);
             PoseSide(_left, e);
@@ -263,8 +265,17 @@ namespace TheWayOut.Jack.Survival
             _built = false;
             _cam = cam;
             _fpc = FindFirstObjectByType<FirstPersonController>();
+            // The pitch lives on the camera pivot: the direct child of the player root that holds the camera. Tilting any other
+            // transform in between would add to the controller's own pitch and can flip the view over.
             Transform pivot = cam.transform.parent;
-            if (pivot == null) { Debug.LogWarning("PocketsView: the main camera has no pivot parent."); return false; }
+            Transform root = _fpc != null ? _fpc.transform : (pivot != null ? pivot.parent : null);
+            if (_fpc != null)
+            {
+                Transform t = cam.transform;
+                while (t.parent != null && t.parent != root) t = t.parent;
+                if (t.parent == root) pivot = t;
+            }
+            if (pivot == null || root == null) { Debug.LogWarning("PocketsView: could not find the camera pivot under the player."); return false; }
             _pivot = pivot;
             if (_fpc == null) Debug.LogWarning("PocketsView: no FirstPersonController found; head will not tilt.");
             var prefab = Resources.Load<GameObject>("TheWayOut/Body/JackBody");
@@ -272,8 +283,8 @@ namespace TheWayOut.Jack.Survival
 
             // Body root sits at the eye and turns with the player, but not with the head's pitch.
             _body = new GameObject("Jack Body").transform;
-            _body.SetParent(pivot.parent != null ? pivot.parent : pivot, false);
-            _body.localPosition = pivot.localPosition;
+            _body.SetParent(root, false);
+            _body.position = pivot.position;
             _body.localRotation = Quaternion.identity;
 
             var model = Instantiate(prefab, _body, false);
@@ -321,14 +332,25 @@ namespace TheWayOut.Jack.Survival
             {
                 Vector3 hip = _body.InverseTransformPoint(s.Thigh.position);
                 s.MouthLocal = hip + Mirror(PocketMouth, s.Sign);
+                // A dark slit so the pocket mouth reads as an opening in the trousers (tune with PocketMouth).
+                var slit = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                Object.Destroy(slit.GetComponent<Collider>());
+                slit.name = "Pocket Opening";
+                slit.transform.SetParent(_body, false);
+                slit.transform.localPosition = s.MouthLocal + new Vector3(-0.01f * s.Sign, -0.03f, -0.005f);
+                slit.transform.localRotation = Quaternion.Euler(0f, 0f, 20f * s.Sign);
+                slit.transform.localScale = new Vector3(0.012f, 0.11f, 0.02f);
+                var sr = slit.GetComponent<Renderer>();
+                sr.sharedMaterial = SurvivalUi.Mat(new Color(0.01f, 0.01f, 0.012f), true);
+                sr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
 
-            // The scene is dark and the body is not lit by it: a faint warm glow so it can be seen (like the watch's).
+            // The scene is dark and the body is not lit by it: a very gentle fill from above and behind so it can be seen without blowing out (raise Intensity if it is too dark).
             var lightGo = new GameObject("Body Glow");
             lightGo.transform.SetParent(_body, false);
-            lightGo.transform.localPosition = new Vector3(0f, -0.25f, 0.25f);
+            lightGo.transform.localPosition = new Vector3(0f, 0.25f, -0.35f);
             var glow = lightGo.AddComponent<Light>();
-            glow.type = LightType.Point; glow.range = 1.6f; glow.intensity = 0.9f;
+            glow.type = LightType.Point; glow.range = 2.2f; glow.intensity = 0.12f;
             glow.color = new Color(1f, 0.88f, 0.72f); glow.shadows = LightShadows.None;
 
             var go = new GameObject("Pocket Label");
