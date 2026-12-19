@@ -17,6 +17,7 @@ namespace TheWayOut.Jack.EditorTools
         private static void BuildAtmosphere(Transform parent)
         {
             BuildSky();
+            Group(parent, "Sky Camera", Vector3.zero).AddComponent<SkyCamera>();
             var mist = BuildGroundMist(parent);
             var quality = Group(parent, "Forest Quality", Vector3.zero).AddComponent<ForestQuality>();
             Set(quality, "terrain", _terrain);

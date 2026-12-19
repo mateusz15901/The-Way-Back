@@ -336,8 +336,8 @@ namespace TheWayOut.Jack.EditorTools
             float R() => (float)rng.NextDouble();
             Vector2 c = _houseRect.center;
 
-            var fernMat = Lit("M_Forest_Fern", LoadTexture($"{PolyRoot}/Props/fern_02/fern_02_BaseColor"), new Color(0.62f, 0.68f, 0.56f), 0.1f,
-                LoadTexture($"{PolyRoot}/Props/fern_02/fern_02_Normal"));
+            var fernMat = Lit("M_Forest_Fern", LoadTexture($"{PolyRoot}/Props/fern_02/fern_02_BaseColor"), new Color(1.0f, 1.08f, 0.9f), 0.1f,
+                null);   // no normal map: seen from behind it turned whole drifts black at night
             Cutout(fernMat, 0.45f);
             fernMat.SetFloat("_Cull", 0f);
             fernMat.doubleSidedGI = true;

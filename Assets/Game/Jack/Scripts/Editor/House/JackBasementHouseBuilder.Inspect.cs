@@ -178,6 +178,41 @@ namespace TheWayOut.Jack.EditorTools
                 }
                 report.AppendLine($"  {name}");
             }
+            // Sky check: what the skybox is, and the moon view at a few exposures (to calibrate the night sky).
+            var sky = RenderSettings.skybox;
+            if (sky == null) report.AppendLine("  sky: none");
+            else
+            {
+                var st = sky.HasProperty("_MainTex") ? sky.GetTexture("_MainTex") as Texture2D : null;
+                string texInfo = st == null ? "none" : st.name + " " + st.format + " " + st.width + "x" + st.height;
+                float exposure = sky.HasProperty("_Exposure") ? sky.GetFloat("_Exposure") : -1f;
+                report.AppendLine($"  sky: {sky.name} shader={sky.shader.name} supported={sky.shader.isSupported} tex={texInfo} exposure={exposure} fog={RenderSettings.fogColor}");
+            }
+            if (sky != null && sky.HasProperty("_Exposure"))
+            {
+                float keep = sky.GetFloat("_Exposure");
+                lamp.enabled = false;
+                SetPost(cam, true);
+                foreach (float x in new[] { 0.02f, 0.06f, 0.2f, 0.6f })
+                {
+                    sky.SetFloat("_Exposure", x);
+                    foreach (var (sname, eye, at) in Shots)
+                    {
+                        if (!sname.StartsWith("26") && !sname.StartsWith("23")) continue;
+                        Vector3 e = Warp(eye), a = Warp(at);
+                        if (_terrain != null) { e.y = Ground(e.x, e.z) + eye.y; a.y = Ground(a.x, a.z) + at.y; }
+                        go.transform.position = e;
+                        go.transform.rotation = Quaternion.LookRotation(a - e, Vector3.up);
+                        cam.Render();
+                        RenderTexture.active = rt;
+                        tex.ReadPixels(new Rect(0, 0, 1280, 720), 0, 0);
+                        tex.Apply();
+                        RenderTexture.active = null;
+                        File.WriteAllBytes(Path.Combine(outDir, $"sky_{sname.Substring(0, 2)}_x{x:0.00}.jpg"), tex.EncodeToJPG(80));
+                    }
+                }
+                sky.SetFloat("_Exposure", keep);
+            }
             cam.targetTexture = null;
             Object.DestroyImmediate(rt);
             Object.DestroyImmediate(go);
