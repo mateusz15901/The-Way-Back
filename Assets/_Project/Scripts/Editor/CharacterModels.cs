@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 using TheWayBack.Chapter01;
+using TheWayBack.Narrative;
 
 namespace TheWayBack.EditorTools
 {
@@ -66,7 +67,29 @@ namespace TheWayBack.EditorTools
 
             var animator = instance.GetComponent<Animator>();
             if (animator != null) animator.cullingMode = AnimatorCullingMode.CullCompletely;
+
+            // Mouth moves with the voice line (clip names end in the speaker id).
+            var lipSync = root.AddComponent<CharacterLipSync>();
+            lipSync.speakerIds = SpeakerIds(character);
             return root;
+        }
+
+        /// <summary>Voice-clip speaker ids (end of VO_..._id) each model voices.</summary>
+        private static string[] SpeakerIds(string character)
+        {
+            switch (character)
+            {
+                case "Blake": return new[] { "blake" };
+                case "Jack": return new[] { "jack" };
+                case "Nurse": return new[] { "nurse" };
+                case "Doctor": return new[] { "doctor" };
+                case "Paramedic": return new[] { "paramedic", "paramedic2" };
+                case "DetectiveHale": return new[] { "ds_hale" };
+                case "DetectiveMoreno": return new[] { "dc_moreno" };
+                case "NewsAnchor": return new[] { "anchor", "reporter" };
+                case "PoliceOfficer": return new[] { "police" };
+                default: return new string[0];
+            }
         }
 
         // ------------------------------------------------------------------ posing
