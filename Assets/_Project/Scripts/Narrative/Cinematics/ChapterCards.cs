@@ -36,6 +36,16 @@ namespace TheWayBack.Narrative
             "22:41",
         };
 
+        /// <summary>Segment id of the police interview scene (see Chapter01DataBuilder).</summary>
+        private const string PoliceSegmentId = "police";
+
+        private static readonly string[] PoliceCards =
+        {
+            "SATURDAY 24 OCTOBER " + Year + "\n10:20",
+            "ASHBY VALE POLICE STATION\nInterview Room 2",
+            "Two days after the crash. The hospital has let Blake go.\nThe police have some questions.",
+        };
+
         private const string JackName = "JACK";
         private const string JackStamp = "FRIDAY 23 OCTOBER " + Year + "   05:52";
         private const string JackPlace = "Location unknown";
@@ -253,6 +263,26 @@ namespace TheWayBack.Narrative
                 return;
             }
             if (evt.IsPlayable && !_running) StartCoroutine(JackRoutine());
+            else if (!evt.IsPlayable && evt.SegmentId == PoliceSegmentId && !_running) StartCoroutine(PoliceRoutine());
+        }
+
+        private IEnumerator PoliceRoutine()
+        {
+            _running = true;
+            ControlLocks.Add(this);
+            _sub.text = "";
+            _text.text = "";
+            _root.alpha = 1f; // opaque in the same frame the scene starts
+            _root.blocksRaycasts = true;
+            _text.color = Fade(_text.color, 0f);
+            SetFrozen(true); // the interview timeline waits behind the cards
+            yield return new WaitForSecondsRealtime(0.8f);
+            foreach (string line in PoliceCards) yield return ShowText(_text, line);
+            SetFrozen(false);
+            ControlLocks.Remove(this);
+            yield return Alpha(_root, 1f, 0f, 1.5f);
+            Hide();
+            _running = false;
         }
 
         private IEnumerator JackRoutine()
