@@ -41,6 +41,19 @@ namespace TheWayBack.Player
 
         public float GamepadLookSpeed => gamepadLookSpeed;
 
+        /// <summary>Name of the Interact key as bound right now ("E"), for on-screen prompts.</summary>
+        public string InteractKeyLabel
+        {
+            get
+            {
+                if (_interact == null) return "E";
+                string label = _interact.GetBindingDisplayString(InputBinding.DisplayStringOptions.DontIncludeInteractions);
+                if (string.IsNullOrEmpty(label)) return "E";
+                int slash = label.IndexOf(" | ", StringComparison.Ordinal);
+                return slash > 0 ? label.Substring(0, slash) : label;
+            }
+        }
+
         private void Awake()
         {
             var asset = actions != null ? actions : InputSystem.actions;

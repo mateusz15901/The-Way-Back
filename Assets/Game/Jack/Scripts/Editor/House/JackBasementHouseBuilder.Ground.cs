@@ -211,6 +211,12 @@ namespace TheWayOut.Jack.EditorTools
             Prop("painted_wooden_chair_01", room, "Chair", Floor(9.05f, 2.05f), West, height: 0.9f, extraYaw: 12f);
             if (table != null)
             {
+                // Left out for him to find: a bottle of water and two tins of beans.
+                var tableBottle = Own("WaterBottle", room, "Water_Bottle", On(table, -0.2f, 0.22f), 200f, 1f, null, true, 0.325f);
+                if (tableBottle != null) { FitBox(tableBottle); WrapPickup(tableBottle, "Pickup_WaterBottle_Kitchen", "water_bottle", 1); }
+                var beans = Prop("russian_food_cans_01", room, "Beans", On(table, -0.3f, -0.18f), South, longest: 0.2f, collider: true, extraYaw: 30f);
+                if (beans != null) WrapPickup(beans, "Pickup_BeanTins", "bean_tin", 2);
+
                 var ledger = Own("Notebook", room, "Fold Ledger", On(table, 0.08f, 0.05f), 20f);
                 if (ledger != null)
                 {

@@ -8,6 +8,7 @@
         "TheWayBack.Interaction",
         "TheWayBack.Narrative",
         "TheWayBack.Settings",
+        "Unity.InputSystem",
         "UnityEngine.UI"
     ],
     "includePlatforms": [],

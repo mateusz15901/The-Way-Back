@@ -128,7 +128,7 @@ namespace TheWayOut.Jack.EditorTools
             Prop("plastic_bottle_gallon", room, "Water Jug", Floor(6.5f, 0.42f, BY), East, longest: 0.27f);
             Prop("plastic_bottle_gallon", room, "Water Jug", Floor(6.8f, 0.4f, BY), East, longest: 0.27f, extraYaw: 40f);
             var bottle = Own("WaterBottle", room, "Water_Bottle", Floor(8.55f, 0.55f, BY), 20f, 1f, null, true, 0.325f);
-            if (bottle != null) { FitBox(bottle); Examine(bottle, "Look", "Bottled water. Still sealed. Someone left it here for me."); }
+            if (bottle != null) { FitBox(bottle); WrapPickup(bottle, "Pickup_WaterBottle", "water_bottle", 1, "Bottled water, still sealed. Someone left it here for me."); }
 
             // A crate with the torch on it, and a crate of tinned food.
             var crate = Prop("wooden_crate_01", room, "Crate", Floor(9.35f, 0.65f, BY), South, longest: 0.55f);
@@ -139,7 +139,7 @@ namespace TheWayOut.Jack.EditorTools
             if (crate2 != null)
             {
                 var tins = Prop("russian_food_cans_01", room, "Tins", On(crate2), South, longest: 0.28f, collider: true);
-                if (tins != null) Examine(tins, "Look", "Soup, beans, a tin opener. Enough for days. Someone expects me to be here a while.");
+                if (tins != null) WrapPickup(tins, "Pickup_SoupTins", "soup_tin", 3, "Soup, ring-pull lids. Enough for days. Someone expects me to be here a while.");
             }
 
             // Shelving along the west wall, and what a cellar like this collects.

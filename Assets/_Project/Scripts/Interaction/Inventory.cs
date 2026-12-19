@@ -4,21 +4,18 @@ namespace TheWayBack.Interaction
 {
     /// <summary>
     /// Key-item inventory. Stored as "item.&lt;id&gt;" story flags, so it is saved automatically
-    /// and carries over between scenes and chapters. A grounded horror game rarely needs more than this;
-    /// if a full inventory UI is added later, keep this API and swap the storage.
+    /// and carries over between scenes and chapters. The backpack (Tab) is built on this API and on
+    /// <see cref="Backpack"/>, which adds stacking items for food and water.
     /// </summary>
     public static class Inventory
     {
         public const string Prefix = "item.";
 
-        public static bool Has(string itemId)
-        {
-            var story = Services.Get<StoryState>();
-            return story != null && !string.IsNullOrEmpty(itemId) && story.HasFlag(Prefix + itemId);
-        }
+        public static bool Has(string itemId) => Backpack.Count(itemId) > 0;
 
-        public static void Add(string itemId) => Services.Get<StoryState>()?.SetFlag(Prefix + itemId, true);
+        /// <summary>Adds one of the item. Catalogued consumables stack in the <see cref="Backpack"/>; others are flags.</summary>
+        public static void Add(string itemId, int amount = 1) => Backpack.Add(itemId, amount);
 
-        public static void Remove(string itemId) => Services.Get<StoryState>()?.SetFlag(Prefix + itemId, false);
+        public static void Remove(string itemId) => Backpack.Remove(itemId);
     }
 }
