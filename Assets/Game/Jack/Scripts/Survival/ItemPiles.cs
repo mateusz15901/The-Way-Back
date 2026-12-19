@@ -9,32 +9,46 @@ namespace TheWayOut.Jack.Survival
     /// </summary>
     internal static class ItemPiles
     {
-        /// <summary>Lays <paramref name="count"/> pieces of <paramref name="def"/> in a <paramref name="cw"/> x <paramref name="cd"/> rectangle centred on the group, resting at <paramref name="baseY"/>.</summary>
+        /// <summary>
+        /// Heaps <paramref name="count"/> pieces of <paramref name="def"/> in a <paramref name="cw"/> x <paramref name="cd"/> rectangle centred on the group, resting at <paramref name="baseY"/>,
+        /// like the loot on the blanket in Sons of the Forest: a tight bottom layer with the rest piled on top of it, each layer smaller than the one below and turned a little,
+        /// sticks criss-crossed, rocks and tins heaped. Long things (stick, knife, axe) lie down, the rest stand (or sit on the layer below).
+        /// </summary>
         public static void Build(Transform group, ItemDefinition def, int count, float cw, float cd, float baseY)
         {
             cw *= 0.94f; cd *= 0.94f;
             var probe = MakePiece(def, out Vector3 size, out bool lying);
-            float fx = lying ? size.y : size.x, fz = lying ? size.z * 1.1f : size.z, layerH = lying ? size.x * 0.85f : size.y;
+            float fx = lying ? size.y : size.x, fz = lying ? size.z * 1.1f : size.z, layerH = lying ? size.x * 0.8f : size.y * 0.78f;
             float s = Mathf.Min(1f, cw / Mathf.Max(0.01f, fx), cd / Mathf.Max(0.01f, fz));
-            int cols = Mathf.Max(1, Mathf.FloorToInt(cw / (fx * s * 1.04f))), rows = Mathf.Max(1, Mathf.FloorToInt(cd / (fz * s * 1.04f)));
+            // bottom layer: pieces nearly touching
+            int cols = Mathf.Max(1, Mathf.FloorToInt(cw / (fx * s * 0.92f))), rows = Mathf.Max(1, Mathf.FloorToInt(cd / (fz * s * 0.92f)));
             int perLayer = cols * rows;
+            // a pile of more than two is piled up rather than spread: the bottom layer holds about half, each layer above about 60% of the one below
+            var layers = new System.Collections.Generic.List<int>();
+            int left = count, cap = count > 2 ? Mathf.Min(perLayer, Mathf.CeilToInt(count * 0.55f)) : Mathf.Min(perLayer, count);
+            while (left > 0) { int n = Mathf.Min(left, Mathf.Max(1, cap)); layers.Add(n); left -= n; cap = Mathf.Max(1, Mathf.CeilToInt(n * 0.6f)); }
+
             var rng = new System.Random(def.Id.GetHashCode());
-            for (int i = 0; i < count; i++)
+            int made = 0;
+            for (int layer = 0; layer < layers.Count; layer++)
             {
-                var piece = i == 0 ? probe : MakePiece(def, out _, out _);
-                int layer = i / perLayer, k = i % perLayer;
-                int inLayer = Mathf.Min(perLayer, count - layer * perLayer);
+                int inLayer = layers[layer];
                 int usedCols = Mathf.Min(cols, inLayer), usedRows = Mathf.CeilToInt(inLayer / (float)usedCols);
-                int col = k % usedCols, row = k / usedCols;
-                float stepX = Mathf.Min(fx * s * 1.04f, cw / usedCols), stepZ = Mathf.Min(fz * s * 1.04f, cd / usedRows);
-                float x = (col - (usedCols - 1) * 0.5f) * stepX + ((float)rng.NextDouble() - 0.5f) * 0.006f;
-                float z = (row - (usedRows - 1) * 0.5f) * stepZ + ((float)rng.NextDouble() - 0.5f) * 0.006f;
-                float yaw = ((float)rng.NextDouble() - 0.5f) * (lying ? 14f : 40f);
-                float y = baseY + layer * layerH * s + (lying ? size.x * s * 0.5f : 0f);
-                piece.SetParent(group, false);
-                piece.localScale = Vector3.one * s;
-                piece.localPosition = new Vector3(x, y, z);
-                piece.localRotation = Quaternion.Euler(0f, yaw, 0f) * (lying ? Quaternion.AngleAxis(-90f, Vector3.forward) : Quaternion.identity);
+                float stepX = Mathf.Min(fx * s * 0.95f, cw / usedCols), stepZ = Mathf.Min(fz * s * 0.95f, cd / usedRows);
+                for (int k = 0; k < inLayer; k++, made++)
+                {
+                    var piece = made == 0 ? probe : MakePiece(def, out _, out _);
+                    int col = k % usedCols, row = k / usedCols;
+                    float jitter = 0.012f + 0.01f * layer;
+                    float x = (col - (usedCols - 1) * 0.5f) * stepX + ((float)rng.NextDouble() - 0.5f) * jitter * 2f;
+                    float z = (row - (usedRows - 1) * 0.5f) * stepZ + ((float)rng.NextDouble() - 0.5f) * jitter * 2f;
+                    float yaw = ((float)rng.NextDouble() - 0.5f) * (lying ? 30f + layer * 25f : 360f);
+                    float y = baseY + layer * layerH * s + (lying ? size.x * s * 0.5f : 0f) + (layer > 0 ? 0.004f : 0f);
+                    piece.SetParent(group, false);
+                    piece.localScale = Vector3.one * s;
+                    piece.localPosition = new Vector3(x, y, z);
+                    piece.localRotation = Quaternion.Euler(0f, yaw, 0f) * (lying ? Quaternion.AngleAxis(-90f, Vector3.forward) : Quaternion.identity);
+                }
             }
         }
 
