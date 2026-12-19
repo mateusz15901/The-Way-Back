@@ -20,10 +20,10 @@ namespace TheWayOut.Jack.Survival
     [DefaultExecutionOrder(-50)]
     public class PocketsView : MonoBehaviour
     {
-        private const float LookDown = 58f;          // degrees the head tilts to look at the pockets
-        private const float MaxPitch = 66f;          // never tilt further than this (no flipping over)
+        private const float MaxPitch = 70f;          // never tilt further than this (no flipping over)
+        private const float PocketBelowCenter = 12f; // the pocket sits this many degrees below the middle of the screen
+        private const float TextSize = 0.0022f;      // TextMesh characterSize (tune in play)
         private const float ForearmLength = 0.22f;   // sleeve cylinders start this far up the arm from the wrist
-        private const float TextSize = 0.0035f;      // TextMesh characterSize (tune in play)
 
         // Body space: origin at the eye, x right, y up, z forward, yaw follows the player but pitch does not.
         // Targets are relative to each hip joint of the model, so they follow the model's real proportions.
@@ -32,8 +32,10 @@ namespace TheWayOut.Jack.Survival
         private static readonly Vector3 PocketFingers = new Vector3(-0.2f, -0.95f, 0.15f);
         private static readonly Vector3 HangFingers = new Vector3(0f, -1f, 0.05f);
         private static readonly Vector3 ElbowPole = new Vector3(0.5f, -0.2f, -0.85f);       // elbows swing back and out
-        private static readonly Vector3 TextOffset = new Vector3(0.26f, 0.10f, 0.10f);      // from the pocket mouth
-        private static readonly Vector3 HeadFromEye = new Vector3(0f, -0.10f, -0.07f);
+        private static readonly Vector3 TextOffset = new Vector3(0.20f, 0.13f, 0.02f);      // from the pocket mouth, label sits beside it
+        // The model is moved so the RIGHT pocket mouth lands here (body space: x right, y up, z forward, origin at the eye);
+        // the left one mirrors it. The head then tilts to put that point just below the middle of the screen.
+        private static readonly Vector3 MouthTarget = new Vector3(0.17f, -0.62f, 0.22f);
 
         private class Side
         {
@@ -60,6 +62,7 @@ namespace TheWayOut.Jack.Survival
         private bool _built;
         private bool _active, _locked, _blockedPause;
         private float _t;                                // 0 looking ahead, 1 looking down
+        private float _lookPitch = 58f;                  // degrees down, worked out from MouthTarget
         private int _openedFrame, _unblockFrame = -1;
         private float _messageUntil;
 
@@ -141,7 +144,7 @@ namespace TheWayOut.Jack.Survival
             float e = _t * _t * (3f - 2f * _t);
             // Tilt the head by turning the camera pivot (the controller leaves it alone while controls are locked).
             float pitch = _fpc != null ? _fpc.Pitch : 0f;
-            float goalPitch = Mathf.Min(MaxPitch, Mathf.Max(pitch, LookDown));
+            float goalPitch = Mathf.Min(MaxPitch, Mathf.Max(pitch, _lookPitch));
             _pivot.localRotation = Quaternion.Euler(Mathf.Lerp(pitch, goalPitch, e), 0f, 0f);
             _body.gameObject.SetActive(e > 0.02f);
             _body.position = _pivot.position;   // follows crouching
@@ -308,8 +311,11 @@ namespace TheWayOut.Jack.Survival
                 f.y = 0f;
                 if (f.sqrMagnitude > 1e-6f) model.transform.localRotation = Quaternion.Inverse(Quaternion.LookRotation(f.normalized, Vector3.up));
             }
-            // Put the head just below and behind the eye, then shrink it away so it never fills the camera.
-            model.transform.localPosition += HeadFromEye - _body.InverseTransformPoint(head.position);
+            // Auto-frame: slide the model so its right pocket mouth sits at MouthTarget, then aim the head at it.
+            Vector3 mouth = _body.InverseTransformPoint(_right.Thigh.position) + PocketMouth;
+            model.transform.localPosition += MouthTarget - mouth;
+            _lookPitch = Mathf.Clamp(Mathf.Atan2(-MouthTarget.y, MouthTarget.z) * Mathf.Rad2Deg - PocketBelowCenter, 25f, MaxPitch);
+            // The head would fill the camera: shrink it away.
             head.localScale = Vector3.one * 0.0001f;
 
             var skin = ArmAssets.SkinMat();
@@ -332,18 +338,13 @@ namespace TheWayOut.Jack.Survival
             {
                 Vector3 hip = _body.InverseTransformPoint(s.Thigh.position);
                 s.MouthLocal = hip + Mirror(PocketMouth, s.Sign);
-                // A dark slit so the pocket mouth reads as an opening in the trousers (tune with PocketMouth).
-                var slit = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                Object.Destroy(slit.GetComponent<Collider>());
-                slit.name = "Pocket Opening";
-                slit.transform.SetParent(_body, false);
-                slit.transform.localPosition = s.MouthLocal + new Vector3(-0.01f * s.Sign, -0.03f, -0.005f);
-                slit.transform.localRotation = Quaternion.Euler(0f, 0f, 20f * s.Sign);
-                slit.transform.localScale = new Vector3(0.012f, 0.11f, 0.02f);
-                var sr = slit.GetComponent<Renderer>();
-                sr.sharedMaterial = SurvivalUi.Mat(new Color(0.01f, 0.01f, 0.012f), true);
-                sr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                // The pocket opening: a pale seam round a dark slit, so it reads as a pocket in the trousers (tune with PocketMouth).
+                float tilt = 20f * s.Sign;
+                Vector3 at = s.MouthLocal + new Vector3(-0.01f * s.Sign, -0.03f, 0.0f);
+                MakeStrip("Pocket Seam", at + new Vector3(0f, 0f, -0.003f), tilt, new Vector3(0.03f, 0.15f, 0.012f), new Color(0.42f, 0.45f, 0.52f));
+                MakeStrip("Pocket Opening", at, tilt, new Vector3(0.018f, 0.12f, 0.02f), new Color(0.005f, 0.005f, 0.007f));
             }
+
 
             // The scene is dark and the body is not lit by it: a very gentle fill from above and behind so it can be seen without blowing out (raise Intensity if it is too dark).
             var lightGo = new GameObject("Body Glow");
@@ -366,6 +367,20 @@ namespace TheWayOut.Jack.Survival
             _body.gameObject.SetActive(false);
             _built = true;
             return true;
+        }
+
+        private void MakeStrip(string name, Vector3 pos, float tiltDeg, Vector3 scale, Color colour)
+        {
+            var c = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Object.Destroy(c.GetComponent<Collider>());
+            c.name = name;
+            c.transform.SetParent(_body, false);
+            c.transform.localPosition = pos;
+            c.transform.localRotation = Quaternion.Euler(0f, 0f, tiltDeg);
+            c.transform.localScale = scale;
+            var r = c.GetComponent<Renderer>();
+            r.sharedMaterial = SurvivalUi.Mat(colour, true);
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
         private static bool Bind(Side s, string side, System.Func<string, Transform> find)
