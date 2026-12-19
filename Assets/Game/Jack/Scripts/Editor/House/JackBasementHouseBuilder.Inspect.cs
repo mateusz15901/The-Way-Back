@@ -188,45 +188,6 @@ namespace TheWayOut.Jack.EditorTools
                 float exposure = sky.HasProperty("_Exposure") ? sky.GetFloat("_Exposure") : -1f;
                 report.AppendLine($"  sky: {sky.name} shader={sky.shader.name} supported={sky.shader.isSupported} tex={texInfo} exposure={exposure} fog={RenderSettings.fogColor}");
             }
-            // Diagnostics for the dark blots on the forest floor: the track view with ferns hidden, then with moon shadows off.
-            lamp.enabled = false;
-            SetPost(cam, true);
-            var ferns = new List<GameObject>();
-            foreach (var t in Object.FindObjectsByType<Transform>(FindObjectsSortMode.None))
-                if (t.name.StartsWith("fern_02") && t.parent != null && !t.parent.name.StartsWith("fern_02")) ferns.Add(t.gameObject);
-            Light moon = null;
-            foreach (var l in Object.FindObjectsByType<Light>(FindObjectsSortMode.None)) if (l.type == LightType.Directional) moon = l;
-            report.AppendLine($"  diag: {ferns.Count} fern clumps, moon={(moon != null ? moon.name : "none")}");
-            var families = new List<GameObject>();
-            var under = GameObject.Find("Undergrowth");
-            if (under != null) foreach (Transform t in under.transform) families.Add(t.gameObject);
-            report.AppendLine($"  diag: {families.Count} plant families");
-            var diags = new List<string> { "noferns", "noshadows" };
-            foreach (var fam in families) diags.Add("no_" + fam.name);
-            foreach (string diag in diags)
-            {
-                foreach (var f in ferns) f.SetActive(diag != "noferns");
-                foreach (var fam in families) fam.SetActive(diag != "no_" + fam.name);
-                var keepShadows = moon != null ? moon.shadows : LightShadows.None;
-                if (moon != null && diag == "noshadows") moon.shadows = LightShadows.None;
-                foreach (var (sname, eye, at) in Shots)
-                {
-                    if (!sname.StartsWith("23")) continue;
-                    Vector3 e = Warp(eye), a = Warp(at);
-                    if (_terrain != null) { e.y = Ground(e.x, e.z) + eye.y; a.y = Ground(a.x, a.z) + at.y; }
-                    go.transform.position = e;
-                    go.transform.rotation = Quaternion.LookRotation(a - e, Vector3.up);
-                    cam.Render();
-                    RenderTexture.active = rt;
-                    tex.ReadPixels(new Rect(0, 0, 1280, 720), 0, 0);
-                    tex.Apply();
-                    RenderTexture.active = null;
-                    File.WriteAllBytes(Path.Combine(outDir, $"diag_{sname.Substring(0, 2)}_{diag}.jpg"), tex.EncodeToJPG(80));
-                }
-                if (moon != null) moon.shadows = keepShadows;
-            }
-            foreach (var f in ferns) f.SetActive(true);
-            foreach (var fam in families) fam.SetActive(true);
             cam.targetTexture = null;
             Object.DestroyImmediate(rt);
             Object.DestroyImmediate(go);

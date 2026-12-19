@@ -55,7 +55,7 @@ namespace TheWayOut.Jack.EditorTools
             Scatter(root, dry, 70, 6f, 50f, 0.9f, 1.6f, 4f, 1.2f, 0.4f);
             Scatter(root, nettle, 110, 4f, 40f, 0.9f, 1.5f, 3f, 1.0f, 0.7f);
             Scatter(root, weeds, 130, 3.5f, 35f, 0.9f, 1.4f, 3f, 0.9f, 0.6f);
-            Scatter(root, grass, 1100, 2.6f, 34f, 0.85f, 1.45f, 2.6f, 0.7f, 0.55f);
+            Scatter(root, grass, 1500, 2.6f, 38f, 0.85f, 1.45f, 2.6f, 0.7f, 0.55f);
 
             void Scatter(Transform parentT, PlantFamily fam, int n, float minR, float maxR, float minS, float maxS, float houseClear, float trackClear, float patch)
             {

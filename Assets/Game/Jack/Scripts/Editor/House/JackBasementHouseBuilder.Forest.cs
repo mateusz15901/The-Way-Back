@@ -141,7 +141,9 @@ namespace TheWayOut.Jack.EditorTools
 
             // Grass: patchy, more in the open round the house than under the trees, none on the track or under the house.
             var grassTex = AssetDatabase.LoadAssetAtPath<Texture2D>(ForestRoot + "/Textures/Grass_BaseColor.png");
-            if (grassTex != null)
+            // Off: Unity's terrain grass billboards rendered as solid black patches in the moonlight (seen in test renders
+            // with every other plant, fern and shadow ruled out). The 3D grass clumps in Undergrowth cover the ground instead.
+            if (TerrainGrass && grassTex != null)
             {
                 data.detailPrototypes = new[]
                 {
@@ -194,6 +196,8 @@ namespace TheWayOut.Jack.EditorTools
             _terrain.drawInstanced = true;
             go.isStatic = true;
         }
+
+        private static readonly bool TerrainGrass = false;
 
         private static TerrainLayer Layer(string set, float tileMetres)
         {
