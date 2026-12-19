@@ -11,6 +11,9 @@ namespace TheWayBack.Core
         /// <summary>True while the pause menu is open (Time.timeScale is 0 and audio is paused).</summary>
         public static bool IsPaused { get; private set; }
 
+        /// <summary>Set by a full-screen overlay (e.g. the death screen) to stop the pause menu opening over it.</summary>
+        public static bool OpeningBlocked { get; set; }
+
         /// <summary>Raised when <see cref="IsPaused"/> changes.</summary>
         public static event Action<bool> Changed;
 
