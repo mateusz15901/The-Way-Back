@@ -48,8 +48,9 @@ namespace TheWayOut.Jack.Survival
         {
             var cam = Camera.main;
             var kb = Keyboard.current; var pad = Gamepad.current;
-            if (RequestLayOut && Time.unscaledTime - _requestedAt > 3f) RequestLayOut = false;
+            // stamp the request first; the old order compared against a zero stamp and threw every request away
             if (RequestLayOut && _requestedAt <= 0f) _requestedAt = Time.unscaledTime;
+            if (RequestLayOut && Time.unscaledTime - _requestedAt > 3f) RequestLayOut = false;
             if (!RequestLayOut) _requestedAt = 0f;
 
             bool press = (kb != null && kb.spaceKey.wasPressedThisFrame) || (pad != null && pad.buttonWest.wasPressedThisFrame);
