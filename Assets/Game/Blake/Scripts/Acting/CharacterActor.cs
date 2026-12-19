@@ -1,0 +1,137 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace TheWayOut.Blake.Acting
+{
+    /// <summary>
+    /// Procedural acting for one MPFB person prefab (Humanoid rig, bones named spine_01.., neck_01, Head, upperarm_l ...).
+    /// Every frame, after any Animator/other scripts, it puts the body back to the pose baked into the prefab, adds a
+    /// slow breath and head drift, then runs the <see cref="ActingLayer"/>s on the same object. Nothing is keyed by hand:
+    /// the layers read the scene's dialogue timing (<see cref="ActingClock"/>).
+    /// <para>Bones that cannot be found are skipped, so a placeholder capsule person is left alone.</para>
+    /// </summary>
+    [DefaultExecutionOrder(500)]
+    [DisallowMultipleComponent]
+    public class CharacterActor : MonoBehaviour
+    {
+        [Header("Idle")]
+        [Range(6f, 24f)] public float breathsPerMinute = 14f;
+        [Range(0f, 2f), Tooltip("Degrees the spine rocks with each breath, split over the spine bones.")]
+        public float breathDegrees = 0.8f;
+        [Range(0f, 3f), Tooltip("Degrees the head wanders by when nothing else is steering it.")]
+        public float headDriftDegrees = 0.9f;
+
+        public Transform Head { get; private set; }
+        public Transform Neck { get; private set; }
+        public IReadOnlyList<Transform> Spines => _spines;
+        /// <summary>Head's forward (the way the face points) in the head bone's own space, from the baked pose.</summary>
+        public Vector3 HeadGazeLocal { get; private set; } = Vector3.forward;
+        /// <summary>True when the rig was found.</summary>
+        public bool Ready { get; private set; }
+
+        private readonly List<Transform> _spines = new List<Transform>();
+        private Transform _upperL, _upperR, _lowerL, _lowerR, _handL, _handR;
+        private readonly List<Transform> _driven = new List<Transform>();
+        private readonly List<Quaternion> _rest = new List<Quaternion>();
+        private ActingLayer[] _layers;
+        private float _phase;
+
+        public Transform UpperArm(bool right) => right ? _upperR : _upperL;
+        public Transform LowerArm(bool right) => right ? _lowerR : _lowerL;
+        public Transform Hand(bool right) => right ? _handR : _handL;
+
+        private void Start()
+        {
+            var all = GetComponentsInChildren<Transform>(true);
+            Transform Find(string n)
+            {
+                foreach (var t in all) if (string.Equals(t.name, n, System.StringComparison.OrdinalIgnoreCase)) return t;
+                return null;
+            }
+
+            Head = Find("Head");
+            Neck = Find("neck_01");
+            _upperL = Find("upperarm_l"); _upperR = Find("upperarm_r");
+            _lowerL = Find("lowerarm_l"); _lowerR = Find("lowerarm_r");
+            _handL = Find("hand_l"); _handR = Find("hand_r");
+            foreach (var t in all) if (t.name.StartsWith("spine_", System.StringComparison.OrdinalIgnoreCase)) _spines.Add(t);
+            _spines.Sort((x, y) => string.CompareOrdinal(x.name, y.name));
+
+            Ready = Head != null && _spines.Count > 0;
+            if (!Ready) { enabled = false; return; }
+
+            foreach (var t in _spines) Drive(t);
+            Drive(Neck); Drive(Head);
+            Drive(_upperL); Drive(_upperR); Drive(_lowerL); Drive(_lowerR); Drive(_handL); Drive(_handR);
+
+            HeadGazeLocal = Quaternion.Inverse(Head.rotation) * transform.forward;
+            _layers = GetComponents<ActingLayer>();
+            _phase = (GetInstanceID() & 0xFFFF) * 0.0137f;
+        }
+
+        private void Drive(Transform t)
+        {
+            if (t == null) return;
+            _driven.Add(t);
+            _rest.Add(t.localRotation);
+        }
+
+        private void LateUpdate()
+        {
+            if (!Ready) return;
+            for (int i = 0; i < _driven.Count; i++) _driven[i].localRotation = _rest[i];
+
+            Idle();
+            double now = ActingClock.Now;
+            foreach (var layer in _layers)
+                if (layer != null && layer.enabled) layer.Apply(this, now);
+        }
+
+        private void Idle()
+        {
+            float t = Time.time + _phase * 10f;
+            float breath = Mathf.Sin(t * breathsPerMinute / 60f * Mathf.PI * 2f) + 0.15f * Mathf.Sin(t * breathsPerMinute / 30f * Mathf.PI * 2f);
+            float each = breath * breathDegrees / _spines.Count;
+            foreach (var s in _spines) s.rotation = Quaternion.AngleAxis(each, transform.right) * s.rotation;
+
+            if (headDriftDegrees > 0f)
+            {
+                float yaw = (Mathf.PerlinNoise(t * 0.17f, _phase) - 0.5f) * 2f * headDriftDegrees;
+                float pitch = (Mathf.PerlinNoise(_phase, t * 0.13f) - 0.5f) * 2f * headDriftDegrees * 0.6f;
+                Head.rotation = Quaternion.AngleAxis(yaw, Vector3.up) * Quaternion.AngleAxis(pitch, transform.right) * Head.rotation;
+            }
+        }
+
+        /// <summary>Bends the spine forwards (positive) over a point, in degrees spread over the spine bones.</summary>
+        public void Lean(Vector3 towardsPoint, float degrees)
+        {
+            if (Mathf.Abs(degrees) < 0.01f || _spines.Count == 0) return;
+            Vector3 d = towardsPoint - transform.position;
+            d.y = 0f;
+            if (d.sqrMagnitude < 1e-4f) return;
+            Vector3 axis = Vector3.Cross(Vector3.up, d.normalized);
+            float each = degrees / _spines.Count;
+            foreach (var s in _spines) s.rotation = Quaternion.AngleAxis(each, axis) * s.rotation;
+        }
+
+        /// <summary>Turns neck and head to face a world point, by at most <paramref name="maxDegrees"/>, blended by <paramref name="weight"/>.</summary>
+        public void LookAt(Vector3 point, float weight, float maxDegrees = 55f)
+        {
+            if (Head == null || weight <= 0.001f) return;
+            for (int pass = 0; pass < 2; pass++)
+            {
+                bool neckPass = pass == 0 && Neck != null;
+                if (pass == 0 && !neckPass) continue;
+                Transform bone = neckPass ? Neck : Head;
+                float share = neckPass ? 0.4f : 1f;
+                Vector3 want = point - Head.position;
+                if (want.sqrMagnitude < 1e-6f) return;
+                Vector3 gaze = Head.rotation * HeadGazeLocal;
+                Quaternion full = Quaternion.FromToRotation(gaze, want.normalized);
+                float angle = Quaternion.Angle(Quaternion.identity, full);
+                float limit = angle > 0.01f ? Mathf.Min(1f, maxDegrees / angle) : 1f;
+                bone.rotation = Quaternion.Slerp(Quaternion.identity, full, limit * weight * share) * bone.rotation;
+            }
+        }
+    }
+}
