@@ -5,7 +5,7 @@ using TheWayBack.Core;
 namespace TheWayOut.Jack.Survival
 {
     /// <summary>
-    /// Jack's wrist watch, like Green Hell: hold B and he raises his left forearm and looks at the watch face, which shows
+    /// Jack's wrist watch, like Green Hell: hold B and he raises his right forearm and looks at the watch face, which shows
     /// health, food and water as three bars. Nothing is drawn on screen; the watch is a small 3D object parented to the camera.
     /// Release B and the arm drops. Does not stop movement or the survival clock.
     /// </summary>
@@ -14,10 +14,10 @@ namespace TheWayOut.Jack.Survival
         private const int Tex = 128;
         private static readonly Color Skin = new Color(0.55f, 0.4f, 0.32f), Sleeve = new Color(0.16f, 0.17f, 0.15f);
 
-        private static readonly Vector3 HiddenPos = new Vector3(-0.16f, -0.62f, 0.32f);
-        private static readonly Vector3 RaisedPos = new Vector3(-0.07f, -0.17f, 0.36f);
-        private static readonly Vector3 HiddenRot = new Vector3(30f, 20f, 0f);
-        private static readonly Vector3 RaisedRot = new Vector3(-62f, 12f, 8f);
+        private static readonly Vector3 HiddenPos = new Vector3(0.16f, -0.62f, 0.32f);
+        private static readonly Vector3 RaisedPos = new Vector3(0.07f, -0.17f, 0.36f);
+        private static readonly Vector3 HiddenRot = new Vector3(30f, -20f, 0f);
+        private static readonly Vector3 RaisedRot = new Vector3(-62f, -12f, -8f);
 
         private InputAction _hold;
         private Transform _root;
@@ -95,7 +95,7 @@ namespace TheWayOut.Jack.Survival
             _root = new GameObject("Wrist Watch").transform;
             _root.SetParent(cam.transform, false);
 
-            // Left forearm coming up from the lower left, pointing away from the camera, sleeve then wrist.
+            // Right forearm coming up from the lower right, pointing away from the camera, sleeve then wrist.
             var sleeve = SurvivalUi.Mat(Sleeve, false);
             var skin = SurvivalUi.Mat(Skin, false);
             SurvivalUi.Box(_root, "Sleeve", new Vector3(0f, 0f, -0.2f), new Vector3(0.085f, 0.075f, 0.26f), sleeve);
