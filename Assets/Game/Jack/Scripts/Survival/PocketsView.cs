@@ -48,6 +48,7 @@ namespace TheWayOut.Jack.Survival
         private InputAction _toggle;
         private FirstPersonController _fpc;
         private Camera _cam;
+        private Transform _pivot;
         private Transform _body;
         private TextMesh _label;
         private readonly Side _right = new Side { Pocket = Backpack.Right, Sign = 1f };
@@ -135,9 +136,11 @@ namespace TheWayOut.Jack.Survival
             if (!EnsureBuilt()) return;
 
             float e = _t * _t * (3f - 2f * _t);
-            if (_fpc != null) _cam.transform.localRotation = Quaternion.Euler(Mathf.Max(0f, LookDown - _fpc.Pitch) * e, 0f, 0f);
+            // Tilt the head by turning the camera pivot (the controller leaves it alone while controls are locked).
+            float pitch = _fpc != null ? _fpc.Pitch : 0f;
+            _pivot.localRotation = Quaternion.Euler(Mathf.Lerp(pitch, Mathf.Max(pitch, LookDown), e), 0f, 0f);
             _body.gameObject.SetActive(e > 0.02f);
-            _body.localPosition = _cam.transform.parent.localPosition;   // follows crouching
+            _body.localPosition = _pivot.localPosition;   // follows crouching
 
             PoseSide(_right, e);
             PoseSide(_left, e);
@@ -184,7 +187,7 @@ namespace TheWayOut.Jack.Survival
             _active = false;
             _t = 0f;
             if (_locked) { ControlLocks.Remove(this); _locked = false; }
-            if (_cam != null) _cam.transform.localRotation = Quaternion.identity;
+            if (_pivot != null) _pivot.localRotation = Quaternion.Euler(_fpc != null ? _fpc.Pitch : 0f, 0f, 0f);
             if (_body != null) _body.gameObject.SetActive(false);
             if (_unblockFrame < 0) _unblockFrame = Time.frameCount + 1;
         }
@@ -258,7 +261,9 @@ namespace TheWayOut.Jack.Survival
             _cam = cam;
             _fpc = FindFirstObjectByType<FirstPersonController>();
             Transform pivot = cam.transform.parent;
-            if (pivot == null) return false;
+            if (pivot == null) { Debug.LogWarning("PocketsView: the main camera has no pivot parent."); return false; }
+            _pivot = pivot;
+            if (_fpc == null) Debug.LogWarning("PocketsView: no FirstPersonController found; head will not tilt.");
 
             // Body root sits at the eye and turns with the player, but not with the head's pitch.
             _body = new GameObject("Jack Body").transform;
@@ -282,6 +287,14 @@ namespace TheWayOut.Jack.Survival
                 Strip(slit, sgn > 0 ? "Pocket R" : "Pocket L", _body, new Vector3(sgn * 0.185f, -0.79f, 0.06f), new Vector3(0.016f, 0.13f, 0.02f), dark);
                 slit.transform.localRotation = Quaternion.Euler(0f, sgn * -20f, sgn * 18f);
             }
+
+            // The scene is dark and the body is not lit by it: a faint warm glow so it can be seen (like the watch's).
+            var lightGo = new GameObject("Body Glow");
+            lightGo.transform.SetParent(_body, false);
+            lightGo.transform.localPosition = new Vector3(0f, -0.25f, 0.25f);
+            var glow = lightGo.AddComponent<Light>();
+            glow.type = LightType.Point; glow.range = 1.6f; glow.intensity = 0.9f;
+            glow.color = new Color(1f, 0.88f, 0.72f); glow.shadows = LightShadows.None;
 
             BuildArm(_right, "arm_right_hold", "r", shirt);
             BuildArm(_left, "arm_left_hold", "l", shirt);
