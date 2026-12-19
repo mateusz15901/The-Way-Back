@@ -29,7 +29,7 @@ COL = {"olive_fabric": (0.1, 0.12, 0.05), "olive_webbing": (0.075, 0.085, 0.04),
        "plastic_black": (0.01, 0.01, 0.011), "steel": (0.6, 0.62, 0.65), "wood": (0.33, 0.2, 0.1), "rubber": (0.02, 0.02, 0.02),
        "rock": (0.38, 0.37, 0.35), "bottle_plastic": (0.75, 0.88, 0.95), "cap_blue": (0.1, 0.35, 0.75), "label_white": (0.9, 0.9, 0.88),
        "torch_yellow": (0.9, 0.7, 0.05), "lens": (0.8, 0.85, 0.9), "tin_metal": (0.65, 0.66, 0.68), "tin_red": (0.6, 0.05, 0.04), "tin_orange": (0.8, 0.35, 0.05),
-       "bark": (0.22, 0.14, 0.08), "cloth": (0.62, 0.58, 0.5), "bandage_white": (0.85, 0.84, 0.8), "iron": (0.12, 0.11, 0.1), "micarta": (0.04, 0.035, 0.03)}
+       "bark": (0.22, 0.14, 0.08), "rope_tan": (0.6, 0.5, 0.3), "cloth": (0.62, 0.58, 0.5), "bandage_white": (0.85, 0.84, 0.8), "iron": (0.12, 0.11, 0.1), "micarta": (0.04, 0.035, 0.03)}
 
 
 def mat(n):
@@ -296,6 +296,39 @@ def item_axe():
     return [handle, head, eye]
 
 
+def item_rope():
+    # a loose coil: three stacked rings of twisted rope, lying flat (up = thickness), with the free end looped out
+    objs = []
+    for i, (r, z) in enumerate([(0.05, 0.009), (0.046, 0.025), (0.041, 0.041)]):
+        bm = bmesh.new(); bmesh.ops.create_circle(bm, cap_ends=False, segments=36, radius=r)
+        me = bpy.data.meshes.new("c"); bm.to_mesh(me); bm.free()
+        o = bpy.data.objects.new("coil", me); bpy.context.collection.objects.link(o)
+        o.location = (0, 0, z)
+        sk = o.modifiers.new("s", 'SKIN'); wd = 0.0085
+        bpy.context.view_layer.objects.active = o
+        for v in me.skin_vertices[0].data: v.radius = (wd, wd)
+        # skin needs edges: the circle already has them
+        sd = o.modifiers.new("sub", 'SUBSURF'); sd.levels = 1
+        apply_mods(o); me.materials.append(mat("rope_tan"))
+        for p in me.polygons: p.use_smooth = True
+        objs.append(o)
+    tail = cyl("tail", 0.0085, 0.09, (0.07, 0.0, 0.009), "rope_tan", 10, axis='X')
+    return objs + [tail]
+
+
+def item_stone_axe():
+    hl = 0.30
+    handle = cyl("h", 0.0145, hl, (0, 0, hl / 2), "wood", 14, r2=0.011)
+    bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=2, radius=1.0)
+    for v in bm.verts:
+        n = rng.normal(0, 0.06)
+        v.co = Vector((v.co.x * 0.055 * (1 + n), v.co.y * 0.022 * (1 + n), v.co.z * 0.038 * (1 + n)))
+        if v.co.x > 0.02: v.co.z *= 0.55   # the cutting edge is thin
+    head = obj_from("head", bm, "rock", smooth=True); head.location = (0.02, 0, hl - 0.03)
+    lash = [cyl("l%d" % i, 0.0185, 0.007, (0, 0, hl - 0.03 + (i - 1) * 0.012), "rope_tan", 14) for i in range(3)]
+    return [handle, head] + lash
+
+
 def item_torch():
     body = cyl("b", 0.0215, 0.15, (0, 0, 0.075), "torch_yellow", 20, bevel=0.003)
     head = cyl("h", 0.032, 0.05, (0, 0, 0.165), "plastic_black", 20, bevel=0.004)
@@ -328,7 +361,7 @@ def item_key():
 
 def build_items():
     spec = {"water_bottle": item_bottle, "soup_tin": lambda: item_tin("soup"), "bean_tin": lambda: item_tin("bean"), "rock": item_rock, "stick": item_stick,
-            "knife": item_knife, "small_axe": item_axe, "flashlight": item_torch, "cloth_rag": item_cloth, "bandage": item_bandage, "bench_key": item_key}
+            "knife": item_knife, "small_axe": item_axe, "flashlight": item_torch, "cloth_rag": item_cloth, "bandage": item_bandage, "bench_key": item_key, "rope": item_rope, "stone_axe": item_stone_axe}
     for name, fn in spec.items():
         reset(); objs = fn(); o = finish_item(objs, name); uv(o, size=0.2)
         export(os.path.join(OUT, "Items", name + ".fbx"), [o])

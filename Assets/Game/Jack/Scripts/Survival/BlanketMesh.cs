@@ -13,7 +13,7 @@ namespace TheWayOut.Jack.Survival
     {
         public const float Thickness = 0.018f, Radius = 0.14f;
         private const int Rings = 36, Outline = 160;
-        private const float PxW = 2048f, PxH = 1280f;   // the texture's size, so the puffs match the seams painted in it
+        private const float PxW = 2048f, PxH = 1152f;   // the texture's size, so the puffs match the seams painted in it
 
         public static GameObject Create(Transform parent)
         {

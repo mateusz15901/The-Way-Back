@@ -243,6 +243,7 @@ namespace TheWayOut.Jack.Survival
                 case "plastic_black": c = new Color(0.02f, 0.02f, 0.022f); smooth = 0.45f; break;
                 case "steel": c = new Color(0.62f, 0.64f, 0.67f); smooth = 0.75f; metal = 0.95f; break;
                 case "tin_metal": c = new Color(0.68f, 0.69f, 0.7f); smooth = 0.6f; metal = 0.9f; break;
+                case "rope_tan": c = new Color(0.55f, 0.45f, 0.26f); smooth = 0.05f; break;
                 case "wood": c = new Color(0.36f, 0.22f, 0.11f); smooth = 0.3f; break;
                 case "bark": c = new Color(0.24f, 0.15f, 0.09f); smooth = 0.1f; break;
                 case "rubber": c = new Color(0.025f, 0.025f, 0.025f); smooth = 0.15f; break;

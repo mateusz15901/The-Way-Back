@@ -1,6 +1,6 @@
 """
 Makes the camo blanket textures (multicam pattern on a quilted wave grid) for Jack's blanket layout (Space).
-  camo_albedo.png  2048 x 1280 (blanket is 1.6 x 1.0 m, so about 1.3 mm a pixel), mapped once over the whole blanket
+  camo_albedo.png  2048 x 1152 (blanket is 2.4 x 1.35 m, 16:9), mapped once over the whole blanket
   camo_normal.png  quilting puffs and stitch grooves
 Needs numpy and pillow only:  python build_camo.py <output folder>
 """
@@ -10,7 +10,7 @@ from PIL import Image
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else "/tmp/blanket"
 os.makedirs(OUT, exist_ok=True)
-W, H = 2048, 1280
+W, H = 2048, 1152
 rng = np.random.default_rng(11)
 
 
