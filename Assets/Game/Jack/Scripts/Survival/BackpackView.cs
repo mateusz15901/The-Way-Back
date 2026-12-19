@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
 using UnityEngine.UI;
 using TheWayBack.Core;
 using TheWayBack.Interaction;
@@ -26,7 +27,7 @@ namespace TheWayOut.Jack.Survival
         private Camera _cam;
         private bool _active, _locked, _blockedPause;
         private float _show;
-        private int _outIndex, _openedFrame, _unblockFrame = -1;
+        private int _slot, _openedFrame, _unblockFrame = -1;
         private GameObject _canvasGo;
         private Text _name, _help;
         private float _messageUntil;
@@ -96,15 +97,27 @@ namespace TheWayOut.Jack.Survival
                 if (kb.dKey.wasPressedThisFrame || kb.rightArrowKey.wasPressedThisFrame) Scroll(1);
                 if (kb.aKey.wasPressedThisFrame || kb.leftArrowKey.wasPressedThisFrame) Scroll(-1);
                 if (kb.eKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame) UseCurrent();
+                if (kb.wKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame) Swap(1);
+                if (kb.sKey.wasPressedThisFrame || kb.downArrowKey.wasPressedThisFrame) Swap(-1);
+                if (kb.xKey.wasPressedThisFrame) Swap(0);
+                for (int i = 0; i < QuickSlots.Count; i++)
+                    if (((KeyControl)kb[Key.Digit1 + i]).wasPressedThisFrame) { _slot = i; _messageUntil = 0f; }
                 if (kb.spaceKey.wasPressedThisFrame) { Close(); BlanketView.RequestLayOut = true; }   // put the pack away, then spread the blanket
                 if (kb.cKey.wasPressedThisFrame) CraftFirst();
             }
-            if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame) UseCurrent();
+            if (Mouse.current != null)
+            {
+                if (Mouse.current.leftButton.wasPressedThisFrame) UseCurrent();
+                float wheel = Mouse.current.scroll.ReadValue().y;
+                if (wheel > 0.5f) Swap(1); else if (wheel < -0.5f) Swap(-1);
+            }
             if (pad != null)
             {
                 if (pad.dpad.right.wasPressedThisFrame) Scroll(1);
                 if (pad.dpad.left.wasPressedThisFrame) Scroll(-1);
                 if (pad.buttonSouth.wasPressedThisFrame) UseCurrent();
+                if (pad.dpad.up.wasPressedThisFrame) Swap(1);
+                if (pad.dpad.down.wasPressedThisFrame) Swap(-1);
                 if (pad.buttonWest.wasPressedThisFrame) { Close(); BlanketView.RequestLayOut = true; }
             }
         }
@@ -118,7 +131,7 @@ namespace TheWayOut.Jack.Survival
             if (_dirty) { Rebuild(); _dirty = false; }
             // slide up into view from below
             float e = _show * _show * (3f - 2f * _show);
-            _rig.Pose(_outIndex, Time.unscaledTime);
+            _rig.Pose(_slot, Time.unscaledTime);
             _rig.Root.localPosition += Vector3.down * (1f - e) * 0.5f;
             UpdateLabels();
         }
@@ -132,7 +145,7 @@ namespace TheWayOut.Jack.Survival
         private void Show()
         {
             if (!EnsureBuilt()) return;
-            _active = true; _outIndex = 0;
+            _active = true; _slot = 0;
             _openedFrame = Time.frameCount;
             if (!_locked) { ControlLocks.Add(this); _locked = true; }
             if (!PauseState.OpeningBlocked) { PauseState.OpeningBlocked = true; _blockedPause = true; }
@@ -169,28 +182,27 @@ namespace TheWayOut.Jack.Survival
 
         // ------------------------------------------------------------------ items
 
-        private void Rebuild()
-        {
-            var carried = new List<ItemDefinition>();
-            foreach (var def in ItemCatalog.All) if (Backpack.Count(def.Id) > 0) carried.Add(def);
-            _rig.Refresh(carried);
-            _outIndex = Mathf.Clamp(_outIndex, 0, Mathf.Max(0, _rig.Outside.Count - 1));
-        }
-
-        private IReadOnlyList<ItemDefinition> Current => _rig.Outside;
+        private void Rebuild() => _rig.Refresh();
 
         private void Scroll(int dir)
         {
-            int n = Current.Count; if (n == 0) return;
-            _outIndex = ((_outIndex + dir) % n + n) % n;
+            _slot = ((_slot + dir) % QuickSlots.Count + QuickSlots.Count) % QuickSlots.Count;
+            _messageUntil = 0f;
+        }
+
+        /// <summary>Changes what the selected place holds: +1 / -1 steps through empty and everything Jack carries (tiny things excluded), 0 empties it.</summary>
+        private void Swap(int dir)
+        {
+            string id = dir == 0 ? null : QuickSlots.Cycle(_slot, dir);
+            QuickSlots.Assign(_slot, id);
             _messageUntil = 0f;
         }
 
         private void UseCurrent()
         {
-            var stats = SurvivalStats.Instance; var items = Current;
-            if (stats == null || items.Count == 0) return;
-            var def = items[Mathf.Clamp(_outIndex, 0, items.Count - 1)];
+            var stats = SurvivalStats.Instance;
+            var def = ItemCatalog.Get(QuickSlots.Get(_slot));
+            if (stats == null || def == null) return;
             if (!def.IsUsable) { Say("Nothing to do with that here."); return; }
             if (!Backpack.Remove(def.Id)) return;
             stats.Apply(def);
@@ -243,22 +255,22 @@ namespace TheWayOut.Jack.Survival
         {
             if (_name == null) return;
             float w = Screen.width, h = Screen.height;
-            var items = Current;
             string text;
+            var def = ItemCatalog.Get(QuickSlots.Get(_slot));
+            string head = "Pocket " + (_slot + 1) + " / " + QuickSlots.Count + "   < A  D >";
             if (Time.unscaledTime < _messageUntil) text = string.Empty;
-            else if (items.Count == 0) text = _rig.Hidden > 0 ? "Nothing in the outside pockets\nEverything else is on the blanket (Space)" : "Nothing carried";
+            else if (def == null) text = "Empty\n" + head + "\nW / S  put something here";
             else
             {
-                var def = items[Mathf.Clamp(_outIndex, 0, items.Count - 1)];
                 int n = Backpack.Count(def.Id);
                 text = def.DisplayName + (n > 1 ? "  x" + n : string.Empty);
                 if (!string.IsNullOrEmpty(def.Description)) text += "\n" + def.Description;
-                if (items.Count > 1) text += "\n< A    D >   " + (_outIndex + 1) + " / " + items.Count;
+                text += "\n" + head + "     W / S  change";
                 if (def.IsUsable) text += "     E  " + def.UseVerb.ToLowerInvariant();
             }
             _name.text = text;
             SurvivalUi.Place((RectTransform)_name.transform, (w - 800f) * 0.5f, h * 0.08f, 800f, 150f);
-            _help.text = "Space  lay out the blanket     C  craft     Tab  put away";
+            _help.text = "W / S  swap the item in this pocket     X  empty it     Space  blanket     C  craft     Tab  put away";
             SurvivalUi.Place((RectTransform)_help.transform, (w - 1000f) * 0.5f, h * 0.93f, 1000f, 30f);
         }
     }

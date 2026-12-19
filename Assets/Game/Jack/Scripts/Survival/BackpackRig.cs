@@ -27,6 +27,7 @@ namespace TheWayOut.Jack.Survival
             public Quaternion BaseRot;
             public float Length;
             public Renderer[] Renders;
+            public int Slot;
         }
 
         public readonly Transform Root;
@@ -103,24 +104,27 @@ namespace TheWayOut.Jack.Survival
 
         // ------------------------------------------------------------------ contents
 
-        /// <summary>Puts what Jack carries in the outside places (2 per kind). Anything that does not fit an outside place is only on the blanket.</summary>
-        public void Refresh(IReadOnlyList<ItemDefinition> carried)
+        /// <summary>Puts what Jack keeps in his quick places (<see cref="QuickSlots"/>) on the outside of the pack. Everything else is only on the blanket.</summary>
+        public void Refresh()
         {
             if (!Ready) return;
             foreach (var s in _outside) if (s.T != null) Object.Destroy(s.T.gameObject);
             _outside.Clear();
             Hidden = 0;
-            var used = new Dictionary<string, int>();
-            foreach (var def in carried)
+            int shown = 0;
+            for (int slot = 0; slot < QuickSlots.Count; slot++)
             {
-                string place = def.Carry ?? string.Empty;
-                used.TryGetValue(place, out int n);
-                if (place.Length > 0 && n < SlotsPerPlace && Find("S_" + place + "_" + (n + 1)) != null) { used[place] = n + 1; _outside.Add(Spawn(def, place, n + 1)); }
-                else Hidden++;
+                var def = ItemCatalog.Get(QuickSlots.Get(slot));
+                if (def == null) continue;
+                string place = QuickSlots.Place(slot); int n = QuickSlots.Number(slot);
+                if (Find("S_" + place + "_" + n) == null) continue;
+                var sh = Spawn(def, place, n); sh.Slot = slot; _outside.Add(sh); shown++;
             }
+            foreach (var def in ItemCatalog.All) if (Backpack.Count(def.Id) > 0) Hidden++;
+            Hidden = Mathf.Max(0, Hidden - shown);
         }
 
-        /// <summary>How many kinds of items are carried but not in an outside place (they are on the blanket).</summary>
+        /// <summary>How many kinds of items are carried but not in a quick place (they are on the blanket).</summary>
         public int Hidden { get; private set; }
 
         private Shown Spawn(ItemDefinition def, string place, int slot)
@@ -135,6 +139,7 @@ namespace TheWayOut.Jack.Survival
 
             var s = new Shown { Def = def, T = t, Length = len, Renders = rends };
             Quaternion upRot = Quaternion.FromToRotation(Vector3.up, _up);
+            if (place != "strap" && len > 0.3f) { float k = 0.3f / len; t.localScale *= k; len = 0.3f; s.Length = len; }   // anything can go in a pocket, so long things are shrunk to stand in it
             {
                 Vector3 m = _bag.InverseTransformPoint(Find("S_" + place + "_" + slot).position);
                 if (place == "side")
@@ -193,13 +198,13 @@ namespace TheWayOut.Jack.Survival
 
         // ------------------------------------------------------------------ pose
 
-        /// <summary>Settles the bag in front of the camera; <paramref name="selected"/> is shown lifted out.</summary>
-        public void Pose(int selectedOutside, float time)
+        /// <summary>Settles the bag in front of the camera; <paramref name="selectedSlot"/> (a <see cref="QuickSlots"/> index) is shown lifted out.</summary>
+        public void Pose(int selectedSlot, float time)
         {
             if (!Ready) return;
             Root.localPosition = ClosedPos;
             Root.localRotation = Quaternion.Euler(ClosedEuler.x, 0f, 0f);
-            for (int i = 0; i < _outside.Count; i++) Place(_outside[i], i == selectedOutside, time);
+            foreach (var s in _outside) Place(s, s.Slot == selectedSlot, time);
         }
 
         private void Place(Shown s, bool selected, float time)
