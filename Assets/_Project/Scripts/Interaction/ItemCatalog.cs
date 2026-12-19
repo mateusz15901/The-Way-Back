@@ -12,7 +12,7 @@ namespace TheWayBack.Interaction
         {
             new ItemDefinition
             {
-                Id = "flashlight", DisplayName = "Torch", PromptName = "torch", Kind = ItemKind.Key, Icon = "torch",
+                Id = "flashlight", DisplayName = "Torch", PromptName = "torch", Kind = ItemKind.Key, Icon = "torch", Carry = "side",
                 Description = "A rubber torch. Press F to switch it on."
             },
             new ItemDefinition
@@ -23,7 +23,7 @@ namespace TheWayBack.Interaction
             new ItemDefinition
             {
                 Id = "water_bottle", DisplayName = "Bottle of water", PromptName = "bottle of water", Kind = ItemKind.Consumable,
-                Icon = "bottle", MaxStack = 2, Water = 35f, UseVerb = "Drink",
+                Icon = "bottle", MaxStack = 2, Carry = "side", Water = 35f, UseVerb = "Drink",
                 Description = "Half a litre of bottled water. Sealed.",
                 UseMessage = "You drink. It's cold and tastes of plastic, and it's the best thing you've had in days."
             },
@@ -48,7 +48,7 @@ namespace TheWayBack.Interaction
             },
             new ItemDefinition
             {
-                Id = "stick", DisplayName = "Straight stick", PromptName = "stick", Kind = ItemKind.Material, Icon = "generic", MaxStack = 3,
+                Id = "stick", DisplayName = "Straight stick", PromptName = "stick", Kind = ItemKind.Material, Icon = "generic", MaxStack = 3, Carry = "front",
                 Description = "Straight and about as long as a forearm."
             },
             new ItemDefinition

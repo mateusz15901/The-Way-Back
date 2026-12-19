@@ -1,5 +1,7 @@
 {
   "items": [
-    { "Id": "rock", "DisplayName": "Flat rock", "PromptName": "rock", "Kind": 2, "Icon": "generic", "MaxStack": 10, "Description": "Fits the hand. Sharp along one edge." }
+    { "Id": "rock", "DisplayName": "Flat rock", "PromptName": "rock", "Kind": 2, "Icon": "generic", "MaxStack": 10, "Description": "Fits the hand. Sharp along one edge." },
+    { "Id": "knife", "DisplayName": "Hunting knife", "PromptName": "knife", "Kind": 2, "Icon": "generic", "MaxStack": 1, "Carry": "strap", "Description": "Fixed blade, black handle. Cuts rope, cloth and bark." },
+    { "Id": "small_axe", "DisplayName": "Small axe", "PromptName": "small axe", "Kind": 2, "Icon": "generic", "MaxStack": 1, "Carry": "strap", "Description": "A hatchet with a wooden handle. Good for kindling and doors." }
   ]
 }

@@ -1,7 +1,10 @@
 fileFormatVersion: 2
-guid: eeccb8580c6102e8d8db6075da35132e
+guid: 3cf5cacf74454a8aa213d1c12b9bca66
 TextureImporter:
   serializedVersion: 13
+  sRGBTexture: 0
+  textureType: 1
+  textureShape: 1
   userData: 
   assetBundleName: 
   assetBundleVariant: 
