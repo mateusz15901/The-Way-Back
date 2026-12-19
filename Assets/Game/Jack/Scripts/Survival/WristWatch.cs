@@ -24,6 +24,7 @@ namespace TheWayOut.Jack.Survival
 
         private InputAction _key;
         private GameObject _arm;
+        private HandRig _rig;
         private Texture2D _face;
         private Camera _cam;
         private bool _raised;
@@ -113,6 +114,8 @@ namespace TheWayOut.Jack.Survival
 
             _arm = ArmAssets.Spawn("arm_right_watch", cam.transform);
             if (_arm == null) return false;
+            _rig = HandRig.Attach(_arm, "r");   // relaxed, natural fingers (hand_poses.json -> "relaxed")
+            _rig?.SetPose("relaxed", true);
 
             // Live display laid over the watch's LCD: health, food, water.
             Transform c = ArmAssets.Anchor(_arm, "FaceCenter"), u = ArmAssets.Anchor(_arm, "FaceUp"), o = ArmAssets.Anchor(_arm, "FaceOut");

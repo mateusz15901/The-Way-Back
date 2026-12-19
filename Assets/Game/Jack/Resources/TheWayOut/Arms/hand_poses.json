@@ -1,0 +1,274 @@
+{
+ "_help": "Angles in degrees per finger bone (3 joints x curl,spread,twist). curl+ bends towards the palm, spread+ swings towards the thumb side, twist+ rolls the palm towards the thumb side. Unlisted fingers = rest pose. grips: where the book hands sit, in book space (x right, y up the spine, z out of the page; origin = page centre); wrist = wrist position, forward = fingers direction, back = back-of-hand direction.",
+ "poses": [
+  {
+   "name": "rest",
+   "fingers": []
+  },
+  {
+   "name": "relaxed",
+   "fingers": [
+    {
+     "finger": "index",
+     "angles": [
+      4,
+      4,
+      0,
+      8,
+      0,
+      0,
+      4,
+      0,
+      0
+     ]
+    },
+    {
+     "finger": "middle",
+     "angles": [
+      6,
+      0,
+      0,
+      10,
+      0,
+      0,
+      5,
+      0,
+      0
+     ]
+    },
+    {
+     "finger": "ring",
+     "angles": [
+      9,
+      -3,
+      0,
+      12,
+      0,
+      0,
+      6,
+      0,
+      0
+     ]
+    },
+    {
+     "finger": "pinky",
+     "angles": [
+      12,
+      -7,
+      0,
+      14,
+      0,
+      0,
+      6,
+      0,
+      0
+     ]
+    },
+    {
+     "finger": "thumb",
+     "angles": [
+      2,
+      6,
+      0,
+      6,
+      0,
+      0,
+      4,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "book_left",
+   "fingers": [
+    {
+     "finger": "index",
+     "angles": [
+      -12,
+      0,
+      0,
+      -18,
+      0,
+      0,
+      -12,
+      0,
+      0
+     ]
+    },
+    {
+     "finger": "middle",
+     "angles": [
+      -12,
+      0,
+      0,
+      -18,
+      0,
+      0,
+      -12,
+      0,
+      0
+     ]
+    },
+    {
+     "finger": "ring",
+     "angles": [
+      -12,
+      0,
+      0,
+      -18,
+      0,
+      0,
+      -12,
+      0,
+      0
+     ]
+    },
+    {
+     "finger": "pinky",
+     "angles": [
+      -10,
+      0,
+      0,
+      -16,
+      0,
+      0,
+      -10,
+      0,
+      0
+     ]
+    },
+    {
+     "finger": "thumb",
+     "angles": [
+      35,
+      10,
+      0,
+      40,
+      0,
+      0,
+      30,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "book_right",
+   "fingers": [
+    {
+     "finger": "index",
+     "angles": [
+      -12,
+      0,
+      0,
+      -18,
+      0,
+      0,
+      -12,
+      0,
+      0
+     ]
+    },
+    {
+     "finger": "middle",
+     "angles": [
+      -12,
+      0,
+      0,
+      -18,
+      0,
+      0,
+      -12,
+      0,
+      0
+     ]
+    },
+    {
+     "finger": "ring",
+     "angles": [
+      -12,
+      0,
+      0,
+      -18,
+      0,
+      0,
+      -12,
+      0,
+      0
+     ]
+    },
+    {
+     "finger": "pinky",
+     "angles": [
+      -10,
+      0,
+      0,
+      -16,
+      0,
+      0,
+      -10,
+      0,
+      0
+     ]
+    },
+    {
+     "finger": "thumb",
+     "angles": [
+      35,
+      10,
+      0,
+      40,
+      0,
+      0,
+      30,
+      0,
+      0
+     ]
+    }
+   ]
+  }
+ ],
+ "grips": [
+  {
+   "name": "book_left",
+   "pose": "book_left",
+   "wrist": [
+    -0.235,
+    -0.105,
+    -0.06
+   ],
+   "forward": [
+    1,
+    0.15,
+    -0.05
+   ],
+   "back": [
+    0,
+    0,
+    -1
+   ]
+  },
+  {
+   "name": "book_right",
+   "pose": "book_right",
+   "wrist": [
+    0.235,
+    -0.105,
+    -0.06
+   ],
+   "forward": [
+    -1,
+    0.15,
+    -0.05
+   ],
+   "back": [
+    0,
+    0,
+    -1
+   ]
+  }
+ ]
+}

@@ -53,6 +53,7 @@ namespace TheWayOut.Jack.Survival
 
         private InputAction _toggle;
         private GameObject _book, _armL, _armR, _canvasGo;
+        private HandRig _rigL, _rigR;
         private Transform _bookRoot;
         private Camera _cam;
         private RectTransform _panel;
@@ -269,17 +270,11 @@ namespace TheWayOut.Jack.Survival
             float e = _t * _t * (3f - 2f * _t);
             Vector3 off = Vector3.Lerp(BookHidden - BookShown, Vector3.zero, e);
             Place(_book, "PageCenter", "PageOut", "PageUp", BookShown + off, BookOut, BookUp);
-            // Each hand grips the book's outer edge: palm against the back, fingers wrapped round behind the pages
-            // (the pages hide them), thumb resting on the front near the lower outer corner. Positions are relative to the book.
+            // Each hand holds a lower corner from behind: palm on the back cover, fingers flat behind it, thumb round the bottom
+            // edge onto the front margin. Positions and finger angles are data: Resources/TheWayOut/Arms/hand_poses.json (grips + poses).
             Vector3 centre = BookShown + off;
-            Vector3 X = Vector3.right;
-            Vector3 Rel(float a, float b, float c) => centre + X * a + BookUp * b + BookOut * c;
-            if (_armL != null)
-                ArmAssets.PlaceArm(_armL, Rel(-0.235f, -0.10f, -0.028f),
-                    X * 0.6f + BookUp * 0.5f - BookOut * 0.15f, -BookOut - X * 0.25f);
-            if (_armR != null)
-                ArmAssets.PlaceArm(_armR, Rel(0.235f, -0.10f, -0.028f),
-                    -X * 0.6f + BookUp * 0.5f - BookOut * 0.15f, -BookOut + X * 0.25f);
+            PlaceGrip(_armL, HandPoses.Grip("book_left"), centre, new Vector3(-0.235f, -0.105f, -0.06f), new Vector3(1f, 0.15f, -0.05f));
+            PlaceGrip(_armR, HandPoses.Grip("book_right"), centre, new Vector3(0.235f, -0.105f, -0.06f), new Vector3(-1f, 0.15f, -0.05f));
             PlaceCanvas();
         }
 
@@ -296,6 +291,16 @@ namespace TheWayOut.Jack.Survival
             Quaternion rot = Quaternion.LookRotation(upDir, outDir) * Quaternion.Inverse(Quaternion.LookRotation(up0, out0));
             root.transform.localRotation = rot;
             root.transform.localPosition = position - rot * c0;
+        }
+
+        /// <summary>Puts a hand at a grip from hand_poses.json (book space); falls back to the given wrist/forward if the file has none.</summary>
+        private static void PlaceGrip(GameObject arm, GripDef g, Vector3 centre, Vector3 wrist, Vector3 forward)
+        {
+            if (arm == null) return;
+            Vector3 w = g != null ? HandPoses.V(g.wrist) : wrist, f = g != null ? HandPoses.V(g.forward) : forward;
+            Vector3 b = g != null ? HandPoses.V(g.back) : new Vector3(0f, 0f, -1f);
+            Vector3 Rel(Vector3 v) => Vector3.right * v.x + BookUp * v.y + BookOut * v.z;
+            ArmAssets.PlaceArm(arm, centre + Rel(w), Rel(f), Rel(b));
         }
 
         private void PlaceCanvas()
@@ -321,6 +326,8 @@ namespace TheWayOut.Jack.Survival
             _book = ArmAssets.Spawn("open_book", cam.transform);
             _armL = ArmAssets.Spawn("arm_left_hold", cam.transform);
             _armR = ArmAssets.Spawn("arm_right_hold", cam.transform);
+            _rigL = HandRig.Attach(_armL, "l"); _rigL?.SetPose("book_left", true);
+            _rigR = HandRig.Attach(_armR, "r"); _rigR?.SetPose("book_right", true);
             if (_book == null) return false;
             BuildUi(cam);
             return true;
