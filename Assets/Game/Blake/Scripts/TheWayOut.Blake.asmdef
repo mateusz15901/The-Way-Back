@@ -1,7 +1,7 @@
 {
     "name": "TheWayOut.Blake",
     "rootNamespace": "TheWayOut.Blake",
-    "references": ["Unity.Timeline", "UnityEngine.UI", "TheWayBack.Core", "TheWayBack.Narrative"],
+    "references": ["Unity.Timeline", "UnityEngine.UI", "TheWayBack.Core", "TheWayBack.Narrative", "TheWayBack.Settings"],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,
