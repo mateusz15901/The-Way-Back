@@ -134,7 +134,7 @@ namespace TheWayOut.Jack.Survival
 
         private void Rebuild()
         {
-            _stage.Clear(); _stage.Mat(Vector2.zero, BlanketLayout.CraftWidth - 0.04f, BlanketLayout.Depth - 2f * BlanketLayout.Margin); _pileGroups.Clear(); _pileDefs.Clear(); _lift.Clear();
+            _stage.Clear(); _pileGroups.Clear(); _pileDefs.Clear(); _lift.Clear();
             // drop anything on the mat that is no longer carried (used up, or the save changed)
             for (int i = 0; i < Cells; i++)
                 if (_matId[i] != null && Backpack.Count(_matId[i]) < _matN[i]) { _matN[i] = Backpack.Count(_matId[i]); if (_matN[i] <= 0) _matId[i] = null; }
