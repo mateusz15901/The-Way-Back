@@ -14,16 +14,16 @@ namespace TheWayOut.Jack.Survival
     public static class BlanketLayout
     {
         public const int SideCols = 3, Cols = SideCols * 2, Rows = 4;
-        /// <summary>The blanket (16:9 so it fills a widescreen), the edge margin no item is laid in, and the width of the crafting mat in the middle.</summary>
-        public const float Width = 2.4f, Depth = 1.35f, Margin = 0.1f, CraftWidth = 0.8f;
+        /// <summary>The blanket (the proportions of the real blanket in the photo), the edge margin no item is laid in, and the width of the crafting mat in the middle.</summary>
+        public const float Width = 2.6f, Depth = 1.65f, Margin = 0.12f, CraftWidth = 0.86f;
         public static float CellW => (Width - 2f * Margin - CraftWidth) / Cols;
         public static float CellD => (Depth - 2f * Margin) / Rows;
 
         /// <summary>Ingredient slots on the mat (centres, blanket space) and their size; the result slot sits below them.</summary>
-        public const float SlotSize = 0.22f, ResultSize = 0.27f;
-        public static readonly Vector2[] IngredientSlots = { new Vector2(-0.26f, 0.2f), new Vector2(0f, 0.2f), new Vector2(0.26f, 0.2f) };
-        public static readonly Vector2 ResultSlot = new Vector2(0f, -0.22f);
-        public static readonly Vector2 TitlePos = new Vector2(0f, 0.5f), ArrowPos = new Vector2(0f, -0.02f), InfoPos = new Vector2(0f, -0.46f);
+        public const float SlotSize = 0.25f, ResultSize = 0.3f;
+        public static readonly Vector2[] IngredientSlots = { new Vector2(-0.29f, 0.26f), new Vector2(0f, 0.26f), new Vector2(0.29f, 0.26f) };
+        public static readonly Vector2 ResultSlot = new Vector2(0f, -0.26f);
+        public static readonly Vector2 TitlePos = new Vector2(0f, 0.62f), ArrowPos = new Vector2(0f, -0.02f), InfoPos = new Vector2(0f, -0.62f);
 
         private static Dictionary<string, Vector2Int> _spots;
         private static int _catalogueSize = -1;

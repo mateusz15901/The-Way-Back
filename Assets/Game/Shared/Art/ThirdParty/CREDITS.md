@@ -112,3 +112,14 @@ NonCommercial (NC), NoDerivatives (ND) and ShareAlike (SA) licences are not allo
 Mask format (`*_MaskMS.png`): R = metallic, G = ambient occlusion, A = smoothness (1 - roughness). Normal maps are OpenGL (Unity) style.
 
 CC0 legal code: https://creativecommons.org/publicdomain/zero/1.0/
+
+
+## Used by the blanket inventory (Space) and the rucksack, converted by `Assets/Game/Jack/Art/Backpack/Source~/build_realistic_items.py`
+
+All **Poly Haven, CC0 1.0**. Models: [Stone 01](https://polyhaven.com/a/stone_01), [Long Life Food](https://polyhaven.com/a/long_life_food), [Hatchet](https://polyhaven.com/a/hatchet),
+[Fish Knife](https://polyhaven.com/a/fish_knife), [Small Plastic Torch](https://polyhaven.com/a/small_plastic_torch), [Medical Tape](https://polyhaven.com/a/medical_tape).
+Textures: [Bark Brown 02](https://polyhaven.com/a/bark_brown_02), [Hessian 230](https://polyhaven.com/a/hessian_230), [Hessian 380](https://polyhaven.com/a/hessian_380),
+[Forrest Ground 01](https://polyhaven.com/a/forrest_ground_01). Changes: models re-oriented and re-scaled to our item convention (long axis up, origin on the base), textures
+resized to 1024 px and repacked (BaseColor / Normal / MaskMS) in `Assets/Game/Jack/Resources/TheWayOut/Backpack/Tex`.
+
+The camo blanket texture (`Assets/Game/Jack/Resources/TheWayOut/Blanket/camo_albedo.png`) is cut from the product photo of a multicam quilted blanket that the project owner supplied as the reference and allowed us to use.
