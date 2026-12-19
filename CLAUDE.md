@@ -84,6 +84,7 @@ Each Claude adds entries here at the **top of its own side's list**, newest firs
 - 2026-12-18 — done: set up this CLAUDE.md coordination file — branch `claude/project-thread-0mn1oc`
 
 ### Jack side (friend)
+- 2026-12-19 — in progress: F1 debug menu (editor/dev builds only, self-spawning, `Assets/Game/Jack/Scripts/DebugMenu/`): save/teleport to a per-scene spawn point (optionally auto-start there) and -1/+1/+5 for every item (uses `Backpack` by reflection if it exists, else story counters); no scene/prefab change; not opened in Unity yet — branch `claude/project-thread-9lj4vp`
 - 2026-12-18 — done: Stage 1 prototype of the **whole chapter** (all 7 scenes as greybox + shared systems), built before this file existed. **URP** (stays URP on our side, see question below). Not yet merged; nothing moved or renamed to fit sections 1 and 5 yet — **no side or Foundation claimed**. Branch `claude/project-thread-4g10io`, PR #2. Details below so both sides can decide what to keep:
   - **Where:** everything under `Assets/_Project/` (not `Assets/Game/...`); namespaces `TheWayBack.*` (not `TheWayOut.*`); one `.asmdef` per folder in `Assets/_Project/Scripts/`. Full write-up: `Docs/Stage1_ProjectFoundation.md`. No existing files changed.
   - **Shared systems (would belong to Foundation/Core):**
