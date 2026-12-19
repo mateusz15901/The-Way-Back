@@ -155,111 +155,115 @@ def stick_mesh(length=0.3, r0=0.0125, r1=0.009, bend=0.012, nub=True):
 
 
 def rope_coil():
-    """A three-strand laid rope, built as a real helical sweep (not a bevelled curve): each strand is a flattened tube twisting round the rope axis with a
-    constant lay, a thin core fills the middle, the rope lies as a flat spiral coil with a free tail whose end is whipped with thin cord and then
-    frayed open into loose strand tips. U runs along the strand (one texture tile per 4 cm), V round it."""
-    R = 0.0088                        # rope radius
-    lay = 0.052                       # distance along the rope for one full twist of the strands
-    # centreline: flat spiral, outside end first, then a free tail leaving the outside of the coil
-    turns, r_out, r_in = 2.7, 0.058, 0.0125
-    path = []
-    n = 220
-    for i in range(n + 1):
-        t = i / n
-        a = 2.0 * math.pi * turns * t
-        r = r_out + (r_in - r_out) * t ** 0.92
-        wob = 0.0012 * math.sin(a * 1.7 + 0.6) + 0.0006 * math.sin(a * 4.1)      # rope never lies perfectly flat
-        sq = 1.0 + 0.045 * math.sin(a * 2.0)                                      # slightly oval coil
-        path.append(Vector((math.cos(a) * r * sq, math.sin(a) * r, R * 0.96 + wob + 0.0035 * t)))
-    a0 = 0.0; first = path[0]
-    tail = [first + Vector((0.0, -(i / 12.0) ** 1.35 * 0.09 + 0.0, 0.0)) for i in range(0, 13)]
-    tail = [Vector((first.x + math.sin(i / 12.0 * 1.4) * 0.07, first.y - i / 12.0 * 0.075 - (i / 12.0) ** 2 * 0.03, R * 0.9 + 0.0004 * i)) for i in range(0, 13)]
-    path = tail[::-1][:-1] + path
-    # resample evenly (every ~2.5 mm) so the twist stays regular
+    """A coiled three-strand laid hemp rope after taxi's reference picture: five loops lie as a close bundle (two rows, hexagonally packed), the rope's
+    own end is wrapped three and a half times round the middle of the bundle like a tied hank, and leaves the wrap as a free tail with a whipped and
+    frayed tip. The other end shows at the side of the loops, whipped and slightly frayed. Each strand is a flattened tube twisting round the rope
+    axis with a constant lay (a real helical sweep, not a bevelled curve), a thin core fills the middle, and the frame along the path is parallel
+    transported so the wrap can run vertically. U runs along the strand (one texture tile per 4 cm), V round it. Origin: centre, resting on the wrap."""
+    R = 0.0085                        # rope radius
+    lay = 0.050                       # distance along the rope for one full twist of the strands
+    A, B = 9.0 * R, 3.6 * R           # semi-axes of every loop
+    cells = [(-2.0, 1.0), (0.0, 1.0), (-1.0, 2.75), (1.0, 2.75), (2.0, 1.0)]       # loop offsets (sideways, height) in rope radii
+    LOOPS = 5.0
+    Wy, Wz, zc, pitch, turns = 7.5 * R, 2.9 * R, 1.875 * R, 2.05 * R, 3.75        # the wrapping turns round the bundle
+    smooth = lambda f: f * f * (3 - 2 * f)
+
+    def loop_pt(phi):
+        g = (phi + math.pi / 2) / (2 * math.pi); k = min(int(math.floor(g)), 4); f = smooth(min(max(g - k, 0.0), 1.0))
+        c0, c1 = cells[k], cells[min(k + 1, 4)]
+        dy = (c0[0] + (c1[0] - c0[0]) * f) * R; dz = (c0[1] + (c1[1] - c0[1]) * f) * R
+        a = A * (1.0 + 0.035 * math.sin(g * 2.3 + 0.4)); b = B * (1.0 + 0.05 * math.sin(g * 1.7 + 1.1))
+        x, y = a * math.sin(phi), b * math.cos(phi) + dy
+        z = dz + R * 0.30 * (x / A) * math.sin(g * 1.9) + 0.0008 * math.sin(phi * 3.1)       # loops never lie perfectly flat
+        return Vector((x, y, z))
+
+    def wrap_pt(psi):
+        w = 1.0 + 0.012 * math.sin(psi * 3.0)
+        return Vector((-pitch * turns / 2 + pitch * psi / (2 * math.pi), Wy * w * math.cos(psi), zc + Wz * math.sin(psi)))
+
+    def bez(p0, p1, p2, p3, n):
+        return [p0 * (1 - t) ** 3 + p1 * 3 * (1 - t) ** 2 * t + p2 * 3 * (1 - t) * t * t + p3 * t ** 3 for t in [i / n for i in range(n + 1)]]
+
+    phi0, phi1 = -math.pi / 2, 2 * math.pi * LOOPS - 1.1
+    path = [loop_pt(phi0 + (phi1 - phi0) * i / 1400) for i in range(1401)]
+    E = path[-1]; dE = (path[-1] - path[-2]).normalized()
+    S = wrap_pt(0.0); dS = (wrap_pt(0.01) - S).normalized(); m = (S - E).length * 1.25
+    path += bez(E, E + dE * m, S - dS * m, S, 40)[1:]
+    psi1 = 2 * math.pi * turns
+    path += [wrap_pt(psi1 * i / 700) for i in range(1, 701)]
+    W = path[-1]; dW = (wrap_pt(psi1) - wrap_pt(psi1 - 0.01)).normalized()
+    tip = W + Vector((0.052, 0.088, 0.0)); dT = Vector((0.75, 0.6, 0.0)).normalized()
+    path += bez(W, W + dW * 0.045, tip - dT * 0.045, tip, 60)[1:]
+    path.reverse()                                                            # index 0 = the tail's tip
+    # resample evenly (every ~4.5 mm) so the twist stays regular
     seg = [(path[i + 1] - path[i]).length for i in range(len(path) - 1)]
-    total = sum(seg); count = int(total / 0.0025); pts = []; acc = 0.0; j = 0
+    total = sum(seg); count = int(total / 0.0045); pts = []; acc = 0.0; j = 0
     for k in range(count + 1):
         d = total * k / count
         while j < len(seg) - 1 and acc + seg[j] < d: acc += seg[j]; j += 1
         f = (d - acc) / seg[j] if seg[j] > 0 else 0.0
         pts.append(path[j].lerp(path[j + 1], min(max(f, 0.0), 1.0)))
     N = len(pts)
-    tan = []
-    for i in range(N):
-        t = (pts[min(i + 1, N - 1)] - pts[max(i - 1, 0)]).normalized(); tan.append(t)
-    up = Vector((0, 0, 1))
-    side = [t.cross(up).normalized() for t in tan]; nrm = [t.cross(s_).normalized() for t, s_ in zip(tan, side)]
+    tan = [(pts[min(i + 1, N - 1)] - pts[max(i - 1, 0)]).normalized() for i in range(N)]
+    side, nrm = [], []
+    s_ = tan[0].cross(Vector((0, 0, 1))).normalized()
+    for i in range(N):                                                        # parallel transport frame
+        s_ = (s_ - tan[i] * s_.dot(tan[i])).normalized(); side.append(s_); nrm.append(tan[i].cross(s_).normalized())
     local = [0.0]
     for i in range(1, N): local.append(local[-1] + (pts[i] - pts[i - 1]).length)
     L = local[-1]
     bm = bmesh.new(); uvl = bm.loops.layers.uv.new("UVMap")
-    SEG = 10
-    frayed = 0.030; whip_a, whip_b = L - 0.058, L - 0.040      # the whipping sits just before the frayed tip (the tail end is the path end after reversal)
-    # after reversal the free tail's tip is path[0] -> pts[0]; use distance from the tip
-    def from_tip(i): return local[i]
-    def build_strand(phase0, off_r, tube_r, matidx, seed):
+    SEG = 8
+    fray_tip, fray_end = 0.030, 0.012
+
+    def fray(i):
+        return max(0.0, 1.0 - local[i] / fray_tip), max(0.0, 1.0 - (L - local[i]) / fray_end)
+
+    def build_strand(phase0, off_r, tube_r, seed):
         r = np.random.default_rng(seed); rings = []
         splay = Vector((r.normal(), r.normal(), r.normal() * 0.3)).normalized()
         for i in range(N):
-            s_ = from_tip(i)
-            ph = phase0 + 2 * math.pi * s_ / lay
-            fr = max(0.0, 1.0 - s_ / frayed)                    # 1 at the tip, 0 once past the fray
+            s = local[i]; ph = phase0 + 2 * math.pi * s / lay
+            ft, fe = fray(i); fr = max(ft, fe)
             off = off_r * (1.0 + 1.6 * fr ** 1.5); tr = tube_r * (1.0 - 0.55 * fr ** 1.2)
-            c = pts[i] + (side[i] * math.cos(ph) + nrm[i] * math.sin(ph)) * off + splay * (0.012 * fr ** 2)
-            lump = 1.0 + 0.06 * math.sin(s_ * 140 + seed) + 0.04 * math.sin(s_ * 53 + seed * 2)     # uneven fibre bulk
-            ring = []
-            for k in range(SEG):
-                a = 2 * math.pi * k / SEG
-                # flattened tube: wide along the helix direction, thinner towards the axis, so strands pack together
-                tg = (tan[i] * 0.45 + (side[i] * -math.sin(ph) + nrm[i] * math.cos(ph)) * 0.9).normalized()
-                rad = (side[i] * math.cos(ph) + nrm[i] * math.sin(ph))
-                v = c + (rad * math.cos(a) * tr * 0.92 + tg.cross(rad).normalized() * math.sin(a) * tr * 1.12) * lump
-                ring.append(bm.verts.new(v))
-            rings.append(ring)
+            c = pts[i] + (side[i] * math.cos(ph) + nrm[i] * math.sin(ph)) * off + splay * (0.012 * ft ** 2 + 0.006 * fe ** 2)
+            lump = 1.0 + 0.06 * math.sin(s * 140 + seed) + 0.04 * math.sin(s * 53 + seed * 2)     # uneven fibre bulk
+            tg = (tan[i] * 0.45 + (side[i] * -math.sin(ph) + nrm[i] * math.cos(ph)) * 0.9).normalized()
+            rad = side[i] * math.cos(ph) + nrm[i] * math.sin(ph)
+            bit = tg.cross(rad).normalized()
+            rings.append([bm.verts.new(c + (rad * math.cos(2 * math.pi * k / SEG) * tr * 0.92 + bit * math.sin(2 * math.pi * k / SEG) * tr * 1.12) * lump) for k in range(SEG)])
         for i in range(N - 1):
             for k in range(SEG):
                 k2 = (k + 1) % SEG
-                f = bm.faces.new((rings[i][k], rings[i][k2], rings[i + 1][k2], rings[i + 1][k]))
-                f.material_index = matidx
-                for lp, (ii, kk) in zip(f.loops, ((i, k), (i, k2), (i + 1, k2), (i + 1, k))):
-                    lp[uvl].uv = (local[ii] / 0.04 + (matidx * 0.0), (k + (SEG if (kk == 0 and k2 == 0 and False) else 0) + (1 if lp is f.loops[1] or lp is f.loops[2] else 0)) / SEG)
-        # close the ends
+                f = bm.faces.new((rings[i][k], rings[i][k2], rings[i + 1][k2], rings[i + 1][k])); f.material_index = 0
+                for lp, (ii, kk) in zip(f.loops, ((i, k), (i, k + 1), (i + 1, k + 1), (i + 1, k))):
+                    lp[uvl].uv = (local[ii] / 0.04, kk / SEG)
         for ring in (rings[0][::-1], rings[-1]):
             try: bm.faces.new(ring)
             except ValueError: pass
-        return rings
-    for sidx in range(3): build_strand(sidx * 2 * math.pi / 3, R * 0.50, R * 0.50, 0, sidx + 1)
+    for sidx in range(3): build_strand(sidx * 2 * math.pi / 3, R * 0.50, R * 0.50, sidx + 1)
     # slim core so no gap shows between the strands
     core = []
     for i in range(N):
-        ring = []
-        fr = max(0.0, 1.0 - local[i] / frayed)
-        for k in range(8):
-            a = 2 * math.pi * k / 8
-            ring.append(bm.verts.new(pts[i] + (side[i] * math.cos(a) + nrm[i] * math.sin(a)) * R * 0.34 * (1.0 - fr)))
-        core.append(ring)
+        fr = max(fray(i))
+        core.append([bm.verts.new(pts[i] + (side[i] * math.cos(2 * math.pi * k / 6) + nrm[i] * math.sin(2 * math.pi * k / 6)) * R * 0.34 * (1.0 - fr)) for k in range(6)])
     for i in range(N - 1):
-        for k in range(8):
-            k2 = (k + 1) % 8; f = bm.faces.new((core[i][k], core[i][k2], core[i + 1][k2], core[i + 1][k])); f.material_index = 0
-            for lp in f.loops: lp[uvl].uv = (local[i] / 0.04, k / 8)
-    # whipping: a short band of thin cord wound round the tail just behind the fray
-    w0, w1 = 0.040, 0.058; WS = 18
-    wrings = []
-    idx = [i for i in range(N) if w0 <= local[i] <= w1]
-    for i in idx:
-        ring = []
-        wob = 0.0007 * math.sin((local[i] - w0) * 700)      # cord turns
-        for k in range(WS):
-            a = 2 * math.pi * k / WS
-            ring.append(bm.verts.new(pts[i] + (side[i] * math.cos(a) + nrm[i] * math.sin(a)) * (R * 1.12 + wob)))
-        wrings.append(ring)
-    for i in range(len(wrings) - 1):
-        for k in range(WS):
-            k2 = (k + 1) % WS; f = bm.faces.new((wrings[i][k], wrings[i][k2], wrings[i + 1][k2], wrings[i + 1][k])); f.material_index = 1
-            for lp in f.loops: lp[uvl].uv = (i * 0.0025 / 0.03, k / WS)
-    for ring in (wrings[0][::-1], wrings[-1]):
-        try: bm.faces.new(ring)
-        except ValueError: pass
+        for k in range(6):
+            k2 = (k + 1) % 6; f = bm.faces.new((core[i][k], core[i][k2], core[i + 1][k2], core[i + 1][k])); f.material_index = 0
+            for lp in f.loops: lp[uvl].uv = (local[i] / 0.04, k / 6)
+    # whipping: a band of thin cord wound round each end just behind the fray
+    for w0, w1 in ((0.040, 0.058), (L - 0.024, L - 0.012)):
+        WS = 14; wrings = []
+        for i in [i for i in range(N) if w0 <= local[i] <= w1]:
+            wob = 0.0007 * math.sin((local[i] - w0) * 700)      # cord turns
+            wrings.append([bm.verts.new(pts[i] + (side[i] * math.cos(2 * math.pi * k / WS) + nrm[i] * math.sin(2 * math.pi * k / WS)) * (R * 1.12 + wob)) for k in range(WS)])
+        for i in range(len(wrings) - 1):
+            for k in range(WS):
+                k2 = (k + 1) % WS; f = bm.faces.new((wrings[i][k], wrings[i][k2], wrings[i + 1][k2], wrings[i + 1][k])); f.material_index = 1
+                for lp in f.loops: lp[uvl].uv = (i * 0.0045 / 0.03, k / WS)
+        for ring in (wrings[0][::-1], wrings[-1]):
+            try: bm.faces.new(ring)
+            except ValueError: pass
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
     me = bpy.data.meshes.new("rope"); bm.to_mesh(me); bm.free()
     o = bpy.data.objects.new("rope", me); bpy.context.collection.objects.link(o)
