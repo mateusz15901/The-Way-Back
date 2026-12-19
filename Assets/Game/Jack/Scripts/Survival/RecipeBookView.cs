@@ -269,8 +269,10 @@ namespace TheWayOut.Jack.Survival
             float e = _t * _t * (3f - 2f * _t);
             Vector3 off = Vector3.Lerp(BookHidden - BookShown, Vector3.zero, e);
             Place(_book, "PageCenter", "PageOut", "PageUp", BookShown + off, BookOut, BookUp);
-            if (_armL != null) ArmAssets.PlaceArm(_armL, new Vector3(-0.2f, -0.19f, 0.24f) + off, new Vector3(0.3f, 0.75f, 0.55f), new Vector3(-0.3f, -0.8f, 0.1f));
-            if (_armR != null) ArmAssets.PlaceArm(_armR, new Vector3(0.2f, -0.19f, 0.24f) + off, new Vector3(-0.3f, 0.75f, 0.55f), new Vector3(0.3f, -0.8f, 0.1f));
+            // Hands hold the book from behind: wrists below the lower corners, fingers reaching up behind the pages (the
+            // pages hide them), so nothing pokes through. The back of each hand faces away from the player, palm to the book.
+            if (_armL != null) ArmAssets.PlaceArm(_armL, new Vector3(-0.17f, -0.23f, 0.27f) + off, new Vector3(0.2f, 0.7f, 0.58f), new Vector3(0.1f, -0.5f, 0.87f));
+            if (_armR != null) ArmAssets.PlaceArm(_armR, new Vector3(0.17f, -0.23f, 0.27f) + off, new Vector3(-0.2f, 0.7f, 0.58f), new Vector3(-0.1f, -0.5f, 0.87f));
             PlaceCanvas();
         }
 

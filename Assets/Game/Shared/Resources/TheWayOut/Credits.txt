@@ -17,7 +17,7 @@ Concrete Floor Damaged 01, Plastered Wall 03, Grey Roof Tiles, Brick Wall 005,
 Forest Floor, Forrest Ground 01, Brown Leather
 
 Models from <b>Poly Haven</b> (polyhaven.com), CC0 1.0
-Digital Wrist Watch, Wooden Table 02, Painted Wooden Chair 02, Small Plastic Torch,
+Wooden Table 02, Painted Wooden Chair 02, Small Plastic Torch,
 Plastic Bottle Gallon, Bleach Bottle, Wooden Bucket 01, Cardboard Box 01,
 Trashbag, Rubber Boots, Standing Picture Frame 01, Arm Chair 01, Sofa 01,
 Coffee Table 01, Rocking Chair 01, Dining Table, Dining Chair 02, Electric Stove,

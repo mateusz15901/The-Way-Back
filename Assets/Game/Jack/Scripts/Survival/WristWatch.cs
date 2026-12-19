@@ -5,14 +5,14 @@ using TheWayBack.Core;
 namespace TheWayOut.Jack.Survival
 {
     /// <summary>
-    /// Jack's wrist watch, like Green Hell. Tap B (or hold it) and his right forearm comes up across the view and he reads
-    /// the watch: health, food and water as three bars on its display. Tap B again, press Escape, or let go after a hold to
+    /// Jack's smartwatch, like Green Hell's watch. Tap B (or hold it) and his right forearm comes up across the view and he reads
+    /// the display: health, food and water as three glowing activity rings with the numbers underneath. Tap B again, press Escape, or let go after a hold to
     /// lower it. Nothing is drawn on screen; the arm, hand and watch are real 3D models parented to the camera
     /// (see <see cref="ArmAssets"/>). The arm drops by itself when a menu, the backpack, the book or a cutscene takes over.
     /// </summary>
     public class WristWatch : MonoBehaviour
     {
-        private const int TexW = 128, TexH = 96;
+        private const int TexW = 256, TexH = 306;
         private const float HoldTime = 0.4f;
 
         // Camera space (x right, y up, z forward). Right forearm enters from the lower right, hand pointing up and left,
@@ -129,7 +129,7 @@ namespace TheWayOut.Jack.Survival
                 quad.transform.position = c.position + (o.position - c.position).normalized * 0.0003f;
                 quad.transform.rotation = Quaternion.LookRotation(-(o.position - c.position), u.position - c.position);
                 float s = _arm.transform.lossyScale.x;
-                quad.transform.localScale = new Vector3(0.026f / s, 0.02f / s, 1f);
+                quad.transform.localScale = new Vector3(0.0325f / s, 0.0385f / s, 1f);
                 var r = quad.GetComponent<Renderer>();
                 r.sharedMaterial = mat;
                 r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -140,46 +140,107 @@ namespace TheWayOut.Jack.Survival
             lightGo.transform.SetParent(_arm.transform, true);
             lightGo.transform.localPosition = new Vector3(0f, 0.08f, 0f);
             var l = lightGo.AddComponent<Light>();
-            l.type = LightType.Point; l.range = 0.8f; l.intensity = 0.4f; l.color = new Color(0.75f, 0.95f, 0.85f); l.shadows = LightShadows.None;
+            l.type = LightType.Point; l.range = 0.45f; l.intensity = 0.05f; l.color = new Color(0.75f, 0.95f, 0.85f); l.shadows = LightShadows.None;
             if (c != null) lightGo.transform.position = c.position + (o != null ? (o.position - c.position).normalized * 0.12f : Vector3.up * 0.1f);
 
             Redraw();
             return true;
         }
 
+        private static readonly Color32 Black = new Color32(2, 3, 4, 255);
+
         private void Redraw()
         {
-            var s = SurvivalStats.Instance;
-            if (s == null || _face == null) return;
+            var st = SurvivalStats.Instance;
+            if (st == null || _face == null) return;
             var px = new Color32[TexW * TexH];
-            var bg = new Color32(6, 16, 12, 255);
-            for (int i = 0; i < px.Length; i++) px[i] = bg;
-            Bar(px, 0, s.Health, new Color32(215, 50, 45, 255));
-            Bar(px, 1, s.Food, new Color32(225, 160, 60, 255));
-            Bar(px, 2, s.Water, new Color32(80, 170, 235, 255));
+            for (int i = 0; i < px.Length; i++) px[i] = Black;
+
+            // Three concentric activity rings (outer to inner: health, food, water), starting at 12 o'clock, clockwise.
+            Ring(px, 128, 196, 100f, 16f, st.Health, new Color(1f, 0.25f, 0.33f));
+            Ring(px, 128, 196, 77f, 16f, st.Food, new Color(1f, 0.72f, 0.2f));
+            Ring(px, 128, 196, 54f, 16f, st.Water, new Color(0.25f, 0.75f, 1f));
+
+            // Numbers underneath, one column per ring, drawn as seven-segment digits.
+            Number(px, 46, 52, Mathf.RoundToInt(st.Health), new Color(1f, 0.35f, 0.42f), st.Health < 20f);
+            Number(px, 128, 52, Mathf.RoundToInt(st.Food), new Color(1f, 0.78f, 0.3f), st.Food < 20f);
+            Number(px, 210, 52, Mathf.RoundToInt(st.Water), new Color(0.35f, 0.8f, 1f), st.Water < 20f);
+
             _face.SetPixels32(px);
             _face.Apply(false);
         }
 
-        // Three bars, top to bottom: health, food, water. The bar blinks dark when under 20. A coloured block at the
-        // reading start tells them apart.
-        private static void Bar(Color32[] px, int row, float value, Color32 colour)
+        private static void Ring(Color32[] px, int cx, int cy, float radius, float width, float value, Color colour)
         {
-            const int x0 = 8, x1 = TexW - 8, h = 18, cap = 14;
-            int y0 = TexH - 10 - (row + 1) * 28;
-            int fillTo = x0 + cap + 4 + Mathf.RoundToInt((x1 - x0 - cap - 4) * Mathf.Clamp01(value / 100f));
+            float amount = Mathf.Clamp01(value / 100f);
             bool low = value < 20f;
-            if (low && Mathf.Sin(Time.unscaledTime * 6f) > 0f) colour = new Color32(110, 25, 20, 255);
-            for (int y = y0; y < y0 + h; y++)
-            for (int x = x0; x < x1; x++)
+            float pulse = low ? 0.55f + 0.45f * (Mathf.Sin(Time.unscaledTime * 6f) * 0.5f + 0.5f) : 1f;
+            int r = Mathf.CeilToInt(radius + width);
+            for (int y = Mathf.Max(0, cy - r); y < Mathf.Min(TexH, cy + r); y++)
+            for (int x = Mathf.Max(0, cx - r); x < Mathf.Min(TexW, cx + r); x++)
             {
-                Color32 c;
-                if (x < x0 + cap) c = colour;
-                else if (x < x0 + cap + 4) c = new Color32(6, 16, 12, 255);
-                else if (y == y0 || y == y0 + h - 1 || x == x1 - 1) c = new Color32(60, 100, 78, 255);
-                else c = x < fillTo ? colour : new Color32(14, 32, 24, 255);
-                px[y * TexW + x] = c;
+                float dx = x - cx, dy = y - cy;
+                float d = Mathf.Sqrt(dx * dx + dy * dy);
+                float edge = Mathf.Clamp01(width * 0.5f + 1f - Mathf.Abs(d - radius));
+                if (edge <= 0f) continue;
+                float ang = Mathf.Atan2(dx, dy);                       // 0 at the top, clockwise positive
+                if (ang < 0f) ang += Mathf.PI * 2f;
+                bool filled = ang / (Mathf.PI * 2f) <= amount;
+                Color c = filled ? colour * pulse : colour * 0.16f;
+                // round cap at the start of the arc
+                Color32 old = px[y * TexW + x];
+                px[y * TexW + x] = Color32.Lerp(old, (Color32)new Color(c.r, c.g, c.b, 1f), edge);
             }
+            // round cap at the arc's start and end
+            Cap(px, cx, cy + radius, width * 0.5f, colour * pulse);
+            if (amount > 0.01f)
+            {
+                float a = amount * Mathf.PI * 2f;
+                Cap(px, cx + Mathf.Sin(a) * radius, cy + Mathf.Cos(a) * radius, width * 0.5f, colour * pulse);
+            }
+        }
+
+        private static void Cap(Color32[] px, float cx, float cy, float r, Color c)
+        {
+            for (int y = Mathf.Max(0, (int)(cy - r - 1)); y < Mathf.Min(TexH, (int)(cy + r + 2)); y++)
+            for (int x = Mathf.Max(0, (int)(cx - r - 1)); x < Mathf.Min(TexW, (int)(cx + r + 2)); x++)
+            {
+                float d = Mathf.Sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy));
+                float a = Mathf.Clamp01(r + 0.7f - d);
+                if (a > 0f) px[y * TexW + x] = Color32.Lerp(px[y * TexW + x], (Color32)new Color(c.r, c.g, c.b, 1f), a);
+            }
+        }
+
+        // Seven-segment digits: bit order a (top), b (top right), c (bottom right), d (bottom), e (bottom left), f (top left), g (middle).
+        private static readonly byte[] Segs = { 0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F };
+
+        private static void Number(Color32[] px, int cx, int baseY, int value, Color colour, bool low)
+        {
+            value = Mathf.Clamp(value, 0, 100);
+            string text = value.ToString();
+            const int w = 22, h = 42, gap = 7, t = 5;
+            int total = text.Length * w + (text.Length - 1) * gap;
+            int x0 = cx - total / 2;
+            float pulse = low ? 0.5f + 0.5f * (Mathf.Sin(Time.unscaledTime * 6f) * 0.5f + 0.5f) : 1f;
+            var c = (Color32)(colour * pulse);
+            for (int i = 0; i < text.Length; i++)
+            {
+                int mask = Segs[text[i] - '0'];
+                int x = x0 + i * (w + gap), y = baseY;
+                if ((mask & 1) != 0) Rect(px, x + 2, y + h - t, w - 4, t, c);
+                if ((mask & 2) != 0) Rect(px, x + w - t, y + h / 2 + 1, t, h / 2 - 2, c);
+                if ((mask & 4) != 0) Rect(px, x + w - t, y + 2, t, h / 2 - 2, c);
+                if ((mask & 8) != 0) Rect(px, x + 2, y, w - 4, t, c);
+                if ((mask & 16) != 0) Rect(px, x, y + 2, t, h / 2 - 2, c);
+                if ((mask & 32) != 0) Rect(px, x, y + h / 2 + 1, t, h / 2 - 2, c);
+                if ((mask & 64) != 0) Rect(px, x + 2, y + h / 2 - t / 2, w - 4, t, c);
+            }
+        }
+
+        private static void Rect(Color32[] px, int x, int y, int w, int h, Color32 c)
+        {
+            for (int j = Mathf.Max(0, y); j < Mathf.Min(TexH, y + h); j++)
+            for (int i = Mathf.Max(0, x); i < Mathf.Min(TexW, x + w); i++) px[j * TexW + i] = c;
         }
     }
 }
