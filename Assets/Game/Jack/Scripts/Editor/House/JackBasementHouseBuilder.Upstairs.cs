@@ -101,10 +101,9 @@ namespace TheWayOut.Jack.EditorTools
                 var lamp = Own("TableLamp", _fixtures, "Bedside Lamp", On(standR), 0f);
                 Lamp(lamp, Warm, 0.95f, 5f);
             }
-            if (standL != null) Prop("alarm_clock_01", room, "Alarm Clock", On(standL), South, height: 0.12f, collider: false);
 
             Prop("painted_wooden_cabinet", room, "Wardrobe", Floor(0.4f, 0.75f, UpY), East, height: 1.8f);
-            Prop("ornate_mirror_01", room, "Mirror", Floor(1.9f, ZM - 0.1f, UpY + 1.35f), South, height: 0.8f, collider: false);
+            AddMirror(Prop("ornate_mirror_01", room, "Mirror", Floor(1.9f, ZM - 0.1f, UpY + 1.35f), South, height: 0.8f, collider: false), South);
             Prop("hanging_picture_frame_02", room, "Picture", Floor(3.5f, ZM - 0.12f, UpY + 1.5f), South, height: 0.4f, collider: false);
 
             // Chest of drawers by the window: the key to the front door is in the top drawer.
@@ -139,7 +138,7 @@ namespace TheWayOut.Jack.EditorTools
                     slotOverrides: new Dictionary<string, Material> { ["artwork"] = SlotMaterial("artwork"), ["glass"] = Glass() });
                 if (frame != null)
                     Examine(frame, "Look", "An older couple on a porch. The porch is the one outside this door.");
-                Prop("mantel_clock_01", room, "Clock", Floor(3.75f, 0.5f, TopOf(chest) + 0.02f), North, height: 0.2f, collider: false);
+                // (the mantel clock is gone: it showed its insides through a glass dome)
             }
         }
 
@@ -151,7 +150,7 @@ namespace TheWayOut.Jack.EditorTools
             Pendant("Spare Room Bulb", new Vector3(2.0f, UpY + Height, 5.7f), 0.1f, Warm, 0.9f, 5f, true);
             Prop("painted_wooden_shelves", room, "Shelves", Floor(0.32f, 5.1f, UpY), East, height: 1.5f);
             var crate = Prop("wooden_crate_01", room, "Crate", Floor(3.5f, 6.8f, UpY), South, longest: 0.55f, extraYaw: 10f);
-            Prop("wooden_crate_02", room, "Crate", Floor(3.5f, 6.8f, UpY + 0.5f), South, longest: 0.48f, extraYaw: -22f);
+            // (a second crate used to hang in the air above this one)
             Prop("cardboard_box_01", room, "Box", Floor(2.7f, 6.85f, UpY), South, height: 0.34f, extraYaw: 5f);
             Prop("wicker_basket_01", room, "Basket", Floor(1.2f, 6.7f, UpY), South, height: 0.4f);
             Prop("painted_wooden_chair_01", room, "Chair", Floor(2.9f, 4.8f, UpY), East, height: 0.9f, extraYaw: 20f);
@@ -171,11 +170,9 @@ namespace TheWayOut.Jack.EditorTools
                 var lamp = Own("TableLamp", _fixtures, "Desk Lamp", On(desk, 0.5f, 0f), 0f);
                 Lamp(lamp, Warm, 1.0f, 5.2f);
                 Prop("vintage_radio_transceiver", room, "Radio", On(desk, -0.45f, 0f), South, longest: 0.3f, collider: true);
-                Prop("alarm_clock_01", room, "Alarm Clock", On(desk, 0.1f, 0.1f), South, height: 0.1f, collider: false);
             }
             Prop("painted_wooden_shelves", room, "Shelves", Floor(X1 - 0.35f, 2.6f, UpY), West, height: 1.6f);
             Prop("wooden_crate_01", room, "Crate", Floor(6.75f, 3.7f, UpY), East, longest: 0.5f, extraYaw: 8f);
-            Prop("wall_clock", room, "Wall Clock", Floor(8.0f, ZM - 0.12f, UpY + 1.8f), South, height: 0.3f, collider: false);
             Prop("hanging_picture_frame_01", room, "Picture", Floor(10.3f, ZM - 0.12f, UpY + 1.4f), South, height: 0.5f, collider: false);
         }
     }

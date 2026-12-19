@@ -108,7 +108,7 @@ namespace TheWayOut.Jack.EditorTools
                 Debug.LogError("[JackHouse] Building anyway, but models and textures will be missing until Git LFS files are pulled.");
 
             Materials();
-            Chapter01SceneBuilder.Lighting(new Color(0.05f, 0.056f, 0.07f), new Color(0.028f, 0.034f, 0.046f), 0.024f);   // night mist between the trees (fog colour is matched to the sky in BuildSky)
+            Chapter01SceneBuilder.Lighting(new Color(0.08f, 0.088f, 0.11f), new Color(0.028f, 0.034f, 0.046f), 0.024f);   // night mist between the trees (fog colour is matched to the sky in BuildSky)
             _segment = Chapter01SceneBuilder.Segment(holdBlack: true);
 
             var env = new GameObject("--- House ---").transform;
@@ -129,6 +129,13 @@ namespace TheWayOut.Jack.EditorTools
             BuildRoof();
             BuildOutside();
             BuildMood();
+
+            // Fog belongs outside: thin it out while the player is inside the house volume.
+            var fogGo = new GameObject("Indoor Fog");
+            var indoorFog = fogGo.AddComponent<IndoorFog>();
+            indoorFog.Configure(new Bounds(
+                new Vector3((Wx(X0) + Wx(X1)) * 0.5f, (BY + UpY + 3.2f) * 0.5f, (Wz(Z0) + Wz(Z1)) * 0.5f),
+                new Vector3(Wx(X1) - Wx(X0) + 0.2f, UpY + 3.2f - BY + 1f, Wz(Z1) - Wz(Z0) + 0.2f)), 0.024f);
 
             HouseKit.Finish();
             string summary = $"[JackHouse] 07_JackWakes built: {ModelsPlaced} models placed, {ModelsMissing} missing.";

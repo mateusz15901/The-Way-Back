@@ -28,6 +28,9 @@ namespace TheWayOut.Jack.Survival
         private Texture2D _face;
         private Camera _cam;
         private bool _raised;
+
+        /// <summary>True while the watch arm is up (or coming up), so the held torch can lower.</summary>
+        public bool IsRaised => _raised || _t > 0.001f;
         private float _t;
         private float _pressedAt;
         private bool _thisPressRaised;

@@ -1,4 +1,6 @@
+using System;
 using UnityEngine;
+using TheWayOut.Jack.Survival;
 
 namespace TheWayOut.Jack.House
 {
@@ -6,6 +8,10 @@ namespace TheWayOut.Jack.House
     public class DoorHingePin : ToolUseInteractable
     {
         [SerializeField] private PinnedDoor door;
+
+        /// <summary>Screwdriver on the pin, hammer taps it out (see <see cref="HandStage.KnockPin"/>).</summary>
+        protected override bool PlayAnimation(AudioClip sound, Action finished)
+            => HandStage.Instance != null && HandStage.Instance.KnockPin(transform, sound, finished);
 
         protected override void Completed(bool restored)
         {

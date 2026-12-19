@@ -60,7 +60,8 @@ namespace TheWayOut.Jack.Barks
                 voice.spatialBlend = 0f;
             }
             voice.pitch = pitch;
-            var lowPass = voice.GetComponent<AudioLowPassFilter>() ?? voice.gameObject.AddComponent<AudioLowPassFilter>();
+            var lowPass = voice.GetComponent<AudioLowPassFilter>();   // not '??': Unity's destroyed/missing objects are not C# null
+            if (lowPass == null) lowPass = voice.gameObject.AddComponent<AudioLowPassFilter>();
             lowPass.cutoffFrequency = lowPassHz;
         }
 

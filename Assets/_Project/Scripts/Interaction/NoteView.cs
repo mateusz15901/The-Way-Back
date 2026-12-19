@@ -30,6 +30,7 @@ namespace TheWayBack.Interaction
                 closeAction.AddBinding("<Gamepad>/buttonEast");
                 closeAction.AddBinding("<Gamepad>/buttonNorth");
             }
+            if (group != null) PaperLook.Apply(group.transform);
             SetVisible(false);
             Services.Register(this);
         }

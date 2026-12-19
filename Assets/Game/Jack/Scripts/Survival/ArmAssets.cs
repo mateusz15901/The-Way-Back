@@ -95,6 +95,9 @@ namespace TheWayOut.Jack.Survival
             return m;
         }
 
+        internal static Material SkinMat() => Skin();
+        internal static Material ClothMat() => Cloth();
+
         private static Material Skin() => _skin != null ? _skin : _skin = Make(Color.white, 0.25f, 0f, "jack_skin", null);
         private static Material Cloth() => _cloth != null ? _cloth : _cloth = Make(new Color(0.16f, 0.17f, 0.15f), 0.1f, 0f, null, null);
         private static Material Watch() => _watch != null ? _watch : _watch = Make(new Color(0.6f, 0.61f, 0.63f), 0.7f, 0.9f, null, null);

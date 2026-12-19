@@ -146,7 +146,6 @@ namespace TheWayOut.Jack.EditorTools
             Hook(root, "Bark Master Bedroom Door", sets["BedroomDoor"], "Door_Master", "onInteract", JackBark.DoorCondition.Unlocked);
 
             // Things in the room.
-            Hook(root, "Bark Window", sets["Window"], "BoardedWindow", "onInteract");
             Hook(root, "Bark Torch", sets["Torch"], "Pickup_Torch", "onInteract");
             Hook(root, "Bark Shopping List", sets["ShoppingList"], "Note_ShoppingList", "onInteract");
             Hook(root, "Bark Water", sets["Water"], "Water_Bottle", "onInteract");

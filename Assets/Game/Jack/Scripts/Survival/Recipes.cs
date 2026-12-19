@@ -8,7 +8,7 @@ namespace TheWayOut.Jack.Survival
     [System.Serializable]
     public sealed class RecipeIngredient { public string Item; public int Count = 1; }
 
-    /// <summary>One crafting recipe. Shown in the recipe book, crafted from the backpack.</summary>
+    /// <summary>One crafting recipe. Shown in the recipe book, crafted from the pockets view (Tab).</summary>
     [System.Serializable]
     public sealed class RecipeDefinition
     {
@@ -101,7 +101,23 @@ namespace TheWayOut.Jack.Survival
         {
             if (!IsUnlocked(r)) return false;
             foreach (var ing in r.Ingredients) if (Backpack.Count(ing.Item) < ing.Count) return false;
-            return true;
+            return ResultFits(r);
+        }
+
+        /// <summary>The result needs a free pocket unless it stacks onto one already held, or an ingredient empties its pocket.</summary>
+        private static bool ResultFits(RecipeDefinition r)
+        {
+            var res = ItemCatalog.Get(r.ResultItem);
+            if (res == null || !res.Stacks) return true;
+            int have = Backpack.Count(r.ResultItem);
+            if (have > 0) return have + r.ResultCount <= res.MaxStack;
+            int freed = 0;
+            foreach (var ing in r.Ingredients)
+            {
+                var d = ItemCatalog.Get(ing.Item);
+                if (d != null && d.Stacks && Backpack.Count(ing.Item) == ing.Count) freed++;
+            }
+            return Backpack.UsedPockets() - freed < Backpack.PocketCount;
         }
 
         /// <summary>Takes the ingredients and adds the result. Returns false if it can't be made.</summary>
