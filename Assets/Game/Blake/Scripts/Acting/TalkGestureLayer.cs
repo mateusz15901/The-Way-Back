@@ -32,7 +32,7 @@ namespace TheWayOut.Blake.Acting
                 var hand = actor.Hand(right);
                 if (upper == null || lower == null || hand == null) continue;
 
-                float seed = h * 11.3f + actor.GetInstanceID() * 0.0007f;
+                float seed = h * 11.3f + CharacterActor.StableSeed(actor.name) * 0.0007f;
                 float push = Mathf.PerlinNoise(t * 0.55f, seed) - 0.5f;          // in and out
                 float lift = Mathf.PerlinNoise(t * 0.7f, seed + 5f) - 0.5f;      // up and down
                 float sweep = Mathf.PerlinNoise(t * 0.45f, seed + 9f) - 0.5f;    // side to side
