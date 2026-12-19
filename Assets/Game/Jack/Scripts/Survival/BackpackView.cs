@@ -12,7 +12,7 @@ namespace TheWayOut.Jack.Survival
     /// <summary>
     /// The backpack: Tab opens a panel with the item grid, a detail pane (eat / drink) and a crafting list of the recipes
     /// Jack knows (the recipes themselves are read in the <see cref="RecipeBookView"/>). No health/food/water bars here: those
-    /// are on Jack's wrist watch (hold B). Opening locks player control (so survival time pauses) and frees the cursor.
+    /// are on Jack's wrist watch (tap B). Opening locks player control (so survival time pauses) and frees the cursor.
     /// Contents come from <see cref="Backpack"/>, which is saved with the story state.
     /// Built in code under its own canvas, so it needs no prefab changes.
     /// </summary>
@@ -362,9 +362,9 @@ namespace TheWayOut.Jack.Survival
                 _slots.Add(BuildSlot(font, round, 44 + col * (SlotSize + SlotGap), 136 + row * (SlotSize + SlotGap)));
             }
 
-            // Crafting: the recipes Jack knows, makeable ones lit. Recipes are read in the book (hold N).
+            // Crafting: the recipes Jack knows, makeable ones lit. Recipes are read in the book (tap N).
             float cy = 136 + 3 * (SlotSize + SlotGap) + 14;
-            Label(_panel, font, "CRAFTING   (recipes: hold N)", 18, FontStyle.Normal, Dim, 44, cy - 26, 460, 24, TextAnchor.MiddleLeft);
+            Label(_panel, font, "CRAFTING   (recipes: N)", 18, FontStyle.Normal, Dim, 44, cy - 26, 460, 24, TextAnchor.MiddleLeft);
             for (int i = 0; i < 2; i++) _craftRows.Add(BuildCraftRow(font, round, 44, cy + 4 + i * 54));
 
             // Detail pane.
