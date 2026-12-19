@@ -1,0 +1,288 @@
+using System.Collections.Generic;
+using UnityEditor;
+using UnityEngine;
+using TheWayBack.Audio;
+using TheWayBack.Core.Save;
+using TheWayBack.Interaction;
+using static TheWayBack.EditorTools.GreyboxKit;
+using static TheWayOut.Jack.EditorTools.HouseKit;
+using TheWayOut.Jack.House;
+
+namespace TheWayOut.Jack.EditorTools
+{
+    public static partial class JackBasementHouseBuilder
+    {
+        // Cellar: room A (x 6.3..11.2, z 0.1..4.14) is where Jack wakes; room B (z 4.26..7.2) holds the stairs up.
+        // The door between them is bolted on B's side. Its hinge pins are on A's side.
+
+        private const float CellarTop = -0.2f;   // cellar walls stop under the ground-floor slab
+
+        private static void BuildCellar()
+        {
+            float h = CellarTop - BY;
+            // Floor and ceiling.
+            FloorSlab(_cellar, "Cellar Floor", 6.1f, X1 + Out, Z0 - Out, Z1 + Out, BY - 0.2f, BY, _floorCellar, null, _stepsConcrete);
+            FloorSlab(_cellar, "Cellar Ceiling A", 6.1f, X1 + Out, Z0 - Out, ZM, -0.3f, -0.2f, _ceilingCellar);
+            FloorSlab(_cellar, "Cellar Ceiling B", 6.1f, X1 + Out, ZM, Z1 + Out, -0.3f, -0.2f, _ceilingCellar, CellarHole);
+
+            // Walls (the west wall and the outer walls are earth-retaining concrete block; the partition is dirty poured concrete).
+            Wall(_cellar, "Cellar West Wall", new Vector3(6.2f, BY, Z0), new Vector3(6.2f, BY, Z1), h, Ext, _wallCellar);
+            Wall(_cellar, "Cellar South Wall", new Vector3(6.2f, BY, Z0), new Vector3(X1, BY, Z0), h, Ext, _wallCellar);   // no window: it is a basement
+            Wall(_cellar, "Cellar East Wall", new Vector3(X1, BY, Z0), new Vector3(X1, BY, Z1), h, Ext, _wallCellar);
+            Wall(_cellar, "Cellar North Wall", new Vector3(6.2f, BY, Z1), new Vector3(X1, BY, Z1), h, Ext, _wallCellar);
+            Wall(_cellar, "Cellar Partition", new Vector3(6.2f, BY, ZM), new Vector3(X1, BY, ZM), h, Part, _wallCellarDirty,
+                new[] { Opening.Door(7.4f) }, null, _trim);
+
+            BuildCellarStairs();
+            BuildCellarRoomA();
+            BuildCellarDoor();
+            BuildCellarLobby();
+        }
+
+        // ------------------------------------------------------------------ stairs up to the utility room
+
+        // The cellar stairs rise east along the north wall: the foot is at the west end, open to room B (the door from room A
+        // is just south-west of it), and the top step comes up through the utility floor 0.6 m short of the east wall, so
+        // Jack steps off onto the floor there and turns south into the utility room.
+        private const int CellarSteps = 13;                       // risers; the 13th is onto the utility floor
+        private const float CellarRise = 0.2f, CellarRun = 0.215f;
+        private const float CellarStairTop = 10.45f;              // x of the last riser (edge of the floor)
+        private const float CellarStairFoot = CellarStairTop - (CellarSteps - 1) * CellarRun;   // x of the first riser
+
+        private static void BuildCellarStairs()
+        {
+            var stairs = Group(_cellar, "Cellar Stairs").transform;
+            for (int k = 1; k < CellarSteps; k++)
+            {
+                float x0 = CellarStairFoot + CellarRun * (k - 1), x1 = x0 + CellarRun;
+                var tread = SlabBox(stairs, $"Step {k}", new Vector3(x0, BY, 6.2f), new Vector3(x1, BY + CellarRise * k, 7.2f), _stairWood);
+                tread.AddComponent<SurfaceIdentifier>().footsteps = _stepsWood;
+            }
+            // Solid under the top landing (the utility floor), so there is no dark gap under it.
+            SlabBox(stairs, "Under Landing", new Vector3(CellarStairTop, BY, 6.2f), new Vector3(X1 - Out, -0.3f, 7.2f), _wallCellarDirty);
+            // Handrail along the open (south) side; the bottom four steps stay open so the flight can be stepped onto from the side.
+            Vector3 railFrom = new Vector3(CellarStairFoot, BY + 0.9f, 6.22f), railTo = new Vector3(CellarStairTop, CellarTop + 0.9f, 6.22f);
+            Rail(stairs, "Cellar Stair Rail", Vector3.Lerp(railFrom, railTo, 4f / CellarSteps), railTo, 0.9f, 5);
+        }
+
+        /// <summary>A timber handrail between two points with turned posts down to the floor (or tread).</summary>
+        private static void Rail(Transform parent, string name, Vector3 from, Vector3 to, float postHeight, int posts, bool solid = false)
+        {
+            if ((to - from).sqrMagnitude < 1e-4f) return;
+            var rail = Primitive(PrimitiveType.Cylinder, parent, name, (from + to) / 2f, new Vector3(0.05f, (to - from).magnitude / 2f, 0.05f), _timberDark,
+                collider: solid);
+            rail.transform.rotation = Quaternion.FromToRotation(Vector3.up, (to - from).normalized);
+            for (int i = 0; i <= posts; i++)
+            {
+                Vector3 p = posts == 0 ? from : Vector3.Lerp(from, to, i / (float)posts);
+                // Post stands from the tread below the rail up to the rail.
+                var post = Primitive(PrimitiveType.Cylinder, parent, name + " Post", p - Vector3.up * (postHeight / 2f), new Vector3(0.035f, postHeight / 2f, 0.035f),
+                    _timberDark, collider: solid);
+            }
+        }
+
+        /// <summary>A window model in a wall opening: origin at the bottom centre of the opening, the sill on the room side.</summary>
+        private static GameObject PlaceWindow(Transform parent, string name, Vector3 openingBottomCentre, Vector3 roomSide, float scale = 1f)
+        {
+            var model = Own("Window", parent, name, openingBottomCentre, 0f, scale);
+            if (model == null) return null;
+            Vector3 front = Horizontal(NodeCentre(model, "Latch") - NodeCentre(model, "Glass"));
+            if (front.sqrMagnitude > 1e-6f)
+                model.transform.RotateAround(openingBottomCentre, Vector3.up, Vector3.SignedAngle(front, roomSide, Vector3.up));
+            return model;
+        }
+
+        // ------------------------------------------------------------------ room A: where Jack wakes
+
+        private static void BuildCellarRoomA()
+        {
+            var room = Group(_cellar, "Room A (waking)").transform;
+
+            // Bed: a stained mattress on the floor, jugs of water, a sealed bottle.
+            Own("OldMattress", room, "Mattress", Floor(7.6f, 1.55f, BY), 0f, 1f, null, true, 0f, 1.9f);
+            Prop("plastic_bottle_gallon", room, "Water Jug", Floor(6.5f, 0.42f, BY), East, longest: 0.27f);
+            Prop("plastic_bottle_gallon", room, "Water Jug", Floor(6.8f, 0.4f, BY), East, longest: 0.27f, extraYaw: 40f);
+            var bottle = Own("WaterBottle", room, "Water_Bottle", Floor(8.55f, 0.55f, BY), 20f, 1f, null, true, 0.325f);
+            if (bottle != null) { FitBox(bottle); WrapPickup(bottle, "Pickup_WaterBottle", "water_bottle", 1, "Bottled water, still sealed. Someone left it here for me."); }
+
+            // A crate with the torch on it, and a crate of tinned food.
+            var crate = Prop("wooden_crate_01", room, "Crate", Floor(9.35f, 0.65f, BY), South, longest: 0.55f);
+            if (crate != null)
+                MakePickup("small_plastic_torch", false, room, "Pickup_Torch", On(crate), South, "flashlight", "Torch",
+                    "A torch. [F] to switch it on.", longest: 0.2f, extraYaw: 90f);
+            var crate2 = Prop("wooden_crate_02", room, "Crate (tins)", Floor(10.15f, 0.7f, BY), South, longest: 0.5f, extraYaw: 12f);
+            if (crate2 != null)
+            {
+                var tins = Prop("russian_food_cans_01", room, "Tins", On(crate2), South, longest: 0.28f, collider: true);
+                if (tins != null) WrapPickup(tins, "Pickup_SoupTins", "soup_tin", 3, "Soup, ring-pull lids. Enough for days. Someone expects me to be here a while.");
+            }
+
+            // Shelving along the west wall, and what a cellar like this collects.
+            Prop("steel_frame_shelves_01", room, "Steel Shelves", Floor(6.62f, 3.25f, BY), East, height: 1.85f);
+            Prop("cardboard_box_01", room, "Cardboard Box", Floor(10.95f, 3.85f, BY), South, height: 0.34f, extraYaw: 20f);
+            Prop("Barrel_02", room, "Barrel", Floor(10.65f, 0.55f, BY), South, height: 0.9f);
+            Prop("wooden_bucket_01", room, "Bucket", Floor(9.9f, 3.65f, BY), South, height: 0.33f);
+            Prop("wooden_stool_01", room, "Stool", Floor(8.7f, 3.4f, BY), North, height: 0.45f, extraYaw: 25f);
+            Prop("trashbag", room, "Bin Bag", Floor(10.45f, 3.85f, BY), South, height: 0.5f);
+            Prop("metal_jerrycan", room, "Jerrycan", Floor(6.75f, 2.2f, BY), East, height: 0.5f, extraYaw: 15f);
+
+            BuildWorkbench(room);
+            BuildKeyHook(room);
+
+            // The painted mark of the group that took him. Opposite the bed so it's the first thing he sees when he sits up.
+            var mark = Quad(room, "Fold Mark", new Vector3(9.9f, BY + 1.45f, ZM - 0.06f), South, new Vector2(0.55f, 0.55f), AlphaClip(Decal("FoldMark", "Assets/Game/Shared/Art/TheFold/TheFold_Mark_Painted", Color.white)));
+            var markHit = Group(room, "Fold Mark (examine)", new Vector3(9.9f, BY + 1.45f, ZM - 0.2f));
+            markHit.AddComponent<BoxCollider>().size = new Vector3(0.6f, 0.6f, 0.3f);
+            var markUse = Examine(markHit, "Look at the mark", null, "ch01.jack_saw_fold_mark");
+            Say(markHit, markUse, Lines("DLG_07_Fold_Mark", "Jack notices the painted mark on the cellar wall. Unsettled, not scared yet. Normal voice.",
+                ("Mark", "Somebody painted that. Took their time over it, too.", 0.3f)), 0.2f);
+
+            // Light: one bare bulb that flickers now and then. Everything beyond it is dark.
+            Pendant("Cellar Bulb A", new Vector3(8.6f, -0.3f, 2.1f), 0.16f, Warm, 1.35f, 7f, true, 0.12f);
+        }
+
+        private static Material AlphaClip(Material m)
+        {
+            m.SetFloat("_AlphaClip", 1f);
+            m.SetFloat("_Cutoff", 0.35f);
+            m.EnableKeyword("_ALPHATEST_ON");
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        private static void BuildWorkbench(Transform room)
+        {
+            var bench = Own("Workbench", room, "Workbench", Floor(10.8f, 2.55f, BY), 0f);
+            if (bench == null) return;
+            TurnToFace(bench, "Drawer", West);
+
+            // Colliders that leave the drawer opening free (one box around everything would swallow the drawer).
+            var col = Group(bench.transform, "Workbench Colliders", Vector3.zero);
+            col.transform.SetPositionAndRotation(bench.transform.position, Quaternion.LookRotation(West, Vector3.up));
+            void Block(string n, Vector3 centre, Vector3 size)
+            {
+                var g = Group(col.transform, n, centre);
+                g.AddComponent<BoxCollider>().size = size;
+            }
+            Block("Top", new Vector3(0f, 0.87f, 0f), new Vector3(1.6f, 0.06f, 0.7f));
+            Block("Left End", new Vector3(-0.74f, 0.42f, 0f), new Vector3(0.12f, 0.84f, 0.7f));
+            Block("Right End", new Vector3(0.74f, 0.42f, 0f), new Vector3(0.12f, 0.84f, 0.7f));
+            Block("Back", new Vector3(0f, 0.42f, 0.31f), new Vector3(1.5f, 0.84f, 0.06f));
+
+            // The drawer: locked. The key hangs on the hook in the corner.
+            var drawer = MakeDrawer(bench, "Drawer", West, 0.42f, "Bench Drawer", "bench_key", true,
+                "Locked. There's a small keyhole. There must be a key somewhere down here.");
+            if (drawer != null)
+            {
+                var tray = WorldBounds(drawer.gameObject, "drawer");
+                float trayFloor = tray.min.y + 0.014f;
+                Vector3 along = Quaternion.LookRotation(West, Vector3.up) * Vector3.right;       // the bench's length
+                MakePickup("cross_pein_hammer", false, drawer.transform, "Pickup_Hammer", new Vector3(tray.center.x, trayFloor, tray.center.z) - along * 0.17f,
+                    West, "hammer", "Hammer", "A claw hammer. Heavy enough to do some damage.", longest: 0.3f, extraYaw: 90f);
+                MakePickup("flathead_screwdriver", false, drawer.transform, "Pickup_Screwdriver", new Vector3(tray.center.x, trayFloor, tray.center.z) + along * 0.2f,
+                    West, "screwdriver", "Screwdriver", "A flat screwdriver. Strong enough to use as a punch.", longest: 0.2f, extraYaw: 90f);
+            }
+
+            // On the bench: a toolbox with nothing in it, pliers, an oil can and the torn page Jack reads.
+            float top = BY + 0.9f;
+            Vector3 benchPos = bench.transform.position;
+            Vector3 L = Quaternion.LookRotation(West, Vector3.up) * Vector3.right;
+            var toolbox = Prop("metal_toolbox", room, "Toolbox", new Vector3(benchPos.x, top, benchPos.z) + L * 0.45f, West, longest: 0.48f);
+            if (toolbox != null) Examine(toolbox, "Open", "Empty. Someone's cleared out everything useful.");
+            Prop("pliers", room, "Pliers", new Vector3(benchPos.x, top, benchPos.z) - L * 0.55f, West, longest: 0.2f, collider: false, extraYaw: 35f);
+            Prop("small_oil_can_01", room, "Oil Can", new Vector3(benchPos.x + 0.08f, top, benchPos.z) - L * 0.1f, West, height: 0.16f, collider: false);
+
+            var note = Own("Notebook", room, "Note_ShoppingList", new Vector3(benchPos.x - 0.1f, top, benchPos.z) - L * 0.3f, 80f);
+            if (note != null)
+            {
+                FitBox(note);
+                Note(note, "Torn notebook page",
+                    "water x6\ntins (soup, beans)\nbleach\ncable ties - the strong ones\nbatteries AA\n\nfix the lock on the back room\nmove the car",
+                    "ch01.jack_read_list");
+            }
+        }
+
+        private static void BuildKeyHook(Transform room)
+        {
+            // West wall, in the dark corner above the end of the mattress. Only the torch finds it.
+            Vector3 hookAt = new Vector3(6.304f, BY + 1.5f, 0.5f);
+            Own("WallHook", room, "Key Hook", hookAt, YawFacing(East));
+            var pivot = new GameObject("Pickup_BenchKey");
+            pivot.transform.SetParent(room, false);
+            // The key hangs by its ring: the hook's arm (0.01 below the plate centre) passes through the ring hole, the shaft and bit hang below.
+            // Ring centre = the arm's height minus the ring's inner clearance; the model origin is 0.046 (scaled) below the ring centre when the ring is up.
+            pivot.transform.position = hookAt + East * 0.03f + Vector3.down * 0.062f;
+            // The pickup and its save state stay on the (always active) root; only the visual child is hidden when taken,
+            // so the "taken" state is still saved afterwards.
+            var visual = new GameObject("Key Visual");
+            visual.transform.SetParent(pivot.transform, false);
+            var model = Own("OldKey", visual.transform, "Key", pivot.transform.position, 0f, 1.35f);
+            // Ring UP on the hook, shaft and bit hanging down; then turned a quarter turn about the vertical so the ring's hole faces along the hook's arm
+            // (the arm sticks out East from the wall and goes THROUGH the ring, like a real key on a hook).
+            if (model != null) model.transform.localRotation = Quaternion.Euler(0f, 90f, 0f) * Quaternion.Euler(0f, 0f, 90f);
+            var box = visual.AddComponent<BoxCollider>();
+            box.center = Vector3.zero;
+            box.size = new Vector3(0.12f, 0.16f, 0.12f);
+            var pickup = pivot.AddComponent<PickupItem>();
+            Set(pickup, "visual", visual);
+            Set(pickup, "itemId", "bench_key");
+            Set(pickup, "displayName", "Key");
+            Set(pickup, "pickupSound", Sfx("sfx_pickup"));
+            Set(pickup, "hintOnUse", "A small iron key, too small for a door. A drawer, maybe.");
+            pivot.AddComponent<SaveableEntity>();
+        }
+
+        // ------------------------------------------------------------------ the cellar door
+
+        private static void BuildCellarDoor()
+        {
+            var paint = Surface("dark_wooden_planks", 0.8f, new Color(0.55f, 0.5f, 0.44f), 0.3f);
+            var root = HangDoor(_cellar, "Cellar Door", Floor(7.4f, ZM, BY), South, paint);
+            if (root == null) return;
+
+            var pinned = root.AddComponent<PinnedDoor>();
+            var leafCollider = root.GetComponent<BoxCollider>();
+            Set(pinned, "leaf", root.transform);
+            Set(pinned, "fallDirection", South);
+            Set(pinned, "pinsNeeded", 2);
+            Set(pinned, "fallSound", Sfx("sfx_distant_thud"));
+            Set(pinned, "painLine", AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Game/Shared/Audio/VO/07_JackBarks/VO_07_DoorFall_01_jack.mp3"));
+            Set(pinned, "pushLine", AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Game/Shared/Audio/VO/07_JackBarks/VO_07_DoorFall_02_jack.mp3"));
+            Set(pinned, "collidersToDisable", new Object[] { leafCollider });
+
+            var bolted = Examine(root, "Try the door", "Bolted from the other side. The hinges are on this side, though. Rusted, but there.", "ch01.jack_tried_cellar_door");
+
+            foreach (var pinName in new[] { "Pin_Top", "Pin_Bottom" })
+            {
+                var pin = FindNode(root, pinName);
+                if (pin == null) continue;
+                var pinBox = FitBox(pin.gameObject);
+                Pad(pinBox, 0.05f);
+                var use = pin.gameObject.AddComponent<DoorHingePin>();
+                Set(use, "door", pinned);
+                Set(use, "prompt", "Knock out the hinge pin");
+                SetStrings(use, "requiredItems", "hammer", "screwdriver");
+                Set(use, "missingHint", "Rusted in solid. I'd need something to punch it out with, and something heavy to hit that with.");
+                Set(use, "useSound", Sfx("sfx_distant_thud"));
+                Set(use, "failSound", Sfx("sfx_door_locked"));
+                pin.gameObject.AddComponent<SaveableEntity>();
+            }
+            root.AddComponent<SaveableEntity>();
+        }
+
+        // ------------------------------------------------------------------ room B: the stair lobby
+
+        private static void BuildCellarLobby()
+        {
+            var room = Group(_cellar, "Room B (stairs)").transform;
+            Prop("tool_cart", room, "Tool Cart", Floor(6.6f, 5.6f, BY), East, height: 0.85f);
+            Prop("Barrel_02", room, "Barrel", Floor(6.75f, 6.75f, BY), South, height: 0.9f);
+            Prop("metal_jerrycan", room, "Jerrycan", Floor(8.9f, 4.6f, BY), North, height: 0.5f);
+            Prop("metal_jerrycan", room, "Jerrycan", Floor(9.3f, 4.55f, BY), North, height: 0.5f, extraYaw: 30f);
+            Prop("wooden_crate_02", room, "Crate", Floor(10.4f, 5.0f, BY), West, longest: 0.5f, extraYaw: 8f);
+            Prop("wooden_bucket_01", room, "Bucket", Floor(9.3f, 5.6f, BY), South, height: 0.33f);
+
+            Pendant("Cellar Bulb B", new Vector3(8.2f, -0.3f, 5.2f), 0.16f, Warm, 1.1f, 6f, true, 0f);
+        }
+    }
+}

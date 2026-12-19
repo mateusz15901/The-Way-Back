@@ -21,6 +21,12 @@ namespace TheWayOut.Jack.Props
         [SerializeField] private float openSeconds = 0.35f;
         [SerializeField] private bool stuck;
 
+        [Header("Lock")]
+        [SerializeField, Tooltip("Optional: while locked, the drawer opens only if Jack carries this item (see PickupItem).")] private string keyItemId;
+        [SerializeField] private bool locked;
+        [SerializeField] private string lockedHint = "Locked.";
+        [SerializeField] private string unlockedHint = "The key turns.";
+
         [Header("Audio")]
         [SerializeField] private AudioClip openSound;
         [SerializeField] private AudioClip closeSound;
@@ -37,6 +43,7 @@ namespace TheWayOut.Jack.Props
 
         public bool IsOpen => _open;
         public bool IsStuck => stuck;
+        public bool IsLocked => locked;
 
         private void Awake()
         {
@@ -48,6 +55,21 @@ namespace TheWayOut.Jack.Props
 
         protected override void OnInteract(Interactor interactor)
         {
+            if (locked)
+            {
+                if (!string.IsNullOrEmpty(keyItemId) && Inventory.Has(keyItemId))
+                {
+                    locked = false;
+                    EventBus<HintRequested>.Raise(new HintRequested(unlockedHint));
+                }
+                else
+                {
+                    Play(stuckSound);
+                    EventBus<HintRequested>.Raise(new HintRequested(lockedHint));
+                    onTriedStuck.Invoke();
+                    return;
+                }
+            }
             if (stuck)
             {
                 Play(stuckSound);
@@ -92,16 +114,17 @@ namespace TheWayOut.Jack.Props
             if (clip != null) Services.Get<AudioManager>()?.PlayAt(clip, transform.position, 0.7f, UnityEngine.Random.Range(0.95f, 1.05f));
         }
 
-        [Serializable] private struct State { public bool open; public bool openedBefore; public bool stuck; public bool used; }
+        [Serializable] private struct State { public bool open; public bool openedBefore; public bool stuck; public bool locked; public bool used; }
 
         public override string CaptureState() =>
-            JsonUtility.ToJson(new State { open = _open, openedBefore = _openedBefore, stuck = stuck, used = HasBeenUsed });
+            JsonUtility.ToJson(new State { open = _open, openedBefore = _openedBefore, stuck = stuck, locked = locked, used = HasBeenUsed });
 
         public override void RestoreState(string json)
         {
             var state = JsonUtility.FromJson<State>(json);
             _openedBefore = state.openedBefore;
             stuck = state.stuck;
+            locked = state.locked;
             HasBeenUsed = state.used;
             SetOpen(state.open, instant: true);
         }

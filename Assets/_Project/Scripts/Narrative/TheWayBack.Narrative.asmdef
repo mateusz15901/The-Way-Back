@@ -1,7 +1,7 @@
 {
     "name": "TheWayBack.Narrative",
     "rootNamespace": "TheWayBack.Narrative",
-    "references": ["TheWayBack.Core", "TheWayBack.Audio", "Unity.InputSystem", "Unity.Timeline", "Unity.RenderPipelines.Core.Runtime", "UnityEngine.UI"],
+    "references": ["TheWayBack.Core", "TheWayBack.Settings", "TheWayBack.Audio", "Unity.InputSystem", "Unity.Timeline", "Unity.RenderPipelines.Core.Runtime", "UnityEngine.UI"],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

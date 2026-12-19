@@ -79,7 +79,7 @@ namespace TheWayBack.Narrative
 
         private void Update()
         {
-            if (!Enabled || _skipping) return;
+            if (!Enabled || _skipping || PauseState.IsPaused) return;
             var keyboard = Keyboard.current;
             if (keyboard == null || !keyboard.rightArrowKey.wasPressedThisFrame) return;
             if (Time.unscaledTime < _ignoreUntil || !CanSkipNow()) return;

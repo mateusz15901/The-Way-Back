@@ -1,13 +1,11 @@
 # Blake side: third-party audio
 
-Every file here is **CC0 1.0 (public domain dedication)**: free for commercial use, including on Steam, no attribution required.
+Files are **CC0 1.0** (public domain) unless marked CC-BY 4.0 in the sound-effects section at the bottom (those need credit, and have it in the in-game Credits screen). Both are free for commercial use, including on Steam.
 We credit the authors anyway. Licenses were checked on each source page on 2026-12-18.
-Only add files to this list whose source page says CC0. CC-BY, CC-BY-SA and "free" sites such as Pixabay are not CC0.
+Rule: CC0 and CC-BY only; no CC-BY-NC, no CC-BY-SA, no Pixabay-licence-only. Check the licence on the source page.
 
 Voice-over in `VO/` is not covered here (see the voice-line notes; it is generated, not third-party).
-The placeholder sounds in `SFX/04_Hospital/` (trolley wheels, running feet, monitor alarm, swing doors, PA chime) are not
-listed either: they were synthesised from scratch for this project (numpy noise and tones), so there is no third-party source.
-Replace them with CC0 recordings when available and list those here.
+`SFX/04_Hospital/SFX_PA_Chime.ogg` is still synthesised from scratch (no third-party source); the other four hospital sounds are real recordings, listed at the bottom.
 
 | File | Title / author | Source | License | Changes made |
 |---|---|---|---|---|
@@ -31,3 +29,44 @@ downloaded from the same pages with a free Freesound account and dropped in unde
 ## Fonts (not CC0)
 
 The title sequence uses two fonts in `Assets/Game/Blake/Fonts/`: Bebas Neue (Dharma Type) and Courier Prime (Courier Prime Project Authors), both under the SIL Open Font License 1.1 (free for commercial use, may be embedded in a game; licence texts sit next to the fonts). Sources: https://github.com/google/fonts/tree/main/ofl/bebasneue and https://github.com/google/fonts/tree/main/ofl/courierprime.
+
+## Sound-effects upgrade (2026-12-18): real recordings replace the synthesised placeholders
+
+All from Freesound; licence read on each sound page. The files keep their old names and paths (same Unity GUIDs), so no scene needs changing. Edits were done with ffmpeg and numpy: trimmed, crossfade-looped, filtered, normalised. Source files used are Freesound's HQ previews.
+Paths are in `Assets/_Project/Audio/Placeholder/` unless a folder is given.
+
+**CC-BY 4.0 (credit required, shown in the in-game Credits screen):** licence https://creativecommons.org/licenses/by/4.0/
+
+| File | Title / author | Source | License | Changes made |
+|---|---|---|---|---|
+| `sfx_pickup.wav` | "Small Object on Fabric" by andersmmg | https://freesound.org/s/518971/ | CC-BY 4.0 | loudest 0.4 s |
+| `Blake/Audio/SFX/04_Hospital/SFX_MonitorAlarm_Loop.ogg` | "Medical, EKG Alarm, Re-Creation" by NoahBangs | https://freesound.org/s/702161/ | CC-BY 4.0 | 6 s steady section, looped, high-passed 100 Hz |
+
+**CC0 1.0:**
+
+| File | Title / author | Source | License | Changes made |
+|---|---|---|---|---|
+| `amb_car_interior_loop.wav` | "Driving in rainstorm, interior" by AugustSandberg | https://freesound.org/s/335483/ | CC0 1.0 | 20 s steady section, looped with crossfade, -6 dB |
+| `amb_wind_loop.wav` | "night_wind.wav" by BranndyBottle | https://freesound.org/s/464694/ | CC0 1.0 | looped with crossfade, high-passed 30 Hz, -6 dB |
+| `amb_rain_loop.wav` | "Heavy Rain" by EricsSoundschmiede | https://freesound.org/s/666624/ | CC0 1.0 | 16 s steady section, looped, -6 dB |
+| `amb_siren_distant_loop.wav` | "Distant Ambulance Siren" by brunoboselli | https://freesound.org/s/469363/ | CC0 1.0 | 16 s looped, high-passed 100 Hz, -6 dB |
+| `amb_hospital_roomtone_loop.wav` | "HOSPITAL - LONG CORRIDOR - ATMO / AMB (02)" by tferrino | https://freesound.org/s/618353/ | CC0 1.0 | 20 s steady section, looped, -6 dB |
+| `amb_house_night_loop.wav` | "night ambience" by opalmirage | https://freesound.org/s/666758/ | CC0 1.0 | 24 s steady section, looped, -6 dB |
+| `amb_newsroom_loop.wav` | "G16-11-Police Teletype and Ambience.wav" by craigsmith | https://freesound.org/s/438135/ | CC0 1.0 | 16 s section, looped, high-passed 80 Hz, -6 dB |
+| `sfx_car_crash.wav` | "Car Crash (with Glass)" by magnuswaker | https://freesound.org/s/592388/ | CC0 1.0 | fade-out tail, normalised |
+| `sfx_tinnitus.wav` | "tinnitus.wav" by tnturner | https://freesound.org/s/377205/ | CC0 1.0 | 5 s with long fades |
+| `sfx_heartbeat_loop.wav` | "heartbeat-80bpm.wav" by loudernoises | https://freesound.org/s/332820/ | CC0 1.0 | whole beats looped, low-passed 400 Hz |
+| `sfx_monitor_beep.wav / amb_monitor_loop.wav` | "heart monitor beep.wav" by gustavo.hanke | https://freesound.org/s/517508/ | CC0 1.0 | single beep cut out; loop = one beep per second |
+| `sfx_door_creak.wav` | "Opening a creaking door" by Ryding | https://freesound.org/s/125957/ | CC0 1.0 | loudest 1.6 s |
+| `sfx_door_close.wav` | "Wood Door Close with Metal Latch 01" by MadMaxSFX | https://freesound.org/s/352330/ | CC0 1.0 | trimmed to 0.9 s |
+| `sfx_door_locked.wav` | "closet locked.ogg" by Kneeling | https://freesound.org/s/642877/ | CC0 1.0 | trimmed to 0.5 s |
+| `sfx_distant_thud.wav` | "Big Structure Collision Heard from Inside" by Osvoldon | https://freesound.org/s/653294/ | CC0 1.0 | loudest hit, low-passed 700 Hz |
+| `sfx_floor_creak.wav` | "Creaking Wooden Floor [9]" by SoundDesignForYou | https://freesound.org/s/646695/ | CC0 1.0 | first 1.2 s |
+| `sfx_flashlight_click.wav` | "Flashlight Switch Click" by Ralph0o7 | https://freesound.org/s/690300/ | CC0 1.0 | normalised |
+| `sfx_news_sting.wav` | "In Other News" by code_box | https://freesound.org/s/558059/ | CC0 1.0 | first 3 s, fade-out |
+| `fs_wood_01-04.wav, Jack 07_Upstairs/sfx_upstairs_steps_01-03.wav` | "footsteps boots wood planks loose jump.wav" by alec_mackay | https://freesound.org/s/463670/ | CC0 1.0 | 4 single steps cut out; upstairs clips are steps low-passed 420 Hz and spaced into a muffled walk |
+| `fs_concrete_01-04.wav` | "Footsteps on concrete" by florianreichelt | https://freesound.org/s/459964/ | CC0 1.0 | 4 single steps cut out |
+| `fs_lino_01-04.wav` | "Footsteps_Linoleum_Walking.aif" by crcavol | https://freesound.org/s/154660/ | CC0 1.0 | 4 single steps cut out |
+| `Blake/Audio/SFX/04_Hospital/SFX_RunningSteps_Loop.ogg` | "run in corridor.WAV" by cupido-1 | https://freesound.org/s/519640/ | CC0 1.0 | 6 s steady section, looped |
+| `Blake/Audio/SFX/04_Hospital/SFX_GurneyRoll_Loop.ogg` | "Person Pushing Cart down hallway.wav" by WavJunction.com | https://freesound.org/s/456768/ | CC0 1.0 | 10 s steady section, looped |
+| `Blake/Audio/SFX/04_Hospital/SFX_SwingDoors_Bang.ogg` | "Door slam" by TiesWijnen | https://freesound.org/s/455540/ | CC0 1.0 | loudest hit, 1.6 s |

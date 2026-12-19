@@ -127,6 +127,8 @@ namespace TheWayBack.EditorTools
             var data = camera.GetUniversalAdditionalCameraData();
             data.renderPostProcessing = true;
             data.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
+            data.requiresDepthTexture = true;   // soft particles (mist) need scene depth
+            data.dithering = true;   // breaks up banding in dark fog gradients
 #endif
         }
 

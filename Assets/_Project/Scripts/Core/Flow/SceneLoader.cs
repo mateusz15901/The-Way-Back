@@ -19,18 +19,19 @@ namespace TheWayBack.Core.Flow
         private void Awake() => Services.Register(this);
         private void OnDestroy() => Services.Unregister(this);
 
+        /// <param name="loadingScreen">Show the full loading screen with a progress bar (new game / continue).</param>
         /// <param name="onReadyWhileBlack">Runs after the scene loads but before fading in (restore saves here).</param>
-        public void Load(string sceneName, float fadeOutSeconds, float fadeInSeconds, Action onReadyWhileBlack = null)
+        public void Load(string sceneName, float fadeOutSeconds, float fadeInSeconds, Action onReadyWhileBlack = null, bool loadingScreen = false)
         {
             if (IsLoading)
             {
                 Debug.LogWarning($"[SceneLoader] Ignoring request for '{sceneName}': a load is already in progress.");
                 return;
             }
-            StartCoroutine(LoadRoutine(sceneName, fadeOutSeconds, fadeInSeconds, onReadyWhileBlack));
+            StartCoroutine(LoadRoutine(sceneName, fadeOutSeconds, fadeInSeconds, onReadyWhileBlack, loadingScreen));
         }
 
-        private IEnumerator LoadRoutine(string sceneName, float fadeOut, float fadeIn, Action onReadyWhileBlack)
+        private IEnumerator LoadRoutine(string sceneName, float fadeOut, float fadeIn, Action onReadyWhileBlack, bool loadingScreen)
         {
             IsLoading = true;
             ControlLocks.Add(this);
@@ -38,13 +39,38 @@ namespace TheWayBack.Core.Flow
             var fader = Services.Get<ScreenFader>();
             if (fader != null) yield return fader.FadeToBlack(fadeOut);
 
+            LoadingScreen screen = null;
+            float shownAt = Time.unscaledTime;
+            if (loadingScreen)
+            {
+                screen = LoadingScreen.Instance;
+                yield return screen.Show();
+                screen.Report(0.03f, "Opening the road");
+                yield return null;
+            }
+
             AsyncOperation operation = SceneManager.LoadSceneAsync(sceneName, LoadSceneMode.Single);
             if (operation == null)
             {
                 Debug.LogError($"[SceneLoader] Scene '{sceneName}' could not be loaded. Is it in the build scene list?");
+                if (screen != null) yield return screen.Hide(0.4f);
                 ControlLocks.Remove(this);
                 IsLoading = false;
                 yield break;
+            }
+
+            if (screen != null)
+            {
+                // Hold activation at 90% so the bar can show real progress, then switch.
+                operation.allowSceneActivation = false;
+                screen.Report(0.05f, "Loading scene, models and textures");
+                while (operation.progress < 0.9f)
+                {
+                    screen.Report(0.05f + 0.55f * (operation.progress / 0.9f), null);
+                    yield return null;
+                }
+                screen.Report(0.60f, "Building the world");
+                operation.allowSceneActivation = true;
             }
             while (!operation.isDone) yield return null;
 
@@ -55,9 +81,38 @@ namespace TheWayBack.Core.Flow
             // Let Awake/Start of the new scene run before restoring state.
             yield return null;
 
+            if (screen != null)
+            {
+                screen.Report(0.68f, "Compiling shaders");
+                yield return null; yield return null;
+                Shader.WarmupAllShaders();
+                screen.Report(0.82f, "Preparing materials and audio");
+                yield return null;
+                var unload = Resources.UnloadUnusedAssets();
+                while (!unload.isDone)
+                {
+                    screen.Report(0.82f + 0.08f * unload.progress, null);
+                    yield return null;
+                }
+                System.GC.Collect();
+                screen.Report(0.92f, "Restoring your progress");
+                yield return null;
+            }
+
             Scene scene = SceneManager.GetActiveScene();
             onReadyWhileBlack?.Invoke();
             SceneReady?.Invoke(scene);
+
+            if (screen != null)
+            {
+                // Let the first frames of the new scene settle, and keep the screen long enough to feel intentional.
+                screen.Report(0.97f, "Almost there");
+                for (int i = 0; i < 20; i++) yield return null;
+                while (Time.unscaledTime - shownAt < 4.5f) yield return null;
+                screen.Report(1f, "Ready");
+                while (!screen.IsFull) yield return null;
+                yield return new WaitForSecondsRealtime(0.35f);
+            }
 
             ControlLocks.Remove(this);
             IsLoading = false;
@@ -66,6 +121,7 @@ namespace TheWayBack.Core.Flow
             var segment = FindFirstObjectByType<SegmentController>();
             bool holdBlack = segment != null && segment.HoldBlackOnStart;
             if (fader != null && !holdBlack) fader.FadeFromBlack(fadeIn);
+            if (screen != null) yield return screen.Hide();
         }
     }
 }

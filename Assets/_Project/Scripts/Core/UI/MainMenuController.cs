@@ -5,7 +5,10 @@ using TheWayBack.Core.Save;
 
 namespace TheWayBack.Core.UI
 {
-    /// <summary>Placeholder front end: New Game / Continue / Quit. Wire buttons to these public methods.</summary>
+    /// <summary>
+    /// Main-menu actions: New Game / Continue / Quit. Wire buttons to these public methods.
+    /// Continue is hidden when there is no save, and keyboard focus starts on the first available entry.
+    /// </summary>
     public class MainMenuController : MonoBehaviour
     {
         [SerializeField] private Button continueButton;
@@ -17,13 +20,31 @@ namespace TheWayBack.Core.UI
             Cursor.visible = true;
 
             var saves = Services.Get<SaveManager>();
-            if (continueButton != null) continueButton.interactable = saves != null && saves.HasAnySave();
+            bool hasSave = saves != null && saves.HasAnySave();
+            if (continueButton != null)
+            {
+                continueButton.interactable = hasSave;
+                continueButton.gameObject.SetActive(hasSave);
+            }
 
             var eventSystem = UnityEngine.EventSystems.EventSystem.current;
-            if (eventSystem != null && firstSelected != null) eventSystem.SetSelectedGameObject(firstSelected);
+            GameObject focus = hasSave && continueButton != null ? continueButton.gameObject : firstSelected;
+            if (eventSystem != null && focus != null) eventSystem.SetSelectedGameObject(focus);
         }
 
-        public void NewGame() => Services.Get<GameFlowManager>()?.StartNewGame();
+        /// <summary>
+        /// Optional hook: when set, New Game calls it with the "really start" action instead of starting at once
+        /// (used by the backstory cards in TheWayBack.Narrative). The hook must call the action to begin the game.
+        /// </summary>
+        public static System.Action<System.Action> NewGameHook;
+
+        public void NewGame()
+        {
+            var flow = Services.Get<GameFlowManager>();
+            if (flow == null) return;
+            if (NewGameHook != null) NewGameHook(flow.StartNewGame);
+            else flow.StartNewGame();
+        }
 
         public void Continue()
         {

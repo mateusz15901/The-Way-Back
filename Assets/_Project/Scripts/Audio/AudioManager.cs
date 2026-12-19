@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Audio;
 using TheWayBack.Core;
+using TheWayBack.Settings;
 
 namespace TheWayBack.Audio
 {
@@ -86,7 +87,7 @@ namespace TheWayBack.Audio
             var source = NextPooledSource();
             source.transform.position = position;
             source.clip = clip;
-            source.volume = volume;
+            source.volume = volume * GameSettings.SfxVolume;
             source.pitch = pitch;
             source.spatialBlend = 1f;
             source.rolloffMode = AudioRolloffMode.Logarithmic;
@@ -102,7 +103,7 @@ namespace TheWayBack.Audio
             if (clip == null) return null;
             var source = NextPooledSource();
             source.clip = clip;
-            source.volume = volume;
+            source.volume = volume * GameSettings.SfxVolume;
             source.pitch = pitch;
             source.spatialBlend = 0f;
             source.Play();

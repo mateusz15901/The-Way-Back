@@ -69,6 +69,7 @@ namespace TheWayBack.EditorTools
                 "Jack, 27, has not been seen since Tuesday night's crash   •   Search teams working in woodland near Ashby Vale   •   Anyone with information is asked to contact police   •   Appeal shared more than 40,000 times online   •   ",
                 "18:47"));
             Build(D.JackScene, rebuild, BuildJack);
+            if (rebuild || !MainMenuBuilder.PauseMenuExists) BuildPauseMenu();
         }
 
         public static void ApplyBuildSettings()
@@ -133,7 +134,7 @@ namespace TheWayBack.EditorTools
             return go;
         }
 
-        private static void Lighting(Color ambient, Color fogColor, float fogDensity)
+        public static void Lighting(Color ambient, Color fogColor, float fogDensity)
         {
             RenderSettings.skybox = null;
             RenderSettings.ambientMode = AmbientMode.Flat;
@@ -146,7 +147,7 @@ namespace TheWayBack.EditorTools
 
         private static Transform Header(string name) => new GameObject($"--- {name} ---").transform;
 
-        private static SegmentController Segment(bool holdBlack)
+        public static SegmentController Segment(bool holdBlack)
         {
             var go = new GameObject("[Segment]");
             var segment = go.AddComponent<SegmentController>();
@@ -155,7 +156,7 @@ namespace TheWayBack.EditorTools
             return segment;
         }
 
-        private static void Ambience(Transform parent, AudioClip clip, float volume)
+        public static void Ambience(Transform parent, AudioClip clip, float volume)
         {
             var go = Group(parent, "Ambience");
             var zone = go.AddComponent<AmbienceZone>();
@@ -180,7 +181,7 @@ namespace TheWayBack.EditorTools
             return camera;
         }
 
-        private static CinematicSequence Cinematic(TimelineAsset timeline, bool completeSegment, bool lockControl = true)
+        public static CinematicSequence Cinematic(TimelineAsset timeline, bool completeSegment, bool lockControl = true)
         {
             var go = new GameObject("[Cinematic]");
             var director = go.AddComponent<PlayableDirector>();
@@ -193,7 +194,7 @@ namespace TheWayBack.EditorTools
             return sequence;
         }
 
-        private static void Rain(Transform parent, Vector3 position, Vector2 area, int rate)
+        internal static void Rain(Transform parent, Vector3 position, Vector2 area, int rate)
         {
             var go = Group(parent, "Rain", position);
             go.transform.localRotation = Quaternion.Euler(90f, 0f, 0f); // emit downwards
@@ -247,54 +248,10 @@ namespace TheWayBack.EditorTools
 
         // ------------------------------------------------------------------ 00 Main menu
 
-        private static void BuildMainMenu()
-        {
-            Lighting(Color.black, Color.black, 0f);
-            var camera = CinematicCamera(null, new Vector3(0f, 1f, -10f), Vector3.zero, 60f);
-            camera.name = "Menu Camera";
-            Object.DestroyImmediate(camera.GetComponent<CameraShake>());
+        private static void BuildMainMenu() => MainMenuBuilder.Build();
 
-            var eventSystem = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
-            eventSystem.transform.SetAsLastSibling();
-
-            var canvas = UICanvas(null, "Menu Canvas", 0).transform;
-            canvas.gameObject.AddComponent<GraphicRaycaster>();
-
-            var title = UIRect(canvas, "Title", new Vector2(0f, 0.6f), new Vector2(1f, 0.8f));
-            UIText(title, "THE WAY BACK", 96, TextAnchor.MiddleCenter, new Color(0.85f, 0.84f, 0.8f), FontStyle.Normal);
-            var subtitle = UIRect(canvas, "Subtitle", new Vector2(0f, 0.53f), new Vector2(1f, 0.6f));
-            UIText(subtitle, "Chapter 1: The Disappearance", 32, TextAnchor.MiddleCenter, new Color(0.6f, 0.6f, 0.58f), FontStyle.Italic);
-
-            var menu = new GameObject("[MainMenu]").AddComponent<MainMenuController>();
-            var newGame = UIButton(canvas, "Button_NewGame", "New Game", new Vector2(0f, -60f), new Vector2(360f, 64f));
-            var cont = UIButton(canvas, "Button_Continue", "Continue", new Vector2(0f, -140f), new Vector2(360f, 64f));
-            var creditsButton = UIButton(canvas, "Button_Credits", "Credits", new Vector2(0f, -220f), new Vector2(360f, 64f));
-            var quit = UIButton(canvas, "Button_Quit", "Quit", new Vector2(0f, -300f), new Vector2(360f, 64f));
-            UnityEditor.Events.UnityEventTools.AddPersistentListener(newGame.onClick, menu.NewGame);
-            UnityEditor.Events.UnityEventTools.AddPersistentListener(cont.onClick, menu.Continue);
-            UnityEditor.Events.UnityEventTools.AddPersistentListener(quit.onClick, menu.Quit);
-            Set(menu, "continueButton", cont);
-            Set(menu, "firstSelected", newGame.gameObject);
-
-            // Credits: full-screen panel over the menu, text from Resources/TheWayOut/Credits.txt (third-party licences).
-            var creditsPanel = UIStretch(canvas, "CreditsPanel");
-            UIImage(creditsPanel, new Color(0f, 0f, 0f, 0.97f)).raycastTarget = true; // blocks the menu underneath
-            var viewport = UIRect(creditsPanel, "Viewport", new Vector2(0.18f, 0.14f), new Vector2(0.82f, 0.94f));
-            viewport.gameObject.AddComponent<RectMask2D>();
-            var body = UIRect(viewport, "Body", new Vector2(0f, 1f), new Vector2(1f, 1f), pivot: new Vector2(0.5f, 1f));
-            var bodyText = UIText(body, "", 24, TextAnchor.UpperCenter, new Color(0.82f, 0.82f, 0.8f), FontStyle.Normal, shadow: false);
-            var back = UIButton(creditsPanel, "Button_Back", "Back", new Vector2(0f, -470f), new Vector2(300f, 60f));
-            var credits = menu.gameObject.AddComponent<CreditsScreen>();
-            Set(credits, "panel", creditsPanel.gameObject);
-            Set(credits, "body", bodyText);
-            Set(credits, "returnSelection", creditsButton.gameObject);
-            Set(credits, "backButton", back.gameObject);
-            UnityEditor.Events.UnityEventTools.AddPersistentListener(creditsButton.onClick, credits.Show);
-            UnityEditor.Events.UnityEventTools.AddPersistentListener(back.onClick, credits.Hide);
-
-            var footer = UIRect(canvas, "BuildNote", new Vector2(0f, 0f), new Vector2(1f, 0.06f));
-            UIText(footer, "Placeholder build: greybox art, synthesised audio, draft script", 20, TextAnchor.MiddleCenter, new Color(1f, 1f, 1f, 0.3f));
-        }
+        // In-game Escape menu prefab (Resources), built with the other generated assets on every Rebuild.
+        private static void BuildPauseMenu() => MainMenuBuilder.BuildPauseMenu();
 
         // ------------------------------------------------------------------ 01 The Drive
 
@@ -749,29 +706,36 @@ namespace TheWayBack.EditorTools
             return null;
         }
 
-        /// <summary>Low mist drifting through the headlights: big faint particles around the car, simulated in world space.</summary>
-        private static void GroundMist(Transform car)
+        /// <summary>
+        /// Low mist drifting through the headlights: many big, very faint, soft particles around the car, simulated in world
+        /// space. Soft-particle and camera fades stop the hard edges where a puff cuts through the ground, a trunk or the
+        /// lens, which is what made the old mist look like blocks.
+        /// </summary>
+        internal static void GroundMist(Transform car)
         {
             var go = Group(car, "Ground Mist", new Vector3(0f, 0.6f, 25f));
             var ps = go.AddComponent<ParticleSystem>();
             var main = ps.main;
-            main.startLifetime = 9f;
-            main.startSpeed = 0.15f;
-            main.startSize = new ParticleSystem.MinMaxCurve(5f, 9f);
-            main.startColor = new Color(0.7f, 0.75f, 0.8f, 0.09f);
+            main.startLifetime = 16f;
+            main.startSpeed = 0.1f;
+            main.startSize = new ParticleSystem.MinMaxCurve(9f, 16f);
+            main.startColor = new Color(0.7f, 0.75f, 0.8f, 0.05f);
             main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
-            main.maxParticles = 300;
+            main.maxParticles = 420;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
             var emission = ps.emission;
-            emission.rateOverTime = 28f;
+            emission.rateOverTime = 26f;
             var shape = ps.shape;
             shape.shapeType = ParticleSystemShapeType.Box;
-            shape.scale = new Vector3(40f, 1.2f, 50f);
+            shape.scale = new Vector3(44f, 1.4f, 54f);
+            var rotation = ps.rotationOverLifetime;
+            rotation.enabled = true;
+            rotation.z = new ParticleSystem.MinMaxCurve(-0.05f, 0.05f);
             var colour = ps.colorOverLifetime;
             colour.enabled = true;
             var gradient = new Gradient();
             gradient.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
-                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.3f), new GradientAlphaKey(1f, 0.7f), new GradientAlphaKey(0f, 1f) });
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.35f), new GradientAlphaKey(1f, 0.65f), new GradientAlphaKey(0f, 1f) });
             colour.color = gradient;
             var renderer = go.GetComponent<ParticleSystemRenderer>();
             renderer.renderMode = ParticleSystemRenderMode.Billboard;
@@ -782,7 +746,7 @@ namespace TheWayBack.EditorTools
 
         private static Material MistMaterial()
         {
-            string path = PlaceholderArtGenerator.MaterialFolder + "/M_Mist.mat";
+            string path = PlaceholderArtGenerator.MaterialFolder + "/M_MistSoft.mat";
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (material != null) return material;
             // Lit, so the mist only shows where the headlights catch it.
@@ -798,6 +762,17 @@ namespace TheWayBack.EditorTools
             material.SetOverrideTag("RenderType", "Transparent");
             material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
             material.renderQueue = (int)RenderQueue.Transparent;
+            // Fade where a puff meets geometry (needs the camera depth texture) and where it gets close to the lens.
+            material.SetFloat("_SoftParticlesEnabled", 1f);
+            material.SetFloat("_SoftParticlesNearFadeDistance", 0f);
+            material.SetFloat("_SoftParticlesFarFadeDistance", 4f);
+            material.SetVector("_SoftParticleFadeParams", new Vector4(0f, 0.25f, 0f, 0f));
+            material.EnableKeyword("_SOFTPARTICLES_ON");
+            material.SetFloat("_CameraFadingEnabled", 1f);
+            material.SetFloat("_CameraNearFadeDistance", 1.5f);
+            material.SetFloat("_CameraFarFadeDistance", 8f);
+            material.SetVector("_CameraFadeParams", new Vector4(1.5f, 1f / 6.5f, 0f, 0f));
+            material.EnableKeyword("_FADING_ON");
             material.mainTexture = SoftParticleTexture();
             AssetDatabase.CreateAsset(material, path);
             return material;
@@ -805,10 +780,12 @@ namespace TheWayBack.EditorTools
 
         private static Texture2D SoftParticleTexture()
         {
-            string path = PlaceholderArtGenerator.TextureFolder + "/tex_soft_puff.png";
+            string path = PlaceholderArtGenerator.TextureFolder + "/tex_soft_puff_smooth.png";
             var existing = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
             if (existing != null) return existing;
-            const int size = 128;
+            // A smooth gaussian blob that reaches exactly zero before the quad's edge (no visible square), with only
+            // slow, low-contrast cloudiness so it never looks blocky or banded.
+            const int size = 256;
             var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
             var pixels = new Color[size * size];
             for (int y = 0; y < size; y++)
@@ -816,8 +793,9 @@ namespace TheWayBack.EditorTools
                 {
                     float dx = x / (size - 1f) * 2f - 1f, dy = y / (size - 1f) * 2f - 1f;
                     float r = Mathf.Sqrt(dx * dx + dy * dy);
-                    float n = Mathf.PerlinNoise(x * 0.06f, y * 0.06f);
-                    pixels[y * size + x] = new Color(1f, 1f, 1f, Mathf.Clamp01((1f - r) * (0.6f + 0.6f * n)));
+                    float n = Mathf.PerlinNoise(x * 0.018f + 3.1f, y * 0.018f + 7.7f);
+                    float falloff = Mathf.Exp(-r * r * 3.5f) * (1f - Mathf.SmoothStep(0.7f, 1f, r));
+                    pixels[y * size + x] = new Color(1f, 1f, 1f, Mathf.Clamp01(falloff * (0.75f + 0.35f * n)));
                 }
             tex.SetPixels(pixels);
             tex.Apply();
@@ -955,6 +933,13 @@ namespace TheWayBack.EditorTools
             CinematicCamera(null, new Vector3(0f, 0.22f, 0f), new Vector3(-28f, 12f, 14f), 58f);
 
             var dialogue = D.LoadDialogue("DLG_03_Rescue");
+            // Right after a crash, with broken ribs, Blake can only croak his brother's name; the recorded take is a shout.
+            if (dialogue != null && dialogue.lines.Count > 2)
+            {
+                dialogue.lines[2].voiceVolume = 0.28f;
+                dialogue.lines[2].text = "Jack...";
+                EditorUtility.SetDirty(dialogue);
+            }
             var tl = TimelineBuilder.Create("TL_03_Rescue");
             tl.Fade(0, 0.2, 1f, 0f)                                         // screen clear, eyelids still shut
               .Vision(0, 3, 0f, 0f, 1f, 1f, 1f, 1f)

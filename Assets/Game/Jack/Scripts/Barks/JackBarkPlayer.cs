@@ -25,7 +25,12 @@ namespace TheWayOut.Jack.Barks
         private AudioSource voice;
         [SerializeField, Min(0f), Tooltip("Silence kept between any two barks.")]
         private float minGapSeconds = 2.5f;
-        [SerializeField, Range(0f, 1f)] private float volume = 1f;
+        [SerializeField, Range(0f, 1f), Tooltip("Barks are hushed: Jack is a captive who doesn't know who is near. 1 = as recorded.")]
+        private float volume = 0.3f;
+        [SerializeField, Range(1000f, 22000f), Tooltip("Low-pass cutoff (Hz) that takes the edge off recorded shouts so they read as muffled/whispered.")]
+        private float lowPassHz = 3200f;
+        [SerializeField, Range(0.85f, 1f), Tooltip("Slightly lower pitch makes a shout sound less strained.")]
+        private float pitch = 0.95f;
 
         private class SetState
         {
@@ -54,6 +59,10 @@ namespace TheWayOut.Jack.Barks
                 voice.playOnAwake = false;
                 voice.spatialBlend = 0f;
             }
+            voice.pitch = pitch;
+            var lowPass = voice.GetComponent<AudioLowPassFilter>();   // not '??': Unity's destroyed/missing objects are not C# null
+            if (lowPass == null) lowPass = voice.gameObject.AddComponent<AudioLowPassFilter>();
+            lowPass.cutoffFrequency = lowPassHz;
         }
 
         private void OnDestroy() => Services.Unregister(this);
@@ -146,7 +155,7 @@ namespace TheWayOut.Jack.Barks
             if (line.voiceClip != null)
             {
                 voice.clip = line.voiceClip;
-                voice.volume = volume;
+                voice.volume = volume * TheWayBack.Settings.GameSettings.VoiceVolume; // Voice slider in Settings
                 voice.Play();
             }
 

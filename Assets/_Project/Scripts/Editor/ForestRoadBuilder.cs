@@ -165,10 +165,14 @@ namespace TheWayBack.EditorTools
 
         // ------------------------------------------------------------------ build
 
-        public static void Build(Transform parent, RoadPath road, CrashSite site, int seed)
+        /// <param name="assetPath">Where the generated meshes are saved; scenes sharing the default path would overwrite each other.</param>
+        public static void Build(Transform parent, RoadPath road, CrashSite site, int seed, string assetPath = null,
+            List<(Vector3 position, Quaternion rotation, float scale, bool dead)> treeSpots = null)
         {
-            ProjectPaths.EnsureFolder(AssetFolder);
-            AssetDatabase.DeleteAsset(AssetPath);
+            _treeSpots = treeSpots;
+            assetPath = string.IsNullOrEmpty(assetPath) ? AssetPath : assetPath;
+            ProjectPaths.EnsureFolder(assetPath.Substring(0, assetPath.LastIndexOf('/')));
+            AssetDatabase.DeleteAsset(assetPath);
             var meshes = new List<Mesh>();
             var index = new RoadIndex(road);
 
@@ -226,10 +230,37 @@ namespace TheWayBack.EditorTools
             // Save every mesh into one asset so the scene references them.
             if (meshes.Count > 0)
             {
-                AssetDatabase.CreateAsset(meshes[0], AssetPath);
-                for (int i = 1; i < meshes.Count; i++) AssetDatabase.AddObjectToAsset(meshes[i], AssetPath);
+                AssetDatabase.CreateAsset(meshes[0], assetPath);
+                for (int i = 1; i < meshes.Count; i++) AssetDatabase.AddObjectToAsset(meshes[i], assetPath);
                 AssetDatabase.SaveAssets();
             }
+        }
+
+        /// <summary>
+        /// A few individual trees from the same spruce / dead-tree generators the road forest uses, for scenes that are not
+        /// on the road (the yard round the cottage in 07). Each tree is its own mesh, all saved into <paramref name="assetPath"/>.
+        /// </summary>
+        /// <param name="trees">World position (on the ground), height in metres, seed, and whether it is a dead tree.</param>
+        public static void BuildTrees(Transform parent, IList<(Vector3 position, float height, int seed, bool dead)> trees, string assetPath)
+        {
+            ProjectPaths.EnsureFolder(assetPath.Substring(0, assetPath.LastIndexOf('/')));
+            AssetDatabase.DeleteAsset(assetPath);
+            Material[] scatterMats = { M("M_Bark"), M("M_Needles"), M("M_Undergrowth"), M("M_Fern"), M("M_GrassBlades"), M("M_Rock"), M("M_SpruceBranch") };
+            var meshes = new List<Mesh>();
+            int n = 0;
+            foreach (var t in trees)
+            {
+                var b = new ForestMeshBuilder(ScatterSlots);
+                b.Transform = Matrix4x4.TRS(t.position, Quaternion.Euler(0f, (t.seed * 53) % 360, 0f), Vector3.one);
+                var rng = new System.Random(t.seed);
+                if (t.dead) DeadTree(b, t.height, rng);
+                else Spruce(b, t.height, Mathf.Lerp(0.16f, 0.3f, t.height / 22f), rng);
+                Emit(b, $"Tree_{n++:00}", parent, scatterMats, meshes, false, ShadowCastingMode.On);
+            }
+            if (meshes.Count == 0) return;
+            AssetDatabase.CreateAsset(meshes[0], assetPath);
+            for (int i = 1; i < meshes.Count; i++) AssetDatabase.AddObjectToAsset(meshes[i], assetPath);
+            AssetDatabase.SaveAssets();
         }
 
         private static Material M(string name) => PlaceholderArtGenerator.Load(name);
@@ -446,6 +477,8 @@ namespace TheWayBack.EditorTools
 
         // ------------------------------------------------------------------ forest scatter
 
+        private static List<(Vector3 position, Quaternion rotation, float scale, bool dead)> _treeSpots;
+
         // Template kinds; each has a few variants (see BuildTemplates).
         private enum Kind { Spruce, Dead, Bush, Fern, Grass, Rock, Log, Stump }
         private static readonly (Kind kind, int variants, ShadowCastingMode shadows)[] Kinds =
@@ -546,8 +579,12 @@ namespace TheWayBack.EditorTools
                     Vector3 p = Ground(dd, aa);
                     if (!Clear(p, 7.5f, slideClearance)) continue;
                     var lean = Quaternion.Euler((R() - 0.5f) * 6f, R() * 360f, (R() - 0.5f) * 6f);
-                    if (R() < 0.86f) Put(Kind.Spruce, p, lean, Mathf.Lerp(11f, 24f, R() * R() + 0.2f * R()) / SpruceTemplateHeight);
-                    else Put(Kind.Dead, p, lean, Mathf.Lerp(7f, 15f, R()) / DeadTemplateHeight);
+                    bool spruce = R() < 0.86f;
+                    float treeScale = spruce ? Mathf.Lerp(11f, 24f, R() * R() + 0.2f * R()) / SpruceTemplateHeight : Mathf.Lerp(7f, 15f, R()) / DeadTemplateHeight;
+                    // When the caller asked for the tree positions (main menu), it places real models there instead.
+                    if (_treeSpots != null) _treeSpots.Add((p, lean, treeScale, !spruce));
+                    else if (spruce) Put(Kind.Spruce, p, lean, treeScale);
+                    else Put(Kind.Dead, p, lean, treeScale);
                 }
 
             // Bushes, ferns, grass, rocks, logs.

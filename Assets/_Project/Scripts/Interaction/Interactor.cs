@@ -33,6 +33,7 @@ namespace TheWayBack.Interaction
         {
             if (input != null) input.InteractPressed -= OnInteractPressed;
             SetFocus(null);
+            InteractOutline.Clear();
         }
 
         private void Update()
@@ -59,6 +60,7 @@ namespace TheWayBack.Interaction
             if (ReferenceEquals(target, _focus) && prompt == _focusPrompt) return;
             _focus = target;
             _focusPrompt = prompt;
+            InteractOutline.Set(target is Component c && c != null ? c.gameObject : null);
             EventBus<InteractionFocusChanged>.Raise(new InteractionFocusChanged(target, prompt));
         }
 

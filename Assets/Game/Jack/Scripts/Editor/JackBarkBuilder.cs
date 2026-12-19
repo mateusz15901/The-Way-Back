@@ -143,13 +143,15 @@ namespace TheWayOut.Jack.EditorTools
             // Doors.
             Hook(root, "Bark Front Door", sets["LockedDoor"], "Door_Front (locked)", "onInteract", JackBark.DoorCondition.StillLocked);
             Hook(root, "Bark Side Door", sets["LockedDoor"], "Door_Side (locked)", "onInteract", JackBark.DoorCondition.StillLocked);
-            Hook(root, "Bark Bedroom Door", sets["BedroomDoor"], "Door_Bedroom", "onInteract", JackBark.DoorCondition.Unlocked);
+            Hook(root, "Bark Master Bedroom Door", sets["BedroomDoor"], "Door_Master", "onInteract", JackBark.DoorCondition.Unlocked);
 
             // Things in the room.
-            Hook(root, "Bark Window", sets["Window"], "BoardedWindow", "onInteract");
             Hook(root, "Bark Torch", sets["Torch"], "Pickup_Torch", "onInteract");
             Hook(root, "Bark Shopping List", sets["ShoppingList"], "Note_ShoppingList", "onInteract");
             Hook(root, "Bark Water", sets["Water"], "Water_Bottle", "onInteract");
+            Hook(root, "Bark Tins", sets["Food"], "Tins", "onInteract");
+            Hook(root, "Bark Photo", sets["Photo"], "Photo_Frame", "onInteract");
+            Hook(root, "Bark Bench Drawer", sets["DrawerStuck"], "Bench Drawer", "onTriedStuck");
 
             var torchOn = Group(root, "Bark Torch On").gameObject.AddComponent<JackBarkOnFlashlight>();
             Set(torchOn, "set", sets["TorchOn"]);
@@ -161,15 +163,15 @@ namespace TheWayOut.Jack.EditorTools
                 var bark = upstairs.AddComponent<JackBark>();
                 Set(bark, "set", sets["Upstairs"]);
                 Set(bark, "delaySeconds", 0.8f);
-                Set(bark, "blockedByFlag", "ch01.jack_heard_someone");
+                Set(bark, "blockedByFlag", "ch01.jack_out");
                 upstairs.AddComponent<JackBarkOnSound>();
             }
             else Debug.LogWarning("[JackBarkBuilder] No 'Upstairs Presence' emitter in the scene; skipped the reaction to noises upstairs.");
 
-            // Dark end of the hallway.
+            // The unlit hall, once the torch is the only light.
             var darkTrigger = new GameObject("Trigger_DarkHallway");
             darkTrigger.transform.SetParent(root, false);
-            darkTrigger.transform.position = new Vector3(2.75f, 1f, 2.7f);
+            darkTrigger.transform.position = JackBasementHouseBuilder.Warp(new Vector3(4.7f, 1f, 2.9f));   // the hall, west of the stairs
             var box = darkTrigger.AddComponent<BoxCollider>();
             box.isTrigger = true;
             box.size = new Vector3(1.4f, 2f, 0.8f);
@@ -181,65 +183,6 @@ namespace TheWayOut.Jack.EditorTools
             Set(darkBark, "onlyInTheDark", true);
             AddListener(volume, "onPlayerEnter", darkBark.Say);
 
-            BuildBedroomProps(sets);
-        }
-
-        // ------------------------------------------------------------------ props
-
-        private static void BuildBedroomProps(Dictionary<string, JackBarkSet> sets)
-        {
-            var props = new GameObject(PropsName).transform;
-            var wood = PlaceholderArtGenerator.Load("M_WoodDark");
-            var metal = PlaceholderArtGenerator.Load("M_Metal");
-            var paper = PlaceholderArtGenerator.Load("M_Paper");
-            var plastic = PlaceholderArtGenerator.Load("M_Plastic");
-
-            // Dresser against the north wall, drawers facing into the room (-Z).
-            var dresser = Group(props, "Dresser", new Vector3(-0.9f, 0f, 1.82f)).transform;
-            Box(dresser, "Body", new Vector3(0f, 0.43f, 0.04f), new Vector3(0.95f, 0.86f, 0.4f), wood);
-            AddDrawer(dresser, "Drawer_Top (stuck)", 0.72f, wood, metal, stuck: true, sets["DrawerStuck"], null);
-            AddDrawer(dresser, "Drawer_Middle (empty)", 0.45f, wood, metal, stuck: false, null, sets["DrawerEmpty"]);
-            var bottom = AddDrawer(dresser, "Drawer_Bottom (cable ties)", 0.18f, wood, metal, stuck: false, null, sets["DrawerCableTies"]);
-            Box(bottom, "Cable Ties", new Vector3(0f, 0.06f, 0.1f), new Vector3(0.18f, 0.05f, 0.12f), plastic, new Vector3(0f, 18f, 0f), collider: false);
-
-            // A framed photo on the dresser: an older couple on the porch of this house.
-            var photo = Box(dresser, "Photo_Frame", new Vector3(0.28f, 0.98f, -0.02f), new Vector3(0.2f, 0.26f, 0.02f), paper, new Vector3(-8f, 8f, 0f));
-            var photoUse = photo.AddComponent<Interactable>();
-            Set(photoUse, "prompt", "Look");
-            Set(photoUse, "hintOnUse", "An older couple on a porch. The porch is the one outside this door.");
-            photo.AddComponent<SaveableEntity>();
-            WireBark(photoUse, "onInteract", sets["Photo"], photo.transform);
-
-            // Tins by the mattress.
-            var tins = Group(props, "Tins", new Vector3(-0.6f, 0f, -1.86f));
-            foreach (var (x, y, z) in new[] { (0f, 0.06f, 0f), (0.09f, 0.06f, 0.02f), (0.045f, 0.18f, 0.01f) })
-                Primitive(PrimitiveType.Cylinder, tins.transform, "Tin", new Vector3(x, y, z), new Vector3(0.075f, 0.06f, 0.075f), metal);
-            var tinsUse = tins.AddComponent<Interactable>();
-            Set(tinsUse, "prompt", "Look");
-            Set(tinsUse, "hintOnUse", "Soup, beans, a tin opener. Ring pulls would have been kinder.");
-            tins.AddComponent<SaveableEntity>();
-            WireBark(tinsUse, "onInteract", sets["Food"], tins.transform);
-        }
-
-        private static Transform AddDrawer(Transform dresser, string name, float height, Material wood, Material metal, bool stuck,
-            JackBarkSet stuckSet, JackBarkSet openedSet)
-        {
-            var drawer = Group(dresser, name, new Vector3(0f, height, -0.17f)).transform;
-            Box(drawer, "Front", Vector3.zero, new Vector3(0.88f, 0.22f, 0.04f), wood);
-            Box(drawer, "Handle", new Vector3(0f, 0f, -0.03f), new Vector3(0.14f, 0.02f, 0.02f), metal, collider: false);
-            Box(drawer, "Tray", new Vector3(0f, -0.02f, 0.2f), new Vector3(0.82f, 0.12f, 0.38f), wood, collider: false);
-
-            var component = drawer.gameObject.AddComponent<Drawer>();
-            Set(component, "slide", drawer);
-            Set(component, "prompt", "Open");
-            Set(component, "stuck", stuck);
-            Set(component, "openSound", PlaceholderAudioGenerator.Load("sfx_door_creak"));
-            Set(component, "closeSound", PlaceholderAudioGenerator.Load("sfx_door_close"));
-            Set(component, "stuckSound", PlaceholderAudioGenerator.Load("sfx_door_locked"));
-            drawer.gameObject.AddComponent<SaveableEntity>();
-            if (stuckSet != null) WireBark(component, "onTriedStuck", stuckSet, drawer);
-            if (openedSet != null) WireBark(component, "onFirstOpened", openedSet, drawer);
-            return drawer;
         }
 
         // ------------------------------------------------------------------ wiring
