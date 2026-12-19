@@ -1,0 +1,1 @@
+Blender 5 scripts (pip install bpy) that made Resources/TheWayOut/Arms: build_arms.py (cut forearm+hand from Jack.fbx, pose fingers), watch2.py (bend Poly Haven digital_wrist_watch round the wrist), book.py (open book). Run: build_arms.py r relaxed arm_right_watch.fbx, then watch2.py 1 -1 out.fbx no.
