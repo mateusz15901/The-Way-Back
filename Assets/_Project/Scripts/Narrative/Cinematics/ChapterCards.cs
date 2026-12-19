@@ -41,7 +41,7 @@ namespace TheWayBack.Narrative
 
         private static readonly string[] PoliceCards =
         {
-            "SATURDAY 24 OCTOBER " + Year + "\n10:20",
+            "FRIDAY 23 OCTOBER " + Year + "\n10:20",
             "ASHBY VALE POLICE STATION\nInterview Room 2",
             "Two days after the crash. The hospital has let Blake go.\nThe police have some questions.",
         };
