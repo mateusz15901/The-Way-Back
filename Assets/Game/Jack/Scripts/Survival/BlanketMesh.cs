@@ -37,7 +37,7 @@ namespace TheWayOut.Jack.Survival
             m.color = Color.white;
             if (albedo != null) { m.mainTexture = albedo; if (m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", albedo); }
             else { var c = new Color(0.55f, 0.5f, 0.33f); m.color = c; if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c); Debug.LogWarning("Blanket: camo_albedo missing (Git LFS pointer?)."); }
-            if (normal != null && m.HasProperty("_BumpMap")) { m.SetTexture("_BumpMap", normal); m.EnableKeyword("_NORMALMAP"); if (m.HasProperty("_BumpScale")) m.SetFloat("_BumpScale", 1.0f); }
+            if (normal != null && m.HasProperty("_BumpMap")) { m.SetTexture("_BumpMap", normal); m.EnableKeyword("_NORMALMAP"); if (m.HasProperty("_BumpScale")) m.SetFloat("_BumpScale", 0.4f); }
             if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.08f);
             if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", 0f);
             return m;
