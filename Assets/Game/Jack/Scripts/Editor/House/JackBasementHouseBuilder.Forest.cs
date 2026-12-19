@@ -76,6 +76,11 @@ namespace TheWayOut.Jack.EditorTools
             data.alphamapResolution = 512;
             data.baseMapResolution = 512;
             data.SetDetailResolution(512, 16);
+            // A slow night breeze through the grass (terrain grass sways on its own; cheap).
+            data.wavingGrassStrength = 0.25f;
+            data.wavingGrassSpeed = 0.18f;
+            data.wavingGrassAmount = 0.35f;
+            data.wavingGrassTint = new Color(0.62f, 0.66f, 0.6f);
             data.size = new Vector3(TerrainSize, TerrainHeight, TerrainSize);
             Vector3 origin = new Vector3(_houseRect.center.x - TerrainSize / 2f, TerrainBase, _houseRect.center.y - TerrainSize / 2f);
 

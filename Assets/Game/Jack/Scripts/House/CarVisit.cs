@@ -28,7 +28,11 @@ namespace TheWayOut.Jack.House
         [SerializeField] private Renderer[] beams = new Renderer[0];
         [SerializeField] private Color beamColor = new Color(0.9f, 0.88f, 0.78f, 0.35f);
 
+        [Tooltip("Stay at the house with the engine running instead of reversing away after idleSeconds.")]
+        [SerializeField] private bool stays;
+
         private MaterialPropertyBlock _mpb;
+        private Coroutine _run;
 
         private bool _started;
 
@@ -42,7 +46,28 @@ namespace TheWayOut.Jack.House
         {
             if (_started || car == null || path.Length < 2) return;
             _started = true;
-            StartCoroutine(Run());
+            _run = StartCoroutine(Run());
+        }
+
+        /// <summary>Stops the car where it is and turns the engine off over <paramref name="seconds"/> (the lights stay on).</summary>
+        public void Halt(float seconds)
+        {
+            if (_run != null) StopCoroutine(_run);
+            _run = null;
+            if (engine != null && engine.isPlaying) StartCoroutine(EngineOff(seconds));
+        }
+
+        private IEnumerator EngineOff(float seconds)
+        {
+            float v = engine.volume, p = engine.pitch;
+            for (float t = 0f; t < seconds; t += Time.deltaTime)
+            {
+                float k = t / seconds;
+                engine.volume = v * (1f - k);
+                engine.pitch = Mathf.Lerp(p, p * 0.6f, k);
+                yield return null;
+            }
+            engine.Stop();
         }
 
         private IEnumerator Run()
@@ -79,7 +104,7 @@ namespace TheWayOut.Jack.House
 
             // Sitting there with the lights on the house.
             float idle = 0f;
-            while (idle < idleSeconds)
+            while (stays || idle < idleSeconds)
             {
                 idle += Time.deltaTime;
                 if (heartbeat != null) heartbeat.volume = Mathf.MoveTowards(heartbeat.volume, heartbeatVolume, Time.deltaTime * 0.3f);

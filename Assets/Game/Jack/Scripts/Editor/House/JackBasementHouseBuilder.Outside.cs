@@ -128,10 +128,11 @@ namespace TheWayOut.Jack.EditorTools
             tilt.transform.rotation = Quaternion.Euler(-8f, 0f, 0f);
             Pendant("Porch Bulb", new Vector3(5.2f + d, 2.62f, -0.75f), 0.1f, Warm, 1.1f, 6f, shadows: false);
 
-            // Moon: dim, blue, through the windows only.
+            // Moon: dim and blue, low in the south-east.
             var moon = new GameObject("Moon Light");
             moon.transform.SetParent(_outside, false);
-            moon.transform.rotation = Quaternion.Euler(38f, -28f, 0f);
+            // Same bearing as the moon in the night-sky panorama (BuildSky), a little higher so the yard isn't all shadow.
+            moon.transform.rotation = Quaternion.LookRotation(-MoonDirection, Vector3.up);
             var l = moon.AddComponent<Light>();
             l.type = LightType.Directional;
             l.color = new Color(0.45f, 0.55f, 0.85f);
@@ -186,16 +187,9 @@ namespace TheWayOut.Jack.EditorTools
             Set(emitter, "intervalSeconds", new Vector2(40f, 90f));
             WirePhoneToUpstairs(emitter);
 
-            // End of this slice: outside the front door he hears someone, and the segment completes.
-            var heard = Group(_gameplay, "Dialogue_HearsSomeone", Vector3.zero).AddComponent<DialogueTrigger>();
-            Set(heard, "dialogue", HearsSomeone());
-            Set(heard, "delaySeconds", 1.2f);
-            AddListener(heard, "onFinished", _segment.Complete);
-
-            var end = TriggerBox(_gameplay, "Trigger_EndOfSlice", new Vector3(5.2f, 1f, -2.8f), new Vector3(3.6f, 2f, 1.4f)).gameObject.AddComponent<PlayerTriggerVolume>();
-            Set(end, "setFlagOnEnter", "ch01.jack_heard_someone");
-            AddListener(end, "onPlayerEnter", emitter.PlayOne);
-            AddListener(end, "onPlayerEnter", heard.Play);
+            // Out of the front door: the car starts up the track and the run for the trees begins (wired in BuildMood).
+            _frontDoorOut = TriggerBox(_gameplay, "Trigger_FrontDoorOut", new Vector3(5.2f, 1f, -2.8f), new Vector3(3.6f, 2f, 1.4f)).gameObject.AddComponent<PlayerTriggerVolume>();
+            Set(_frontDoorOut, "setFlagOnEnter", "ch01.jack_out");
 
             // Waking up: eyes open on the mattress, then control is handed over.
             var wake = TimelineBuilder.Create("TL_07_JackWakes");
@@ -215,24 +209,13 @@ namespace TheWayOut.Jack.EditorTools
             Set(cp, "checkpointId", id);
         }
 
+        private static PlayerTriggerVolume _frontDoorOut;
+
         private static AudioClip LoadClip(string path)
         {
             var c = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
             if (c == null) Debug.LogWarning($"[JackHouse] Missing clip {path}.");
             return c;
-        }
-
-        private static DialogueAsset HearsSomeone()
-        {
-            string path = $"{ProjectPaths.Dialogue}/DLG_07_JackHearsSomeone.asset";
-            var asset = AssetDatabase.LoadAssetAtPath<DialogueAsset>(path);
-            if (asset != null) return asset;
-            asset = ScriptableObject.CreateInstance<DialogueAsset>();
-            asset.dialogueId = "07_jack_hears_someone";
-            asset.lines.Add(new DialogueLine { speaker = D.Character("jack"), text = "...Hello?", pauseAfter = 2.5f });
-            asset.lines.Add(new DialogueLine { speaker = D.Character("jack"), text = "Is someone there?", pauseAfter = 3f });
-            AssetDatabase.CreateAsset(asset, path);
-            return asset;
         }
 
         // ------------------------------------------------------------------ hall phone

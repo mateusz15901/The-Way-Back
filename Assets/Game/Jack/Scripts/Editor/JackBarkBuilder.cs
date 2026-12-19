@@ -164,7 +164,7 @@ namespace TheWayOut.Jack.EditorTools
                 var bark = upstairs.AddComponent<JackBark>();
                 Set(bark, "set", sets["Upstairs"]);
                 Set(bark, "delaySeconds", 0.8f);
-                Set(bark, "blockedByFlag", "ch01.jack_heard_someone");
+                Set(bark, "blockedByFlag", "ch01.jack_out");
                 upstairs.AddComponent<JackBarkOnSound>();
             }
             else Debug.LogWarning("[JackBarkBuilder] No 'Upstairs Presence' emitter in the scene; skipped the reaction to noises upstairs.");
