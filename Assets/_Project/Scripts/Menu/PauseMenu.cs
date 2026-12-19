@@ -94,6 +94,7 @@ namespace TheWayBack.Menu
 
         private static bool CanOpen()
         {
+            if (PauseState.OpeningBlocked) return false;
             var flow = Services.Get<GameFlowManager>();
             if (flow == null || !flow.InGame) return false;
             var loader = Services.Get<SceneLoader>();

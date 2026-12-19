@@ -11,6 +11,7 @@ namespace TheWayOut.Jack.Survival
     ///
     /// Saving: the values live in <see cref="StoryState"/> counters (<c>survival.health</c>, <c>survival.food</c>,
     /// <c>survival.water</c>, in hundredths of a percent), so the existing save system carries them with no new format.
+    /// Health at zero is death: <see cref="Died"/> fires with a <see cref="DeathCause"/>.
     /// If a save is loaded the counters change under us and the next tick adopts them.
     /// </summary>
     public class SurvivalStats : MonoBehaviour
@@ -26,20 +27,41 @@ namespace TheWayOut.Jack.Survival
         [SerializeField] private float foodDrain = 0.035f;     // empty in about 48 minutes
         [SerializeField] private float waterDrain = 0.055f;    // empty in about 30 minutes
         [SerializeField] private float healthRegen = 0.12f;
-        [SerializeField] private float starvationDamage = 0.2f;
-        [SerializeField, Tooltip("Chapter One: hunger never kills. Health stops here until death is designed.")]
-        private float healthFloor = 4f;
+        [SerializeField, Tooltip("Health lost per second while water is empty: dead from full health in about 6 minutes.")]
+        private float thirstDamage = 0.28f;
+        [SerializeField, Tooltip("Health lost per second while food is empty: dead from full health in about 14 minutes.")]
+        private float hungerDamage = 0.12f;
 
         private float _health, _food, _water;
         private int _lastHealth, _lastFood, _lastWater;
         private float _nextWrite;
         private bool _warnedFood, _warnedWater;
+        private DeathCause _lastDamage = DeathCause.Hunger;
 
         public static SurvivalStats Instance { get; private set; }
 
         public float Health => _health;
         public float Food => _food;
         public float Water => _water;
+
+        /// <summary>True once health has reached zero. Nothing ticks after that.</summary>
+        public bool IsDead { get; private set; }
+
+        /// <summary>Raised once when Jack dies, with the cause. <see cref="DeathScreen"/> listens to this.</summary>
+        public event Action<DeathCause> Died;
+
+        /// <summary>
+        /// Kills Jack outright (or hurts him, if <paramref name="damage"/> is below his health) from outside the survival
+        /// system, e.g. a future captor or hazard: <c>SurvivalStats.Instance.Hurt(100f, DeathCause.Killed("..."))</c>.
+        /// </summary>
+        public void Hurt(float damage, DeathCause cause)
+        {
+            if (IsDead) return;
+            _health = Mathf.Max(0f, _health - damage);
+            _lastDamage = cause;
+            if (_health <= 0f) Die();
+            else { Write(); Changed?.Invoke(); }
+        }
 
         /// <summary>Raised after any value changed noticeably (about every second, and immediately after eating/drinking).</summary>
         public event Action Changed;
@@ -58,6 +80,7 @@ namespace TheWayOut.Jack.Survival
 
         private void Update()
         {
+            if (IsDead) return;
             var story = Services.Get<StoryState>();
             if (story == null) return;
 
@@ -74,8 +97,14 @@ namespace TheWayOut.Jack.Survival
                 _food = Mathf.Max(0f, _food - foodDrain * dt);
                 _water = Mathf.Max(0f, _water - waterDrain * dt);
 
-                if (_food <= 0f || _water <= 0f)
-                    _health = Mathf.Max(healthFloor, _health - starvationDamage * dt);
+                if (_water <= 0f || _food <= 0f)
+                {
+                    // Thirst is the faster killer, so it takes the blame when both are empty.
+                    float damage = (_water <= 0f ? thirstDamage : 0f) + (_food <= 0f ? hungerDamage : 0f);
+                    _lastDamage = _water <= 0f ? DeathCause.Thirst : DeathCause.Hunger;
+                    _health = Mathf.Max(0f, _health - damage * dt);
+                    if (_health <= 0f) { Die(); return; }
+                }
                 else if (_food > 25f && _water > 25f)
                     _health = Mathf.Min(100f, _health + healthRegen * dt);
 
@@ -101,6 +130,15 @@ namespace TheWayOut.Jack.Survival
             if (_water > 30f) _warnedWater = false;
             Write();
             Changed?.Invoke();
+        }
+
+        private void Die()
+        {
+            IsDead = true;
+            _health = 0f;
+            Write();
+            Changed?.Invoke();
+            Died?.Invoke(_lastDamage);
         }
 
         private void Warn()

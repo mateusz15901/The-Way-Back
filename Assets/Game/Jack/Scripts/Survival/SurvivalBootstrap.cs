@@ -27,6 +27,7 @@ namespace TheWayOut.Jack.Survival
             _host = new GameObject("Jack Survival");
             _host.AddComponent<SurvivalStats>();
             _host.AddComponent<SurvivalHud>();
+            _host.AddComponent<DeathScreen>();
             _host.AddComponent<BackpackView>();
         }
     }
