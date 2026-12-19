@@ -4,7 +4,7 @@ using TheWayBack.Core;
 namespace TheWayOut.Jack.Survival
 {
     /// <summary>
-    /// Adds Jack's survival systems (stats, HUD rings, Tab backpack) to every playable segment, so scene 07 needs no
+    /// Adds Jack's survival systems (stats, wrist watch on B, recipe book on N, Tab backpack) to every playable segment, so scene 07 needs no
     /// scene or prefab edits. The objects live only as long as the scene; the values live in the story state
     /// and therefore in saves. Cinematic scenes (Blake, scenes 01 to 06) never get them.
     /// </summary>
@@ -26,7 +26,8 @@ namespace TheWayOut.Jack.Survival
 
             _host = new GameObject("Jack Survival");
             _host.AddComponent<SurvivalStats>();
-            _host.AddComponent<SurvivalHud>();
+            _host.AddComponent<WristWatch>();
+            _host.AddComponent<RecipeBookView>();
             _host.AddComponent<DeathScreen>();
             _host.AddComponent<BackpackView>();
         }

@@ -14,6 +14,7 @@ namespace TheWayBack.Interaction
     }
 
     /// <summary>Static description of one item. Registered in <see cref="ItemCatalog"/>.</summary>
+    [Serializable]
     public sealed class ItemDefinition
     {
         public string Id;
@@ -24,6 +25,8 @@ namespace TheWayBack.Interaction
         public ItemKind Kind;
         /// <summary>Which drawn icon the UI uses: bottle, tin, key, torch, generic.</summary>
         public string Icon = "generic";
+        /// <summary>Optional Resources path to a model/prefab for the 3D preview and later world drops (data only).</summary>
+        public string Model;
         public int MaxStack = 99;
 
         /// <summary>Effect when used, in percent of a full bar. Positive restores.</summary>

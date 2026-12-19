@@ -10,8 +10,9 @@ using TheWayBack.Interaction;
 namespace TheWayOut.Jack.Survival
 {
     /// <summary>
-    /// The backpack: Tab opens a panel with the item grid, a detail pane (eat / drink), Jack's three bars and a
-    /// placeholder crafting row. Opening locks player control (so survival time pauses) and frees the cursor.
+    /// The backpack: Tab opens a panel with the item grid, a detail pane (eat / drink) and a crafting list of the recipes
+    /// Jack knows (the recipes themselves are read in the <see cref="RecipeBookView"/>). No health/food/water bars here: those
+    /// are on Jack's wrist watch (hold B). Opening locks player control (so survival time pauses) and frees the cursor.
     /// Contents come from <see cref="Backpack"/>, which is saved with the story state.
     /// Built in code under its own canvas, so it needs no prefab changes.
     /// </summary>
@@ -35,8 +36,7 @@ namespace TheWayOut.Jack.Survival
         private Image _detailIcon;
         private Text _detailName, _detailKind, _detailBody, _effects, _message, _useLabel;
         private Button _useButton;
-        private Image _foodBar, _waterBar, _healthBar;
-        private Text _foodText, _waterText, _healthText;
+        private readonly List<CraftRow> _craftRows = new List<CraftRow>();
         private string _selectedId;
         private bool _open;
         private int _openedFrame;
@@ -51,6 +51,14 @@ namespace TheWayOut.Jack.Survival
             public Image Icon, Border;
             public Text Count;
             public string ItemId;
+        }
+
+        private class CraftRow
+        {
+            public Button Button;
+            public Image Bg;
+            public Text Name, Needs;
+            public RecipeDefinition Recipe;
         }
 
         public bool IsOpen => _open;
@@ -98,7 +106,6 @@ namespace TheWayOut.Jack.Survival
                              || (pad != null && pad.buttonEast.wasPressedThisFrame);
                 if (close && Time.frameCount != _openedFrame) Close();
                 else if (kb != null && (kb.eKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame)) UseSelected();
-                RefreshBars();
                 return;
             }
 
@@ -246,7 +253,7 @@ namespace TheWayOut.Jack.Survival
                 _useButton.gameObject.SetActive(sel.IsUsable);
                 _useLabel.text = sel.IsUsable ? sel.UseVerb.ToUpperInvariant() : string.Empty;
             }
-            RefreshBars();
+            RefreshCrafting();
         }
 
         private static string EffectsText(ItemDefinition d)
@@ -271,19 +278,38 @@ namespace TheWayOut.Jack.Survival
             }
         }
 
-        private void RefreshBars()
+        private void RefreshCrafting()
         {
-            var s = SurvivalStats.Instance;
-            if (s == null) return;
-            SetBar(_healthBar, _healthText, s.Health);
-            SetBar(_foodBar, _foodText, s.Food);
-            SetBar(_waterBar, _waterText, s.Water);
+            var known = new List<RecipeDefinition>();
+            foreach (var r in RecipeBook.All) if (RecipeBook.IsUnlocked(r)) known.Add(r);
+            for (int i = 0; i < _craftRows.Count; i++)
+            {
+                var row = _craftRows[i];
+                row.Recipe = i < known.Count ? known[i] : null;
+                row.Button.gameObject.SetActive(row.Recipe != null);
+                if (row.Recipe == null) continue;
+                bool can = RecipeBook.CanCraft(row.Recipe);
+                var res = ItemCatalog.Get(row.Recipe.ResultItem);
+                row.Name.text = (res != null ? res.DisplayName : row.Recipe.Name).ToUpperInvariant();
+                var parts = new List<string>();
+                foreach (var ing in row.Recipe.Ingredients)
+                {
+                    var d = ItemCatalog.Get(ing.Item);
+                    parts.Add((d != null ? d.DisplayName : ing.Item) + " " + Backpack.Count(ing.Item) + "/" + ing.Count);
+                }
+                row.Needs.text = string.Join(", ", parts);
+                row.Button.interactable = can;
+                row.Name.color = can ? Ink : Dim;
+            }
         }
 
-        private static void SetBar(Image fill, Text label, float value)
+        private void OnCraft(CraftRow row)
         {
-            fill.fillAmount = Mathf.Clamp01(value / 100f);
-            label.text = Mathf.RoundToInt(value).ToString();
+            if (row.Recipe == null || !RecipeBook.Craft(row.Recipe)) return;
+            var res = ItemCatalog.Get(row.Recipe.ResultItem);
+            _message.text = "You make: " + (res != null ? res.DisplayName : row.Recipe.Name) + ".";
+            _message.color = Ink;
+            Refresh();
         }
 
         // ------------------------------------------------------------------ building the UI
@@ -336,14 +362,10 @@ namespace TheWayOut.Jack.Survival
                 _slots.Add(BuildSlot(font, round, 44 + col * (SlotSize + SlotGap), 136 + row * (SlotSize + SlotGap)));
             }
 
-            // Crafting (placeholder).
-            float cy = 136 + 3 * (SlotSize + SlotGap) + 26;
-            Label(_panel, font, "CRAFTING", 18, FontStyle.Normal, Dim, 44, cy - 32, 300, 24, TextAnchor.MiddleLeft);
-            for (int i = 0; i < 2; i++) Frame(round, 44 + i * 88f, cy, 78f);
-            Label(_panel, font, "+", 26, FontStyle.Bold, Dim, 44 + 78f, cy + 20, 10, 40, TextAnchor.MiddleCenter);
-            Label(_panel, font, ">", 30, FontStyle.Bold, Dim, 44 + 176f, cy + 18, 40, 40, TextAnchor.MiddleCenter);
-            Frame(round, 44 + 224f, cy, 78f);
-            Label(_panel, font, "Crafting is not ready yet.\nFind more to make more.", 18, FontStyle.Italic, Dim, 44 + 326f, cy + 8, 300, 64, TextAnchor.MiddleLeft);
+            // Crafting: the recipes Jack knows, makeable ones lit. Recipes are read in the book (hold N).
+            float cy = 136 + 3 * (SlotSize + SlotGap) + 14;
+            Label(_panel, font, "CRAFTING   (recipes: hold N)", 18, FontStyle.Normal, Dim, 44, cy - 26, 460, 24, TextAnchor.MiddleLeft);
+            for (int i = 0; i < 2; i++) _craftRows.Add(BuildCraftRow(font, round, 44, cy + 4 + i * 54));
 
             // Detail pane.
             float dx = 570f;
@@ -375,12 +397,6 @@ namespace TheWayOut.Jack.Survival
 
             _message = Label(_panel, font, "", 20, FontStyle.Italic, Ink, dx, 428, 540, 80, TextAnchor.UpperLeft);
             _message.horizontalOverflow = HorizontalWrapMode.Wrap;
-
-            // Vitals.
-            Rule(_panel, dx, 522, 560);
-            _healthBar = VitalRow(font, round, "HEALTH", dx, 540, new Color(0.78f, 0.16f, 0.14f), out _healthText);
-            _foodBar = VitalRow(font, round, "FOOD", dx, 584, new Color(0.84f, 0.58f, 0.22f), out _foodText);
-            _waterBar = VitalRow(font, round, "WATER", dx, 628, new Color(0.3f, 0.62f, 0.86f), out _waterText);
         }
 
         private SlotUi BuildSlot(Font font, Sprite round, float x, float y)
@@ -417,26 +433,23 @@ namespace TheWayOut.Jack.Survival
             return slot;
         }
 
-        private void Frame(Sprite round, float x, float y, float size)
+        private CraftRow BuildCraftRow(Font font, Sprite round, float x, float y)
         {
-            var f = Img(_panel, "Craft Slot", round, new Color(1f, 1f, 1f, 0.04f));
-            f.type = Image.Type.Sliced;
-            Place(f.rectTransform, x, y, size, size);
-        }
-
-        private Image VitalRow(Font font, Sprite round, string name, float x, float y, Color colour, out Text value)
-        {
-            Label(_panel, font, name, 17, FontStyle.Normal, Dim, x, y, 110, 28, TextAnchor.MiddleLeft);
-            var track = Img(_panel, name + " Track", round, new Color(1f, 1f, 1f, 0.08f));
-            track.type = Image.Type.Sliced;
-            Place(track.rectTransform, x + 120, y + 6, 360, 16);
-            var fill = Img(track.rectTransform, name + " Fill", null, colour);
-            fill.type = Image.Type.Filled;
-            fill.fillMethod = Image.FillMethod.Horizontal;
-            fill.fillAmount = 1f;
-            Stretch(fill.rectTransform);
-            value = Label(_panel, font, "", 18, FontStyle.Bold, Ink, x + 490, y, 70, 28, TextAnchor.MiddleLeft);
-            return fill;
+            var go = new GameObject("Craft Row", typeof(RectTransform), typeof(Image), typeof(Button));
+            var rt = (RectTransform)go.transform;
+            rt.SetParent(_panel, false);
+            Place(rt, x, y, 4 * SlotSize + 3 * SlotGap, 48);
+            var img = go.GetComponent<Image>();
+            img.sprite = round; img.type = Image.Type.Sliced; img.color = Color.white;
+            var button = go.GetComponent<Button>();
+            button.targetGraphic = img;
+            button.colors = Colors(SlotNormal, SlotHover, new Color(1f, 1f, 1f, 0.22f));
+            button.navigation = new Navigation { mode = Navigation.Mode.None };
+            var row = new CraftRow { Button = button, Bg = img };
+            row.Name = Label(rt, font, "", 20, FontStyle.Bold, Ink, 14, 0, 190, 48, TextAnchor.MiddleLeft);
+            row.Needs = Label(rt, font, "", 16, FontStyle.Normal, Dim, 210, 0, 4 * SlotSize + 3 * SlotGap - 220, 48, TextAnchor.MiddleLeft);
+            button.onClick.AddListener(() => OnCraft(row));
+            return row;
         }
 
         // ---- tiny UI helpers (top-left origin, y grows downward)
