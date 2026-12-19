@@ -47,7 +47,7 @@ namespace TheWayBack.Interaction
             {
                 // Pockets are full (or this stack is): leave it where it is.
                 HasBeenUsed = false;
-                EventBus<HintRequested>.Raise(new HintRequested(Backpack.Count(itemId) > 0 ? "I can't carry any more of those." : "My pockets are full."));
+                EventBus<HintRequested>.Raise(new HintRequested(Backpack.Count(itemId) > 0 ? "I can't carry any more of those." : "My bag is full."));
                 return;
             }
 

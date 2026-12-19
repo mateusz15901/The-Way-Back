@@ -8,7 +8,7 @@ namespace TheWayOut.Jack.Survival
     [System.Serializable]
     public sealed class RecipeIngredient { public string Item; public int Count = 1; }
 
-    /// <summary>One crafting recipe. Shown in the recipe book, crafted from the pockets view (Tab).</summary>
+    /// <summary>One crafting recipe. Shown in the recipe book, crafted from the rucksack (Tab).</summary>
     [System.Serializable]
     public sealed class RecipeDefinition
     {

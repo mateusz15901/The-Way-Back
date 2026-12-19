@@ -29,6 +29,14 @@ namespace TheWayBack.Interaction
         public string Model;
         public int MaxStack = 99;
 
+        /// <summary>
+        /// Where the 3D rucksack carries it. "" = inside (the default); "side" = standing in a side bottle pocket, "front" = in the front pocket's mouth,
+        /// "strap" = lashed across the front webbing. Only 2 items fit each outside place; the rest go inside. Data only, set it in the items JSON.
+        /// </summary>
+        public string Carry = "";
+        /// <summary>Scales the 3D model in the rucksack view (1 = real size). The model is looked up at <see cref="Model"/>, else "TheWayOut/Backpack/Items/&lt;Id&gt;".</summary>
+        public float ModelScale = 1f;
+
         /// <summary>Effect when used, in percent of a full bar. Positive restores.</summary>
         public float Food, Water, Health;
         /// <summary>"Eat", "Drink", or null if the item cannot be used.</summary>

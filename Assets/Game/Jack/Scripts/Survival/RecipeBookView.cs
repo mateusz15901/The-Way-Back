@@ -15,8 +15,8 @@ namespace TheWayOut.Jack.Survival
     /// full, locked ones as a hint). Pick a section by clicking a band or tab, or turn pages with the mouse wheel, Q/E, A/D or
     /// the number keys (0 = index). Close it with N again, Escape, or a click anywhere outside the book.
     /// The page text is a world-space canvas lying on the book's pages.
-    /// Opening it freezes control (like the pockets view) and frees the cursor so tabs can be clicked.
-    /// Crafting itself happens in the pockets view (Tab); the book only teaches.
+    /// Opening it freezes control (like the rucksack view) and frees the cursor so tabs can be clicked.
+    /// Crafting itself happens in the rucksack (Tab); the book only teaches.
     /// </summary>
     [DefaultExecutionOrder(-40)]
     public class RecipeBookView : MonoBehaviour
@@ -44,8 +44,8 @@ namespace TheWayOut.Jack.Survival
                 "Tap B and look at your watch. It shows three bars: health, food, water.\n\n" +
                 "Health comes back slowly while food and water are both above a quarter. Let either run dry and it drains instead.\n\n" +
                 "The bars blink when they are nearly gone. Take that seriously." },
-            new Page { Title = "Your pockets", Body =
-                "You have no bag, only your pockets: four of them, one kind of thing in each. Tab turns them out. Click an item, turn it over in your hands, and press E to eat, drink or use it.\n\n" +
+            new Page { Title = "Your rucksack", Body =
+                "You carry a black rucksack. Tab brings it up in front of you; open it, pick through what is inside with A and D, and press E to eat, drink or use it.\n\n" +
                 "Anything you can make from what you carry is listed under Make. The recipes themselves are kept here, in the book.\n\n" +
                 "Pick up everything useful. Doors and drawers hide more than they show." },
             new Page { Title = "Recipes", IsRecipes = true },
