@@ -41,12 +41,48 @@ namespace TheWayBack.Interaction
                 Description = "Baked beans in tomato sauce. Heavy, filling.",
                 UseMessage = "You eat the beans with your fingers. Not pleasant. It helps."
             },
+            new ItemDefinition
+            {
+                Id = "cloth_rag", DisplayName = "Strip of cloth", PromptName = "strip of cloth", Kind = ItemKind.Material, Icon = "generic", MaxStack = 12,
+                Description = "Torn from something old. Dry, mostly clean."
+            },
+            new ItemDefinition
+            {
+                Id = "stick", DisplayName = "Straight stick", PromptName = "stick", Kind = ItemKind.Material, Icon = "generic", MaxStack = 12,
+                Description = "Straight and about as long as a forearm."
+            },
+            new ItemDefinition
+            {
+                Id = "bandage", DisplayName = "Bandage", PromptName = "bandage", Kind = ItemKind.Consumable, Icon = "generic", MaxStack = 6,
+                Health = 25f, UseVerb = "Bandage up", Description = "Cloth wound tight. Stops the worst of it.",
+                UseMessage = "You bind the wound as tight as you can stand."
+            },
+            new ItemDefinition
+            {
+                Id = "splint", DisplayName = "Splint", PromptName = "splint", Kind = ItemKind.Consumable, Icon = "generic", MaxStack = 3,
+                Health = 15f, UseVerb = "Use", Description = "Two sticks and cloth. Keeps a limb from moving.",
+                UseMessage = "It holds. It hurts less."
+            },
         };
 
         private static readonly Dictionary<string, ItemDefinition> ById = BuildIndex();
 
+        [System.Serializable]
+        private class ItemFile { public List<ItemDefinition> items = new List<ItemDefinition>(); }
+
+        /// <summary>
+        /// Items from the list above, plus every <c>Resources/TheWayOut/Items/*.json</c> file ({"items":[{...}]}, same fields
+        /// as <see cref="ItemDefinition"/>). To add sticks, rocks and so on, add a JSON entry: no code change needed.
+        /// </summary>
         private static Dictionary<string, ItemDefinition> BuildIndex()
         {
+            foreach (var asset in UnityEngine.Resources.LoadAll<UnityEngine.TextAsset>("TheWayOut/Items"))
+            {
+                var file = UnityEngine.JsonUtility.FromJson<ItemFile>(asset.text);
+                if (file == null) continue;
+                foreach (var item in file.items)
+                    if (!string.IsNullOrEmpty(item.Id) && !Items.Exists(i => i.Id == item.Id)) Items.Add(item);
+            }
             var map = new Dictionary<string, ItemDefinition>();
             foreach (var item in Items) map[item.Id] = item;
             return map;
