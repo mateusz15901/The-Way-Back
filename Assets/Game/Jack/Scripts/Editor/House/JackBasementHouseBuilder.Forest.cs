@@ -358,6 +358,8 @@ namespace TheWayOut.Jack.EditorTools
                         height: byHeight ? size : 0f, longest: byHeight ? 0f : size, collider: collider, extraYaw: R() * 360f);
                     if (go == null) return;
                     if (swap != null) foreach (var rr in go.GetComponentsInChildren<Renderer>()) { var m = rr.sharedMaterials; for (int i = 0; i < m.Length; i++) m[i] = swap; rr.sharedMaterials = m; }
+                    // Small walk-through clutter (ferns, twigs) casts no moon shadow: at a low moon those shadows were long black blots.
+                    if (!collider) foreach (var rr in go.GetComponentsInChildren<Renderer>()) rr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                     if (tiltToGround)
                     {
                         Vector3 nrm = _terrain != null ? _terrain.terrainData.GetInterpolatedNormal(

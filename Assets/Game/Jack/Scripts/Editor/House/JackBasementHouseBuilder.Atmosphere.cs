@@ -46,13 +46,13 @@ namespace TheWayOut.Jack.EditorTools
                 AssetDatabase.CreateAsset(m, path);
             }
             m.SetTexture("_MainTex", tex);
-            m.SetFloat("_Exposure", 0.06f);
+            m.SetFloat("_Exposure", 0.35f);   // calibrated from test renders: stars show, tree tops stand dark against the sky
             m.SetFloat("_Rotation", 0f);
             m.SetFloat("_Mapping", 1f);        // latitude-longitude
             m.SetFloat("_ImageType", 0f);      // 360 degrees
             EditorUtility.SetDirty(m);
             RenderSettings.skybox = m;
-            RenderSettings.fogColor = new Color(0.105f, 0.12f, 0.145f);   // the panorama's horizon at this exposure
+            RenderSettings.fogColor = new Color(0.105f, 0.12f, 0.145f);   // a little darker than the horizon, so far trees fade but keep their outline
         }
 
         // ------------------------------------------------------------------ ground mist

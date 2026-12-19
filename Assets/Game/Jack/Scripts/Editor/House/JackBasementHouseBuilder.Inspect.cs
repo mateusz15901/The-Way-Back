@@ -188,31 +188,37 @@ namespace TheWayOut.Jack.EditorTools
                 float exposure = sky.HasProperty("_Exposure") ? sky.GetFloat("_Exposure") : -1f;
                 report.AppendLine($"  sky: {sky.name} shader={sky.shader.name} supported={sky.shader.isSupported} tex={texInfo} exposure={exposure} fog={RenderSettings.fogColor}");
             }
-            if (sky != null && sky.HasProperty("_Exposure"))
+            // Diagnostics for the dark blots on the forest floor: the track view with ferns hidden, then with moon shadows off.
+            lamp.enabled = false;
+            SetPost(cam, true);
+            var ferns = new List<GameObject>();
+            foreach (var t in Object.FindObjectsByType<Transform>(FindObjectsSortMode.None))
+                if (t.name.StartsWith("fern_02") && t.parent != null && !t.parent.name.StartsWith("fern_02")) ferns.Add(t.gameObject);
+            Light moon = null;
+            foreach (var l in Object.FindObjectsByType<Light>(FindObjectsSortMode.None)) if (l.type == LightType.Directional) moon = l;
+            report.AppendLine($"  diag: {ferns.Count} fern clumps, moon={(moon != null ? moon.name : "none")}");
+            foreach (string diag in new[] { "noferns", "noshadows" })
             {
-                float keep = sky.GetFloat("_Exposure");
-                lamp.enabled = false;
-                SetPost(cam, true);
-                foreach (float x in new[] { 0.02f, 0.06f, 0.2f, 0.6f })
+                foreach (var f in ferns) f.SetActive(diag != "noferns");
+                var keepShadows = moon != null ? moon.shadows : LightShadows.None;
+                if (moon != null && diag == "noshadows") moon.shadows = LightShadows.None;
+                foreach (var (sname, eye, at) in Shots)
                 {
-                    sky.SetFloat("_Exposure", x);
-                    foreach (var (sname, eye, at) in Shots)
-                    {
-                        if (!sname.StartsWith("26") && !sname.StartsWith("23")) continue;
-                        Vector3 e = Warp(eye), a = Warp(at);
-                        if (_terrain != null) { e.y = Ground(e.x, e.z) + eye.y; a.y = Ground(a.x, a.z) + at.y; }
-                        go.transform.position = e;
-                        go.transform.rotation = Quaternion.LookRotation(a - e, Vector3.up);
-                        cam.Render();
-                        RenderTexture.active = rt;
-                        tex.ReadPixels(new Rect(0, 0, 1280, 720), 0, 0);
-                        tex.Apply();
-                        RenderTexture.active = null;
-                        File.WriteAllBytes(Path.Combine(outDir, $"sky_{sname.Substring(0, 2)}_x{x:0.00}.jpg"), tex.EncodeToJPG(80));
-                    }
+                    if (!sname.StartsWith("23") && !sname.StartsWith("21")) continue;
+                    Vector3 e = Warp(eye), a = Warp(at);
+                    if (_terrain != null) { e.y = Ground(e.x, e.z) + eye.y; a.y = Ground(a.x, a.z) + at.y; }
+                    go.transform.position = e;
+                    go.transform.rotation = Quaternion.LookRotation(a - e, Vector3.up);
+                    cam.Render();
+                    RenderTexture.active = rt;
+                    tex.ReadPixels(new Rect(0, 0, 1280, 720), 0, 0);
+                    tex.Apply();
+                    RenderTexture.active = null;
+                    File.WriteAllBytes(Path.Combine(outDir, $"diag_{sname.Substring(0, 2)}_{diag}.jpg"), tex.EncodeToJPG(80));
                 }
-                sky.SetFloat("_Exposure", keep);
+                if (moon != null) moon.shadows = keepShadows;
             }
+            foreach (var f in ferns) f.SetActive(true);
             cam.targetTexture = null;
             Object.DestroyImmediate(rt);
             Object.DestroyImmediate(go);
