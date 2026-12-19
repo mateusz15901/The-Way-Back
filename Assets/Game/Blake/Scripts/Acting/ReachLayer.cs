@@ -79,6 +79,11 @@ namespace TheWayOut.Blake.Acting
             Vector3 dir = point - shoulder;
             Vector3 wrist = dir.sqrMagnitude > 1e-6f ? point - dir.normalized * handLength : point;
             ArmIK.Solve(upper, lower, hand, wrist, ElbowPole(actor, rightHand), w);
+
+            // Palm down on the target, fingers pointing the way the arm reaches (flattened a little so the wrist stays straight).
+            Vector3 fingers = Vector3.ProjectOnPlane(point - wrist, Vector3.up);
+            if (fingers.sqrMagnitude < 1e-6f) fingers = Vector3.ProjectOnPlane(point - shoulder, Vector3.up);
+            actor.OrientHand(rightHand, Vector3.down, fingers + Vector3.down * 0.15f, w);
         }
 
         private void OnTap(Vector3 at, CharacterActor actor)

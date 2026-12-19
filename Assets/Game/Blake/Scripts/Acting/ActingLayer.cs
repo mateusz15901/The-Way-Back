@@ -14,10 +14,13 @@ namespace TheWayOut.Blake.Acting
         public abstract void Apply(CharacterActor actor, double time);
 
         /// <summary>Elbow pole point for an arm: out to the side, down and a little back.</summary>
-        protected static Vector3 ElbowPole(CharacterActor actor, bool right)
+        [Tooltip("How far out to the side the elbow is pushed (keeps the arm clear of the chest).")]
+        public float elbowOut = 0.6f;
+
+        protected Vector3 ElbowPole(CharacterActor actor, bool right)
         {
             var shoulder = actor.UpperArm(right);
-            Vector3 local = new Vector3(right ? 0.6f : -0.6f, -0.6f, -0.35f);
+            Vector3 local = new Vector3(right ? elbowOut : -elbowOut, -0.6f, -0.35f);
             return (shoulder != null ? shoulder.position : actor.transform.position) + actor.transform.TransformDirection(local);
         }
     }

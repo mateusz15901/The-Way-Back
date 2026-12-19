@@ -17,6 +17,8 @@ namespace TheWayOut.Blake.Acting
         [Range(0f, 70f)] public float leanDegrees;
         [Range(0f, 1f)] public float lookWeight = 1f;
         [Range(10f, 90f)] public float maxHeadTurn = 55f;
+        [Range(0f, 60f), Tooltip("The head never looks further below the horizon than this (keeps the face up and the hair off it).")]
+        public float maxLookDown = 18f;
 
         public override void Apply(CharacterActor actor, double time)
         {
@@ -33,7 +35,7 @@ namespace TheWayOut.Blake.Acting
                 float alt = alternateWhen.Weight(time);
                 point = Vector3.Lerp(point, alternateTarget.position, alt);
             }
-            actor.LookAt(point, w * lookWeight, maxHeadTurn);
+            actor.LookAt(point, w * lookWeight, maxHeadTurn, maxLookDown);
         }
     }
 }

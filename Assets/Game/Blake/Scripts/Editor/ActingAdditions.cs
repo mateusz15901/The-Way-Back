@@ -29,7 +29,9 @@ namespace TheWayOut.Blake.EditorTools
     {
         private const string MaterialFolder = "Assets/Game/Blake/Art/Generated/Materials";
         /// <summary>The model is drawn this much narrower side to side (the doctor's shoulders were very wide).</summary>
-        private const float DoctorWidth = 0.88f;
+        private const float DoctorWidth = 0.94f;
+        /// <summary>The laptop is turned this much (degrees) so the camera sees the lid at an angle and her hands beside it.</summary>
+        private const float LaptopYaw = 28f;
 
         static ActingAdditions()
         {
@@ -110,12 +112,16 @@ namespace TheWayOut.Blake.EditorTools
                 // The nurse stands closer in against the bed rail so she can reach his hand over it.
                 var hand = BuildBlakeHand(root, new Vector3(0.3f, 0.72f, 0f));
                 Place(nurse, new Vector3(0.66f, 0f, -0.05f), hand.grasp.position);
+                // The tablet she carries would be in the hand that takes his: she has put it down.
+                foreach (var r in nurse.GetComponentsInChildren<Renderer>(true))
+                    if (r.name.Contains("Tablet")) r.gameObject.SetActive(false);
 
                 // Hold from her asking until just after she says she has no news (lines 2..4 of DLG_04_Hospital).
                 float hold = HoldSeconds();
-                var holdFilter = new CueFilter("nurse", "squeeze my hand", 0f, hold, 0.9f, 1.0f);
+                // She reaches in and takes his hand BEFORE she asks (contact about 0.5 s before the line starts).
+                var holdFilter = new CueFilter("nurse", "squeeze my hand", -1.8f, hold, 1.3f, 1.0f);
 
-                hand.prop.holdWhen = new CueFilter("nurse", "squeeze my hand", 0.5f, hold, 0.8f, 0.9f);
+                hand.prop.holdWhen = new CueFilter("nurse", "squeeze my hand", -1.3f, hold, 1.0f, 0.9f);
 
                 nurse.gameObject.AddComponent<CharacterActor>();
                 var lean = nurse.gameObject.AddComponent<LeanLookLayer>();
@@ -123,7 +129,7 @@ namespace TheWayOut.Blake.EditorTools
                 lean.lookTarget = camera.transform;
                 lean.alternateTarget = hand.grasp;
                 // While he squeezes she looks down at the hand instead of his face.
-                lean.alternateWhen = new CueFilter("nurse", "squeeze my hand", 2.0f, hold - 1.0f, 0.5f, 0.7f);
+                lean.alternateWhen = new CueFilter("nurse", "squeeze my hand", 0.2f, hold - 1.0f, 0.5f, 0.7f);
                 lean.leanTarget = hand.grasp;
                 lean.leanDegrees = 24f;
                 lean.lookWeight = 0.9f;
@@ -139,7 +145,7 @@ namespace TheWayOut.Blake.EditorTools
 
             foreach (var t in AllSceneTransforms())
             {
-                if (!(t.name == "Doctor")) continue;
+                if (t.name != "Doctor" || (t.parent != null && t.parent.name == "Model")) continue;
                 t.gameObject.AddComponent<CharacterActor>();
                 var look = t.gameObject.AddComponent<LeanLookLayer>();
                 look.when = CueFilter.Always(1.5f);
@@ -153,44 +159,98 @@ namespace TheWayOut.Blake.EditorTools
 
         private struct BlakeHand { public HandSqueezeProp prop; public Transform grasp; }
 
+        private const string BlakeModel = "Assets/_Project/Art/Models/Characters/Blake/Blake.fbx";
+
         /// <summary>
-        /// Blake's right hand, palm up, fingers pointing away from him, as seen from the pillow: forearm, palm, four two-joint
-        /// fingers and a thumb made of simple shapes (skin material). It sits just below the bottom of the frame until lifted.
+        /// Blake's right arm as a real human arm: the Blake model cloned, its body mesh trimmed to the triangles that belong to the
+        /// right arm (upper arm to fingertips; everything else, hair, eyes and clothes is dropped), and its bones posed by
+        /// <see cref="HandSqueezeProp"/>. The curl axes of the finger bones are found numerically here, in the baked pose.
         /// </summary>
         private static BlakeHand BuildBlakeHand(Transform parent, Vector3 position)
         {
-            var skin = PlaceholderArtGenerator.Load("M_Skin");
-            var hand = Group(parent, "Blake's Hand (right)", position).transform;
-            Box(hand, "Palm", new Vector3(0f, 0.011f, 0.05f), new Vector3(0.085f, 0.022f, 0.09f), skin, collider: false);
-            Primitive(PrimitiveType.Cylinder, hand, "Forearm", new Vector3(0f, -0.005f, -0.14f), new Vector3(0.058f, 0.14f, 0.052f), skin,
-                new Vector3(82f, 0f, 0f), false);
-
-            var knuckles = new List<Transform>();
-            var middles = new List<Transform>();
-            float[] xs = { -0.032f, -0.011f, 0.011f, 0.032f };
-            float[] len = { 0.034f, 0.04f, 0.037f, 0.031f };
-            for (int i = 0; i < xs.Length; i++)
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>(BlakeModel);
+            var holder = Group(parent, "Blake's Right Arm", Vector3.zero).transform;
+            if (model == null)
             {
-                var k = Group(hand, $"Finger {i + 1} knuckle", new Vector3(xs[i], 0.011f, 0.095f)).transform;
-                Box(k, "Segment 1", new Vector3(0f, 0f, len[i] * 0.5f), new Vector3(0.0165f, 0.016f, len[i]), skin, collider: false);
-                var m = Group(k, "Middle joint", new Vector3(0f, 0f, len[i])).transform;
-                Box(m, "Segment 2", new Vector3(0f, 0f, len[i] * 0.45f), new Vector3(0.0155f, 0.0145f, len[i] * 0.9f), skin, collider: false);
-                knuckles.Add(k);
-                middles.Add(m);
+                Debug.LogWarning("[Acting] Blake model missing; Blake's hand is not built.");
+                return new BlakeHand { prop = holder.gameObject.AddComponent<HandSqueezeProp>(), grasp = Group(holder, "Grasp", position).transform };
             }
-            var thumb = Group(hand, "Thumb", new Vector3(0.047f, 0.011f, 0.02f)).transform;
-            thumb.localRotation = Quaternion.Euler(0f, 30f, 0f);
-            Box(thumb, "Segment 1", new Vector3(0f, 0f, 0.018f), new Vector3(0.02f, 0.018f, 0.036f), skin, collider: false);
-            var tip = Group(thumb, "Tip", new Vector3(0f, 0f, 0.036f)).transform;
-            Box(tip, "Segment 2", new Vector3(0f, 0f, 0.015f), new Vector3(0.018f, 0.016f, 0.03f), skin, collider: false);
 
-            var grasp = Group(hand, "Grasp (nurse's palm lands here)", new Vector3(0f, 0.034f, 0.05f)).transform;
+            var inst = Object.Instantiate(model, holder);
+            inst.name = "Blake (arm only)";
+            var animator = inst.GetComponent<Animator>();
+            if (animator != null) Object.DestroyImmediate(animator);
 
-            var prop = hand.gameObject.AddComponent<HandSqueezeProp>();
-            prop.knuckles = knuckles.ToArray();
-            prop.middleJoints = middles.ToArray();
-            prop.thumb = thumb;
-            prop.liftHeight = 0.22f;
+            var bones = new Dictionary<string, Transform>();
+            foreach (var t in inst.GetComponentsInChildren<Transform>(true)) bones[t.name.ToLowerInvariant()] = t;
+            Transform B(string n) => bones.TryGetValue(n, out var t) ? t : null;
+            var upper = B("upperarm_r"); var lower = B("lowerarm_r"); var hand = B("hand_r");
+
+            // Put the arm in place: shoulder behind the bed camera, hand lying on the blanket in front of it.
+            Vector3 shoulder = new Vector3(0.2f, position.y + 0.02f, -0.62f);
+            inst.transform.position += shoulder - upper.position;
+
+            // Keep only the right-arm triangles of the body mesh.
+            var armBones = new HashSet<Transform>();
+            foreach (var t in upper.GetComponentsInChildren<Transform>(true)) armBones.Add(t);
+            ProjectPaths.EnsureFolder("Assets/Game/Blake/Art/Generated/Meshes");
+            foreach (var smr in inst.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                if (!smr.name.EndsWith("_Body")) { Object.DestroyImmediate(smr.gameObject); continue; }
+                var src = smr.sharedMesh;
+                var weights = src.boneWeights;
+                var smrBones = smr.bones;
+                bool InArm(int v)
+                {
+                    var w = weights[v];
+                    int b = w.boneIndex0;
+                    float best = w.weight0;
+                    if (w.weight1 > best) { best = w.weight1; b = w.boneIndex1; }
+                    if (w.weight2 > best) { best = w.weight2; b = w.boneIndex2; }
+                    return b >= 0 && b < smrBones.Length && smrBones[b] != null && armBones.Contains(smrBones[b]);
+                }
+                var mesh = Object.Instantiate(src);
+                mesh.name = "BlakeRightArm";
+                var tris = src.GetTriangles(0);
+                var keep = new List<int>();
+                for (int i = 0; i < tris.Length; i += 3)
+                    if (InArm(tris[i]) && InArm(tris[i + 1]) && InArm(tris[i + 2])) { keep.Add(tris[i]); keep.Add(tris[i + 1]); keep.Add(tris[i + 2]); }
+                mesh.subMeshCount = 1;
+                mesh.SetTriangles(keep, 0);
+                string path = "Assets/Game/Blake/Art/Generated/Meshes/BlakeRightArm.asset";
+                AssetDatabase.DeleteAsset(path);
+                AssetDatabase.CreateAsset(mesh, path);
+                smr.sharedMesh = mesh;
+                smr.updateWhenOffscreen = true;
+                smr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+
+            // Frame, curl axes, wrists.
+            Vector3 bodyCentre = B("spine_01").position;
+            HandRig.Measure(hand, B("middle_01_r"), bodyCentre, out var palmLocal, out var fingerLocal);
+            // Calibrate in the final (palm up) pose frame: palm direction in world at rest is what the measure gave.
+            Vector3 palmWorld = hand.TransformDirection(palmLocal);
+            var fingerBones = new List<Transform>();
+            var axes = new List<Vector3>();
+            foreach (var finger in new[] { "index", "middle", "ring", "pinky", "thumb" })
+            {
+                var chain = new[] { B(finger + "_01_r"), B(finger + "_02_r"), B(finger + "_03_r") };
+                if (chain[0] == null || chain[1] == null || chain[2] == null) { Debug.LogWarning("[Acting] Missing finger bones for " + finger); return new BlakeHand { prop = holder.gameObject.AddComponent<HandSqueezeProp>(), grasp = Group(holder, "Grasp", position).transform }; }
+                var a = HandRig.CalibrateCurl(chain, palmWorld);
+                fingerBones.AddRange(chain);
+                axes.AddRange(a);
+            }
+
+            var prop = holder.gameObject.AddComponent<HandSqueezeProp>();
+            prop.upper = upper; prop.lower = lower; prop.hand = hand;
+            prop.fingerBones = fingerBones.ToArray();
+            prop.curlAxes = axes.ToArray();
+            prop.palmLocal = palmLocal; prop.fingerLocal = fingerLocal;
+            prop.restWrist = new Vector3(position.x, position.y + 0.02f, -0.12f);
+            prop.liftedWrist = prop.restWrist + new Vector3(0f, 0.1f, 0.02f);
+            prop.elbowPole = shoulder + new Vector3(0.5f, -0.6f, -0.2f);
+            var grasp = Group(holder, "Grasp (nurse's palm lands here)", prop.restWrist).transform;
+            prop.grasp = grasp;
             return new BlakeHand { prop = prop, grasp = grasp };
         }
 
@@ -231,7 +291,7 @@ namespace TheWayOut.Blake.EditorTools
                         t.position = new Vector3(t.position.x, t.position.y, 0.62f);
                 }
                 moreno.position = new Vector3(moreno.position.x, moreno.position.y, 0.72f);
-                keys = BuildLaptop(root, new Vector3(0.45f, 0.76f, 0.1f));
+                keys = BuildLaptop(root, new Vector3(0.40f, 0.76f, 0.14f));
             }
 
             if (moreno != null && keys != null)
@@ -243,17 +303,20 @@ namespace TheWayOut.Blake.EditorTools
                 look.alternateTarget = camera != null ? camera.transform : null;
                 look.alternateWhen = new CueFilter("dc_moreno", "", -0.2f, 0.8f, 0.4f, 0.8f);
                 look.leanTarget = keys;
-                look.leanDegrees = 14f;
-                look.lookWeight = 0.85f;
+                look.leanDegrees = 6f;
+                look.maxLookDown = 10f;
+                look.lookWeight = 0.7f;
 
                 var typing = moreno.gameObject.AddComponent<TypingLayer>();
                 typing.keys = keys;
+                typing.elbowOut = 0.95f;
                 // She types up everything Blake says, a beat after he starts.
                 typing.typingWhen = new CueFilter("blake", "", 0.35f, 0.7f, 0.5f, 0.9f);
 
                 var talk = moreno.gameObject.AddComponent<TalkGestureLayer>();   // after the typing: lifts her hands off the keys
                 talk.when = new CueFilter("dc_moreno", "", -0.1f, 0.4f, 0.5f, 0.8f);
-                talk.amplitude = 1.1f;
+                talk.amplitude = 0.9f;
+                talk.elbowOut = 0.95f;
             }
 
             if (hale != null)
@@ -277,11 +340,11 @@ namespace TheWayOut.Blake.EditorTools
         private static Transform BuildLaptop(Transform parent, Vector3 position)
         {
             ProjectPaths.EnsureFolder(MaterialFolder);
-            var plastic = PlaceholderArtGenerator.Load("M_Plastic");
+            var plastic = GetOrCreateUnlit("M_Blake_LaptopShell", new Color(0.46f, 0.47f, 0.5f));
             var dark = GetOrCreateUnlit("M_Blake_LaptopKeys", new Color(0.05f, 0.05f, 0.055f));
-            var screen = GetOrCreateUnlit("M_Blake_LaptopScreen", new Color(0.62f, 0.78f, 0.95f));
+            var screen = GetOrCreateEmissive("M_Blake_LaptopScreen2", new Color(0.62f, 0.78f, 0.95f));
 
-            var laptop = Group(parent, "Laptop (DC Moreno)", position).transform;
+            var laptop = Group(parent, "Laptop (DC Moreno)", position, LaptopYaw).transform;
             Box(laptop, "Base", new Vector3(0f, 0.008f, 0.11f), new Vector3(0.32f, 0.016f, 0.22f), plastic, collider: false);
             var keys = Group(laptop, "Keyboard", new Vector3(0f, 0.0175f, 0.125f)).transform;
             Box(keys, "Keys", Vector3.zero, new Vector3(0.28f, 0.002f, 0.13f), dark, collider: false);
@@ -305,13 +368,13 @@ namespace TheWayOut.Blake.EditorTools
 
         // ------------------------------------------------------------------ helpers
 
-        /// <summary>Squeezes the model's width (shoulders and all): a 12% narrower doctor.</summary>
+        /// <summary>Scales the doctor down evenly (6% smaller, so narrower shoulders too). Never non-uniformly: that skews rotated arm bones.</summary>
         private static void NarrowShoulders(Transform person, float widthScale)
         {
             var model = person.Find("Model");
             if (model == null) return;
             var s = model.localScale;
-            model.localScale = new Vector3(Mathf.Abs(s.x) > 0.001f ? widthScale : s.x, s.y, s.z);
+            model.localScale = s * widthScale;   // uniform: a non-uniform scale above rotated bones skews every arm pose
         }
 
         /// <summary>Moves a person and turns them to face a point (yaw only).</summary>
@@ -329,10 +392,20 @@ namespace TheWayOut.Blake.EditorTools
                 if (t.gameObject.scene.IsValid()) yield return t;
         }
 
+        /// <summary>
+        /// The person prop named <paramref name="name"/>. Each person has a second node of the same name inside its "Model"
+        /// (the FBX armature node); that one must never be moved or given a CharacterActor, so it is skipped.
+        /// </summary>
         private static Transform FindScene(string name)
         {
-            foreach (var t in AllSceneTransforms()) if (t.name == name) return t;
-            return null;
+            Transform fallback = null;
+            foreach (var t in AllSceneTransforms())
+            {
+                if (t.name != name) continue;
+                if (t.parent != null && t.parent.name == "Model") { fallback = fallback != null ? fallback : t; continue; }
+                return t;
+            }
+            return fallback;
         }
 
         private static Camera FindCamera()
@@ -340,6 +413,21 @@ namespace TheWayOut.Blake.EditorTools
             foreach (var c in Object.FindObjectsByType<Camera>(FindObjectsInactive.Include, FindObjectsSortMode.None))
                 if (c.gameObject.scene.IsValid() && (c.name == "Cinematic Camera" || c.name.StartsWith("Ward Camera"))) return c;
             return null;
+        }
+
+        /// <summary>A lit (glowing) flat colour: the laptop screen.</summary>
+        private static Material GetOrCreateEmissive(string name, Color color)
+        {
+            string path = $"{MaterialFolder}/{name}.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material != null) return material;
+            material = new Material(Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard")) { name = name };
+            material.SetColor("_BaseColor", color * 0.4f);
+            material.EnableKeyword("_EMISSION");
+            material.SetColor("_EmissionColor", color * 2.2f);
+            material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+            AssetDatabase.CreateAsset(material, path);
+            return material;
         }
 
         private static Material GetOrCreateUnlit(string name, Color color)

@@ -33,6 +33,8 @@ namespace TheWayOut.Blake.Acting
             if (onWeight <= 0.001f) return;
             float typing = typingWhen.Weight(time);
             float t = Time.time;
+            // The typist faces the keyboard from its +z side, so her right hand is on the keyboard's -x side: mirror when needed.
+            float handSign = Vector3.Dot(actor.transform.right, keys.right) >= 0f ? 1f : -1f;
 
             for (int h = 0; h < 2; h++)
             {
@@ -50,10 +52,10 @@ namespace TheWayOut.Blake.Acting
                 int keyIndex = Mathf.FloorToInt(cycle);
                 float stroke = Mathf.Pow(Mathf.Max(0f, Mathf.Sin(cycle * Mathf.PI * 2f)), 2f);
                 if (amp > 0.3f && keyIndex != _lastKey[h] && _lastKey[h] >= 0 && clickVolume > 0f)
-                    ActingFoley.Play(ActingFoley.Key, keys.position + keys.right * ((right ? 1f : -1f) * handSpacing), clickVolume * amp, 0.15f);
+                    ActingFoley.Play(ActingFoley.Key, keys.position + keys.right * ((right ? 1f : -1f) * handSign * handSpacing), clickVolume * amp, 0.15f);
                 _lastKey[h] = keyIndex;
 
-                float side = right ? 1f : -1f;
+                float side = (right ? 1f : -1f) * handSign;
                 float drift = (Mathf.PerlinNoise(t * 1.3f, 20f + h) - 0.5f) * 0.05f * amp;
                 float forward = (Mathf.PerlinNoise(t * 1.1f, 40f + h) - 0.5f) * 0.03f * amp;
                 Vector3 local = new Vector3(side * handSpacing + drift, hoverHeight - stroke * strokeHeight * amp, wristBack + forward);

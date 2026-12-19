@@ -36,6 +36,43 @@ namespace TheWayOut.Blake.Acting
         private ActingLayer[] _layers;
         private float _phase;
 
+        private Vector3 _palmL, _palmR, _fingerL, _fingerR;
+        /// <summary>Palm normal of a hand in the hand bone's own space (rest pose).</summary>
+        public Vector3 PalmLocal(bool right) => right ? _palmR : _palmL;
+        /// <summary>Direction the fingers point, in the hand bone's own space (rest pose).</summary>
+        public Vector3 FingerLocal(bool right) => right ? _fingerR : _fingerL;
+
+        /// <summary>Turns a hand so the palm faces one way and the fingers another (see <see cref="HandRig.Orient"/>).</summary>
+        public void OrientHand(bool right, Vector3 palmWorld, Vector3 fingerWorld, float weight)
+        {
+            var hand = Hand(right);
+            if (hand == null) return;
+            HandRig.Orient(LowerArm(right), hand, PalmLocal(right), FingerLocal(right), palmWorld, fingerWorld, weight);
+        }
+
+        private void MeasureHand(Transform[] all, bool right)
+        {
+            var hand = Hand(right);
+            string n = right ? "middle_01_r" : "middle_01_l";
+            Transform middle = null;
+            foreach (var t in all) if (string.Equals(t.name, n, System.StringComparison.OrdinalIgnoreCase)) { middle = t; break; }
+            if (hand == null || middle == null || _spines.Count == 0) return;
+            HandRig.Measure(hand, middle, _spines[0].position, out var palm, out var finger);
+            if (right) { _palmR = palm; _fingerR = finger; } else { _palmL = palm; _fingerL = finger; }
+        }
+
+        /// <summary>Keeps a look direction from pointing further below the horizon than <paramref name="maxDown"/> degrees (no bowed head).</summary>
+        private static Vector3 LimitDown(Vector3 want, float maxDown)
+        {
+            want.Normalize();
+            float down = -Mathf.Asin(Mathf.Clamp(want.y, -1f, 1f)) * Mathf.Rad2Deg;
+            if (down <= maxDown) return want;
+            Vector3 flat = new Vector3(want.x, 0f, want.z);
+            if (flat.sqrMagnitude < 1e-6f) return want;
+            float r = maxDown * Mathf.Deg2Rad;
+            return flat.normalized * Mathf.Cos(r) + Vector3.down * Mathf.Sin(r);
+        }
+
         public Transform UpperArm(bool right) => right ? _upperR : _upperL;
         public Transform LowerArm(bool right) => right ? _lowerR : _lowerL;
         public Transform Hand(bool right) => right ? _handR : _handL;
@@ -64,6 +101,8 @@ namespace TheWayOut.Blake.Acting
             Drive(Neck); Drive(Head);
             Drive(_upperL); Drive(_upperR); Drive(_lowerL); Drive(_lowerR); Drive(_handL); Drive(_handR);
 
+            MeasureHand(all, false);
+            MeasureHand(all, true);
             HeadGazeLocal = Quaternion.Inverse(Head.rotation) * transform.forward;
             _layers = GetComponents<ActingLayer>();
             _phase = StableSeed(name) * 0.0137f;
@@ -123,7 +162,7 @@ namespace TheWayOut.Blake.Acting
         }
 
         /// <summary>Turns neck and head to face a world point, by at most <paramref name="maxDegrees"/>, blended by <paramref name="weight"/>.</summary>
-        public void LookAt(Vector3 point, float weight, float maxDegrees = 55f)
+        public void LookAt(Vector3 point, float weight, float maxDegrees = 55f, float maxDownDegrees = 20f)
         {
             if (Head == null || weight <= 0.001f) return;
             for (int pass = 0; pass < 2; pass++)
@@ -134,6 +173,7 @@ namespace TheWayOut.Blake.Acting
                 float share = neckPass ? 0.4f : 1f;
                 Vector3 want = point - Head.position;
                 if (want.sqrMagnitude < 1e-6f) return;
+                want = LimitDown(want, maxDownDegrees);
                 Vector3 gaze = Head.rotation * HeadGazeLocal;
                 Quaternion full = Quaternion.FromToRotation(gaze, want.normalized);
                 float angle = Quaternion.Angle(Quaternion.identity, full);
