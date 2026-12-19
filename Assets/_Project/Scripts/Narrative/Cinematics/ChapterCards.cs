@@ -42,7 +42,7 @@ namespace TheWayBack.Narrative
 
         // ------------------------------------------------------------------ timing
 
-        private const float CharsPerSecond = 26f, FadeOut = 1.0f, HoldMin = 2.4f, HoldPerChar = 0.045f, Gap = 0.6f;
+        private const float CharsPerSecond = 22f, FadeOut = 1.0f, HoldMin = 2.4f, HoldPerChar = 0.045f, Gap = 0.6f;
 
         // ------------------------------------------------------------------ runtime
 
@@ -51,7 +51,7 @@ namespace TheWayBack.Narrative
         private static ChapterCards _instance;
         private AudioSource _audio;
         private AudioClip[] _ticks;
-        private AudioClip _space, _carriage, _bell;
+        private AudioClip _space, _carriage;
 
         private static Font LoadFont()
         {
@@ -118,7 +118,6 @@ namespace TheWayBack.Narrative
             for (int i = 0; i < _ticks.Length; i++) _ticks[i] = Clack("tick" + i, 0.05f, 1800f + i * 260f, 150f + i * 12f, 0.55f, 70 + i);
             _space = Clack("space", 0.07f, 900f, 95f, 0.5f, 90);
             _carriage = Clack("return", 0.16f, 700f, 70f, 0.8f, 99);
-            _bell = Bell();
         }
 
         private static AudioClip Clack(string name, float seconds, float clickHz, float thumpHz, float gain, int seed)
@@ -139,22 +138,6 @@ namespace TheWayBack.Narrative
                 data[i] = Mathf.Clamp((click * 0.6f + thump * 0.8f) * gain, -1f, 1f);
             }
             var clip = AudioClip.Create(name, n, 1, rate, false);
-            clip.SetData(data, 0);
-            return clip;
-        }
-
-        private static AudioClip Bell()
-        {
-            const int rate = 44100;
-            int n = (int)(1.1f * rate);
-            var data = new float[n];
-            for (int i = 0; i < n; i++)
-            {
-                float t = i / (float)rate;
-                float env = Mathf.Exp(-t * 4.5f);
-                data[i] = (Mathf.Sin(2f * Mathf.PI * 2350f * t) * 0.5f + Mathf.Sin(2f * Mathf.PI * 3520f * t) * 0.25f) * env * 0.35f;
-            }
-            var clip = AudioClip.Create("bell", n, 1, rate, false);
             clip.SetData(data, 0);
             return clip;
         }
@@ -290,7 +273,7 @@ namespace TheWayBack.Narrative
             yield return new WaitForSecondsRealtime(0.8f);
             string stamp = _sub.text;
             _sub.text = "";
-            yield return Type(_text, JackName, 7f);
+            yield return Type(_text, JackName, 6f);
             yield return new WaitForSecondsRealtime(0.4f);
             _sub.color = Fade(_sub.color, 1f);
             yield return Type(_sub, stamp, CharsPerSecond);
@@ -352,7 +335,6 @@ namespace TheWayBack.Narrative
                 yield return null;
             }
             t.text = full;
-            if (_instance != null && full.Length > 0) _instance.Play(_instance._bell, 0.25f);
         }
 
         private static IEnumerator WaitSkippable(float seconds)
