@@ -375,7 +375,9 @@ namespace TheWayOut.Jack.Survival
             else if (_hoverKind == Kind.Pile) hover = Describe(_pileDefs[_hoverSpot], OnBlanket(_pileDefs[_hoverSpot].Id), true);
             else if (_hoverKind == Kind.Mat) hover = Describe(ItemCatalog.Get(_matId[_hoverCell]), _matN[_hoverCell], false);
             _hover.text = hover;
-            Put(_hover, new Vector2(Screen.width * 0.5f, Screen.height - 62f * k), 900 * k, 140 * k);
+            var mp = Mouse.current != null ? Mouse.current.position.ReadValue() : new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
+            float hw = Mathf.Min(900f * k, _hover.preferredWidth + 6f);
+            Put(_hover, new Vector2(Mathf.Clamp(mp.x + 30f * k + hw * 0.5f, hw * 0.5f + 16f, Screen.width - hw * 0.5f - 16f), Mathf.Clamp(mp.y - 6f * k, 40f * k, Screen.height - 40f * k)), 900 * k, 60 * k);
 
             if (_hoverKind == Kind.Gear)
             {
