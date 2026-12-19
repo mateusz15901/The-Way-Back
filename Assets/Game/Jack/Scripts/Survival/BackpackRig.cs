@@ -37,6 +37,8 @@ namespace TheWayOut.Jack.Survival
         private Transform _flap;
         private Vector3 _up, _right, _front;      // bag-local directions
         private Quaternion _flapClosed, _flapOpen;
+        private Light _fill;
+        private int _insideTotal;
         private Vector3 _cMin, _cMax;
         private readonly Dictionary<string, Transform> _marks = new Dictionary<string, Transform>();
         private readonly List<Shown> _outside = new List<Shown>(), _inside = new List<Shown>();
@@ -88,6 +90,11 @@ namespace TheWayOut.Jack.Survival
             lg.transform.localPosition = new Vector3(0.15f, 0.3f, -0.6f);
             var l = lg.AddComponent<Light>();
             l.type = LightType.Point; l.range = 3f; l.intensity = 0.55f; l.color = new Color(1f, 0.93f, 0.8f); l.shadows = LightShadows.None;
+            var fg = new GameObject("Rucksack Fill");
+            fg.transform.SetParent(Root, false);
+            fg.transform.localPosition = new Vector3(0f, 0.4f, -0.35f);   // above and in front of the opening once the pack tilts
+            _fill = fg.AddComponent<Light>();
+            _fill.type = LightType.Point; _fill.range = 1.5f; _fill.intensity = 0f; _fill.color = new Color(1f, 0.97f, 0.9f); _fill.shadows = LightShadows.None;
             Ready = true;
         }
 
@@ -125,6 +132,8 @@ namespace TheWayOut.Jack.Survival
             _outside.Clear(); _inside.Clear();
 
             var used = new Dictionary<string, int>();
+            _insideTotal = 0;
+            { var pre = new Dictionary<string, int>(); foreach (var d in carried) { string pl = d.Carry ?? string.Empty; pre.TryGetValue(pl, out int pn); if (pl.Length > 0 && pn < SlotsPerPlace && Find("S_" + pl + "_" + (pn + 1)) != null) pre[pl] = pn + 1; else _insideTotal++; } }
             foreach (var def in carried)
             {
                 string place = def.Carry ?? string.Empty;
@@ -151,8 +160,9 @@ namespace TheWayOut.Jack.Survival
             {
                 int perLayer = InsideCols * 3;
                 int layer = insideIndex / perLayer, k = insideIndex % perLayer;
-                int col = k % InsideCols, row = k / InsideCols;
-                float fx = (col + 0.5f) / InsideCols, fy = (row + 0.5f) / 3f;
+                int cols = Mathf.Clamp(_insideTotal, 1, InsideCols), rows = Mathf.Clamp(Mathf.CeilToInt(_insideTotal / (float)cols), 1, 3);
+                int col = k % cols, row = (k / cols) % rows;
+                float fx = (col + 0.5f) / cols, fy = (row + 0.5f) / rows;
                 // inside the opening: x along _right, depth along _front (rows run back to front)
                 Vector3 span = _cMax - _cMin;
                 float sx = Vector3.Dot(span, _right), sf = Vector3.Dot(span, _front);
@@ -169,7 +179,7 @@ namespace TheWayOut.Jack.Survival
                 Vector3 m = _bag.InverseTransformPoint(Find("S_" + place + "_" + slot).position);
                 if (place == "side")
                 {
-                    s.BasePos = m - _up * 0.075f; s.BaseRot = upRot;
+                    s.BasePos = m - _up * 0.035f; s.BaseRot = Quaternion.AngleAxis(slot == 1 ? 6f : -6f, _front) * upRot;   // stands in the pocket with about half showing
                 }
                 else if (place == "front")
                 {
@@ -232,6 +242,7 @@ namespace TheWayOut.Jack.Survival
             // tilt the top of the bag towards the camera (about the camera's x axis) as it opens
             Root.localRotation = Quaternion.Euler(Mathf.Lerp(ClosedEuler.x, -52f, e), 0f, 0f);
             _flap.localRotation = Quaternion.Slerp(_flapClosed, _flapOpen, Mathf.Clamp01(e * 1.3f));
+            if (_fill != null) _fill.intensity = Mathf.Lerp(0f, 0.7f, e);
             for (int i = 0; i < _outside.Count; i++) Place(_outside[i], i == selectedOutside, time, 1f - e);
             for (int i = 0; i < _inside.Count; i++) Place(_inside[i], i == selectedInside, time, e);
         }
@@ -242,9 +253,9 @@ namespace TheWayOut.Jack.Survival
             bool show = !s.Inside || visible > 0.3f;
             foreach (var r in s.Renders) r.enabled = show;
             if (!show) return;
-            float lift = selected ? 0.07f : 0f;
+            float lift = selected ? (s.Inside ? 0.07f : 0.13f) : 0f;
             Quaternion spin = selected ? Quaternion.AngleAxis(Mathf.Sin(time * 1.4f) * 14f, _up) : Quaternion.identity;
-            s.T.localPosition = Vector3.Lerp(s.T.localPosition, s.BasePos + _up * lift + (selected ? _front * -0.02f : Vector3.zero), 0.35f);
+            s.T.localPosition = Vector3.Lerp(s.T.localPosition, s.BasePos + _up * lift + (selected ? _front * (s.Inside ? 0.0f : 0.06f) : Vector3.zero), 0.35f);
             s.T.localRotation = Quaternion.Slerp(s.T.localRotation, spin * s.BaseRot, 0.35f);
         }
 
