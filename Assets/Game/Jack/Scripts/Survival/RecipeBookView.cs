@@ -254,7 +254,7 @@ namespace TheWayOut.Jack.Survival
         // ------------------------------------------------------------------ the book in Jack's hands
 
         // Camera space: the book lies tilted towards the player, spine running up the view, hands under the lower corners.
-        private static readonly Vector3 BookShown = new Vector3(0f, 0f, 0.34f), BookHidden = new Vector3(0f, -0.55f, 0.24f);
+        private static readonly Vector3 BookShown = new Vector3(0f, -0.01f, 0.43f), BookHidden = new Vector3(0f, -0.55f, 0.24f);
         private static readonly Vector3 BookOut = new Vector3(0f, 0.5f, -0.87f), BookUp = new Vector3(0f, 0.87f, 0.5f);
 
         private void Animate()
@@ -269,10 +269,17 @@ namespace TheWayOut.Jack.Survival
             float e = _t * _t * (3f - 2f * _t);
             Vector3 off = Vector3.Lerp(BookHidden - BookShown, Vector3.zero, e);
             Place(_book, "PageCenter", "PageOut", "PageUp", BookShown + off, BookOut, BookUp);
-            // Hands hold the book from behind: wrists below the lower corners, fingers reaching up behind the pages (the
-            // pages hide them), so nothing pokes through. The back of each hand faces away from the player, palm to the book.
-            if (_armL != null) ArmAssets.PlaceArm(_armL, new Vector3(-0.17f, -0.23f, 0.27f) + off, new Vector3(0.2f, 0.7f, 0.58f), new Vector3(0.1f, -0.5f, 0.87f));
-            if (_armR != null) ArmAssets.PlaceArm(_armR, new Vector3(0.17f, -0.23f, 0.27f) + off, new Vector3(-0.2f, 0.7f, 0.58f), new Vector3(-0.1f, -0.5f, 0.87f));
+            // Each hand grips the book's outer edge: palm against the back, fingers wrapped round behind the pages
+            // (the pages hide them), thumb resting on the front near the lower outer corner. Positions are relative to the book.
+            Vector3 centre = BookShown + off;
+            Vector3 X = Vector3.right;
+            Vector3 Rel(float a, float b, float c) => centre + X * a + BookUp * b + BookOut * c;
+            if (_armL != null)
+                ArmAssets.PlaceArm(_armL, Rel(-0.235f, -0.10f, -0.028f),
+                    X * 0.6f + BookUp * 0.5f - BookOut * 0.15f, -BookOut - X * 0.25f);
+            if (_armR != null)
+                ArmAssets.PlaceArm(_armR, Rel(0.235f, -0.10f, -0.028f),
+                    -X * 0.6f + BookUp * 0.5f - BookOut * 0.15f, -BookOut + X * 0.25f);
             PlaceCanvas();
         }
 

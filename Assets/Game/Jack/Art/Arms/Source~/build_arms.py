@@ -24,7 +24,7 @@ def build(side, pose, outname):
     inward=Vector((1,0,0)) if s=='r' else Vector((-1,0,0))
     palm=(inward-f*inward.dot(f)).normalized()
     # finger curl
-    curl={'relaxed':{'index':(18,22,14),'middle':(22,26,16),'ring':(26,28,16),'pinky':(30,30,16),'thumb':(8,10,6)},
+    curl={'relaxed':{'index':(6,7,4),'middle':(8,9,5),'ring':(10,10,6),'pinky':(12,12,6),'thumb':(0,0,0)},
           'hold':{'index':(8,10,6),'middle':(10,12,6),'ring':(14,14,8),'pinky':(18,16,8),'thumb':(0,0,0)},
           'flat':{k:(0,0,0) for k in ('index','middle','ring','pinky','thumb')}}[pose]
     bpy.context.view_layer.objects.active=arm
