@@ -39,27 +39,32 @@ namespace TheWayOut.Jack.EditorTools
             BuildCellarRoomA();
             BuildCellarDoor();
             BuildCellarLobby();
-            BuildCellarGrime();
         }
 
         // ------------------------------------------------------------------ stairs up to the utility room
 
+        // The cellar stairs rise east along the north wall: the foot is at the west end, open to room B (the door from room A
+        // is just south-west of it), and the top step comes up through the utility floor 0.6 m short of the east wall, so
+        // Jack steps off onto the floor there and turns south into the utility room.
+        private const int CellarSteps = 13;                       // risers; the 13th is onto the utility floor
+        private const float CellarRise = 0.2f, CellarRun = 0.215f;
+        private const float CellarStairTop = 10.45f;              // x of the last riser (edge of the floor)
+        private const float CellarStairFoot = CellarStairTop - (CellarSteps - 1) * CellarRun;   // x of the first riser
+
         private static void BuildCellarStairs()
         {
-            const int steps = 12;
-            const float rise = 0.2f, run = 0.215f, xBottom = 11.0f;
             var stairs = Group(_cellar, "Cellar Stairs").transform;
-            for (int k = 1; k <= steps; k++)
+            for (int k = 1; k < CellarSteps; k++)
             {
-                float xFar = k == 1 ? 11.2f : xBottom - run * (k - 1);     // the bottom tread runs on to the wall
-                float xNear = xBottom - run * k;
-                var tread = SlabBox(stairs, $"Step {k}", new Vector3(xNear, BY, 6.2f), new Vector3(xFar, BY + rise * k, 7.2f), _stairWood);
+                float x0 = CellarStairFoot + CellarRun * (k - 1), x1 = x0 + CellarRun;
+                var tread = SlabBox(stairs, $"Step {k}", new Vector3(x0, BY, 6.2f), new Vector3(x1, BY + CellarRise * k, 7.2f), _stairWood);
                 tread.AddComponent<SurfaceIdentifier>().footsteps = _stepsWood;
             }
-            StairRamp(stairs, "Cellar Stair Ramp", new Vector3(xBottom, BY, 6.7f), new Vector3(xBottom - run * steps, BY + rise * steps, 6.7f), 1.0f, Vector3.forward);
-            // A handrail along the open side (z 6.2) and a rail round the hole at the top.
-            float yTop = -0.2f;
-            Rail(stairs, "Cellar Stair Rail", new Vector3(xBottom, BY + 0.9f, 6.22f), new Vector3(8.42f, yTop + 0.9f, 6.22f), 0.9f, 7);
+            // Solid under the top landing (the utility floor), so there is no dark gap under it.
+            SlabBox(stairs, "Under Landing", new Vector3(CellarStairTop, BY, 6.2f), new Vector3(X1 - Out, -0.3f, 7.2f), _wallCellarDirty);
+            // Handrail along the open (south) side; the bottom four steps stay open so the flight can be stepped onto from the side.
+            Vector3 railFrom = new Vector3(CellarStairFoot, BY + 0.9f, 6.22f), railTo = new Vector3(CellarStairTop, CellarTop + 0.9f, 6.22f);
+            Rail(stairs, "Cellar Stair Rail", Vector3.Lerp(railFrom, railTo, 4f / CellarSteps), railTo, 0.9f, 5);
         }
 
         /// <summary>A timber handrail between two points with turned posts down to the floor (or tread).</summary>
@@ -123,7 +128,7 @@ namespace TheWayOut.Jack.EditorTools
             Prop("plastic_bottle_gallon", room, "Water Jug", Floor(6.5f, 0.42f, BY), East, longest: 0.27f);
             Prop("plastic_bottle_gallon", room, "Water Jug", Floor(6.8f, 0.4f, BY), East, longest: 0.27f, extraYaw: 40f);
             var bottle = Own("WaterBottle", room, "Water_Bottle", Floor(8.55f, 0.55f, BY), 20f, 1f, null, true, 0.325f);
-            if (bottle != null) { FitBox(bottle); Examine(bottle, "Look", "Bottled water. Still sealed. Someone left it here for me."); }
+            if (bottle != null) { FitBox(bottle); WrapPickup(bottle, "Pickup_WaterBottle", "water_bottle", 1, "Bottled water, still sealed. Someone left it here for me."); }
 
             // A crate with the torch on it, and a crate of tinned food.
             var crate = Prop("wooden_crate_01", room, "Crate", Floor(9.35f, 0.65f, BY), South, longest: 0.55f);
@@ -134,7 +139,7 @@ namespace TheWayOut.Jack.EditorTools
             if (crate2 != null)
             {
                 var tins = Prop("russian_food_cans_01", room, "Tins", On(crate2), South, longest: 0.28f, collider: true);
-                if (tins != null) Examine(tins, "Look", "Soup, beans, a tin opener. Enough for days. Someone expects me to be here a while.");
+                if (tins != null) WrapPickup(tins, "Pickup_SoupTins", "soup_tin", 3, "Soup, ring-pull lids. Enough for days. Someone expects me to be here a while.");
             }
 
             // Shelving along the west wall, and what a cellar like this collects.
@@ -291,35 +296,13 @@ namespace TheWayOut.Jack.EditorTools
             var room = Group(_cellar, "Room B (stairs)").transform;
             Prop("tool_cart", room, "Tool Cart", Floor(6.6f, 5.6f, BY), East, height: 0.85f);
             Prop("Barrel_02", room, "Barrel", Floor(6.75f, 6.75f, BY), South, height: 0.9f);
-            Prop("metal_jerrycan", room, "Jerrycan", Floor(7.5f, 6.85f, BY), South, height: 0.5f);
-            Prop("metal_jerrycan", room, "Jerrycan", Floor(7.85f, 6.8f, BY), South, height: 0.5f, extraYaw: 30f);
+            Prop("metal_jerrycan", room, "Jerrycan", Floor(8.9f, 4.6f, BY), North, height: 0.5f);
+            Prop("metal_jerrycan", room, "Jerrycan", Floor(9.3f, 4.55f, BY), North, height: 0.5f, extraYaw: 30f);
             Prop("wooden_crate_02", room, "Crate", Floor(10.4f, 5.0f, BY), West, longest: 0.5f, extraYaw: 8f);
             Prop("wooden_crate_02", room, "Crate", Floor(10.4f, 5.0f, BY + 0.5f), West, longest: 0.48f, extraYaw: -14f);
             Prop("wooden_bucket_01", room, "Bucket", Floor(9.3f, 5.6f, BY), South, height: 0.33f);
 
             Pendant("Cellar Bulb B", new Vector3(8.2f, -0.3f, 5.2f), 0.16f, Warm, 1.1f, 6f, true, 0f);
-        }
-
-        // ------------------------------------------------------------------ dirt
-
-        private static void BuildCellarGrime()
-        {
-            var g = Group(_cellar, "Grime").transform;
-            var damp = Decal("Damp", "Grime_Damp", new Color(1f, 1f, 1f, 0.9f));
-            var streaks = Decal("Streaks", "Grime_Streaks", new Color(1f, 1f, 1f, 0.9f));
-            var floor = Decal("FloorStain", "Grime_Floor", new Color(1f, 1f, 1f, 0.95f));
-
-            Quad(g, "Damp West", new Vector3(6.305f, BY + 1.6f, 3.0f), East, new Vector2(1.7f, 1.4f), damp);
-            Quad(g, "Damp South", new Vector3(7.4f, BY + 1.2f, Z0 + 0.105f), North, new Vector2(1.5f, 1.3f), damp, 15f);
-            Quad(g, "Damp Ceiling", new Vector3(10.2f, -0.305f, 3.3f), Vector3.down, new Vector2(2.4f, 2.0f), damp, 30f);
-            Quad(g, "Damp Ceiling B", new Vector3(7.2f, -0.305f, 5.7f), Vector3.down, new Vector2(2.2f, 1.8f), damp, -20f);
-            Quad(g, "Streaks South", new Vector3(10.2f, BY + 1.25f, Z0 + 0.105f), North, new Vector2(1.3f, 2.3f), streaks);
-            Quad(g, "Streaks East", new Vector3(X1 - 0.105f, BY + 1.2f, 1.1f), West, new Vector2(1.3f, 2.3f), streaks);
-            Quad(g, "Streaks Partition", new Vector3(8.8f, BY + 1.2f, ZM - 0.065f), South, new Vector2(1.2f, 2.3f), streaks);
-            Quad(g, "Streaks North", new Vector3(9.6f, BY + 1.2f, Z1 - 0.105f), South, new Vector2(1.5f, 2.3f), streaks);
-            Quad(g, "Floor Stain A", new Vector3(8.4f, BY + 0.006f, 2.9f), Vector3.up, new Vector2(2.6f, 2.6f), floor);
-            Quad(g, "Floor Stain B", new Vector3(10.0f, BY + 0.007f, 1.4f), Vector3.up, new Vector2(1.8f, 1.8f), floor, 90f);
-            Quad(g, "Floor Stain C", new Vector3(8.6f, BY + 0.006f, 5.4f), Vector3.up, new Vector2(2.4f, 2.4f), floor, 200f);
         }
     }
 }

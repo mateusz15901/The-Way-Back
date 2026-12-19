@@ -94,7 +94,20 @@ NonCommercial (NC), NoDerivatives (ND) and ShareAlike (SA) licences are not allo
 | `Props/wooden_crate_02` | Wooden Crate 02 (model) | https://polyhaven.com/a/wooden_crate_02 | CC0 | FBX + 1k maps, mask packed | Cellar (07 house rebuild) |
 | `Props/wooden_stool_01` | Wooden Stool 01 (model) | https://polyhaven.com/a/wooden_stool_01 | CC0 | FBX + 1k maps, mask packed | Kitchen, cellar (07 house rebuild) |
 | `Props/wooden_table_02` | Wooden Table 02 (model) | https://polyhaven.com/a/wooden_table_02 | CC0 | FBX + 1k maps, mask packed | Study (07 house rebuild) |
+| `Surfaces/forest_floor` | Forest Floor | https://polyhaven.com/a/forest_floor | CC0 | Mask packed, 1k | Terrain (07 forest) |
+| `Surfaces/forrest_ground_01` | Forrest Ground 01 | https://polyhaven.com/a/forrest_ground_01 | CC0 | Mask packed, 1k | Terrain (07 forest) |
+| `Props/fern_02` | Fern 02 (model) | https://polyhaven.com/a/fern_02 | CC0 | Decimated; alpha merged into BaseColor; mask packed | Ferns (07 forest) |
+| `Props/dry_branches_medium_01` | Dry Branches Medium 01 (model) | https://polyhaven.com/a/dry_branches_medium_01 | CC0 | Decimated; mask packed | Fallen branches (07 forest) |
+| `Props/tree_stump_01` | Tree Stump 01 (model) | https://polyhaven.com/a/tree_stump_01 | CC0 | Decimated to about 7k tris; mask packed | Stumps (07 forest) |
+| `Props/dead_tree_trunk` | Dead Tree Trunk (model) | https://polyhaven.com/a/dead_tree_trunk | CC0 | Decimated to about 9k tris; mask packed | Fallen logs (07 forest) |
+| `Props/rock_moss_set_01` | Rock Moss Set 01 (model) | https://polyhaven.com/a/rock_moss_set_01 | CC0 | Decimated to about 12k tris; mask packed | Rocks (07 forest) |
+| `Props/rock_07` | Rock 07 (model) | https://polyhaven.com/a/rock_07 | CC0 | Decimated to about 5k tris; mask packed | Rocks (07 forest) |
+| `Props/boulder_01` | Boulder 01 (model) | https://polyhaven.com/a/boulder_01 | CC0 | Decimated to about 9k tris; mask packed | Boulders (07 forest) |
+| `Assets/Game/Jack/Art/Forest/` | Fir Tree 01 (twig + bark textures), Grass Medium 01 (texture) | https://polyhaven.com/a/fir_tree_01, https://polyhaven.com/a/grass_medium_01 | CC0 | Our own spruce/sapling/dead-tree models (Blender, `Source~/build_forest.py`) using a branch card composited from the twig atlas, and a grass tuft cut out | Trees and grass (07 forest) |
+| `Assets/Game/Jack/Art/Forest/` (undergrowth) | Shrub 02, Shrub 04, Nettle Plant, Grass Medium 02, Weed Plant 02 (models + textures) | https://polyhaven.com/a/shrub_02, https://polyhaven.com/a/shrub_04, https://polyhaven.com/a/nettle_plant, https://polyhaven.com/a/grass_medium_02, https://polyhaven.com/a/weed_plant_02 | CC0 | Single plants scattered into clumps and decimated in Blender (`Source~/build_undergrowth.py`), 1k maps, alpha merged into BaseColor | Bushes, grass, nettles, weeds (07 forest) |
+| `Assets/Game/Jack/Art/Forest/Sky/` | Kloppenheim 02 Pure Sky (HDRI) | https://polyhaven.com/a/kloppenheim_02_puresky | CC0 | 2k, moon clamped to 30 so it doesn't flood the bloom | Night sky (07) |
 | `Assets/Game/Jack/Art/House/` | (our own models: key, door, workbench, lamps, window, units, radiator, notebook, chest of drawers) | n/a | ours (Blender, sources in `Source~`) | n/a | The 07 house |
+| `Jack/Resources/TheWayOut/Arms/book_leather.jpg` | Brown Leather (texture, by Rob Tuytel) | https://polyhaven.com/a/brown_leather | CC0 | 1k albedo, tinted | Survival book cover (N) |
 
 Mask format (`*_MaskMS.png`): R = metallic, G = ambient occlusion, A = smoothness (1 - roughness). Normal maps are OpenGL (Unity) style.
 

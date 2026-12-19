@@ -36,6 +36,9 @@ namespace TheWayBack.Narrative
 
         [Min(0f)] public float pauseAfter = 0.35f;
 
+        [Range(0f, 1f), Tooltip("Playback volume of the voice clip on cinematic timelines (1 = as recorded). Lower for a weak, hoarse line recorded loud.")]
+        public float voiceVolume = 1f;
+
         [Tooltip("Optional story flag set when this line starts.")]
         public string setFlag;
 

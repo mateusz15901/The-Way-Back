@@ -43,12 +43,20 @@ namespace TheWayOut.Jack.EditorTools
         private static readonly Dictionary<string, string> TextureSetCache = new Dictionary<string, string>();
         public static int ModelsPlaced, ModelsMissing;
 
+        /// <summary>
+        /// Stretches of X and Z that must not be stretched when the house is enlarged after it is built: wall thicknesses and
+        /// door/window openings (so doors, windows, skirting and linings keep their real sizes). Filled by <see cref="Wall"/>.
+        /// </summary>
+        public static readonly List<Vector2> KeepX = new List<Vector2>(), KeepZ = new List<Vector2>();
+
         /// <summary>Call before building a scene.</summary>
         public static void Begin()
         {
             SlabMeshes.Clear();
             TextureSetCache.Clear();
             ModelsPlaced = ModelsMissing = 0;
+            KeepX.Clear();
+            KeepZ.Clear();
             ProjectPaths.EnsureFolder(MaterialFolder);
         }
 
@@ -138,7 +146,7 @@ namespace TheWayOut.Jack.EditorTools
 
         public static Material Glass() => Transparent("M_H_Glass", new Color(0.8f, 0.88f, 0.9f, 0.12f));
 
-        private static Material Lit(string name, Texture2D baseMap, Color color, float smoothness, Texture2D normal = null,
+        public static Material Lit(string name, Texture2D baseMap, Color color, float smoothness, Texture2D normal = null,
             Texture2D mask = null, float metallic = 0f, float tiling = 1f)
         {
             var material = LoadOrCreate(name);
@@ -248,6 +256,24 @@ namespace TheWayOut.Jack.EditorTools
         public static GameObject SlabBox(Transform parent, string name, Vector3 min, Vector3 max, Material material, bool collider = true) =>
             Slab(parent, name, (min + max) * 0.5f, max - min, material, collider);
 
+        /// <summary>True if <paramref name="go"/> is an unrotated, unscaled slab made by <see cref="Slab"/>.</summary>
+        public static bool IsSlab(GameObject go)
+        {
+            var mf = go.GetComponent<MeshFilter>();
+            if (mf == null || mf.sharedMesh == null || !mf.sharedMesh.name.StartsWith("Slab_")) return false;
+            if (Quaternion.Angle(go.transform.rotation, Quaternion.identity) > 0.01f) return false;
+            return (go.transform.lossyScale - Vector3.one).sqrMagnitude < 1e-6f;
+        }
+
+        /// <summary>Gives a slab a new world-space box (mesh, collider and position).</summary>
+        public static void ResizeSlab(GameObject go, Vector3 center, Vector3 size)
+        {
+            go.transform.position = center;
+            go.GetComponent<MeshFilter>().sharedMesh = SlabMesh(size);
+            var box = go.GetComponent<BoxCollider>();
+            if (box != null) { box.center = Vector3.zero; box.size = size; }
+        }
+
         private static Mesh SlabMesh(Vector3 size)
         {
             var key = new Vector3Int(Mathf.RoundToInt(size.x * 1000f), Mathf.RoundToInt(size.y * 1000f), Mathf.RoundToInt(size.z * 1000f));
@@ -329,7 +355,8 @@ namespace TheWayOut.Jack.EditorTools
         {
             public float Centre, Width, Sill, Top;
             public bool IsDoor;
-            public static Opening Door(float centre, float width = 0.95f, float top = 2.1f) =>
+            // Sized to our PanelDoor leaf (0.86 x 2.02 m) with a 1 cm gap at each side and at the head, like a hung door.
+            public static Opening Door(float centre, float width = 0.88f, float top = 2.035f) =>
                 new Opening { Centre = centre, Width = width, Sill = 0f, Top = top, IsDoor = true };
             public static Opening Window(float centre, float width = 1.04f, float sill = 0.9f, float top = 2.15f) =>
                 new Opening { Centre = centre, Width = width, Sill = sill, Top = top, IsDoor = false };
@@ -353,6 +380,9 @@ namespace TheWayOut.Jack.EditorTools
 
             var sorted = new List<Opening>(openings ?? new Opening[0]);
             sorted.Sort((p, q) => p.Centre.CompareTo(q.Centre));
+            (alongX ? KeepZ : KeepX).Add(new Vector2(line - thickness / 2f - 0.05f, line + thickness / 2f + 0.05f));
+            foreach (var o in sorted)
+                (alongX ? KeepX : KeepZ).Add(new Vector2(o.Centre - o.Width / 2f - 0.06f, o.Centre + o.Width / 2f + 0.06f));
 
             void Piece(float from, float to, float yFrom, float yTo)
             {

@@ -73,7 +73,6 @@ namespace TheWayOut.Jack.EditorTools
             Pendant("Landing Bulb", new Vector3(5.2f, UpY + Height, 1.3f), 0.1f, Warm, 1.0f, 5f, true);
             Prop("hanging_picture_frame_01", room, "Picture", Floor(XA + 0.12f, 3.5f, UpY + 1.3f), East, height: 0.45f, collider: false);
             Prop("painted_wooden_nightstand", room, "Landing Table", Floor(4.55f, 0.55f, UpY), East, height: 0.65f);
-            Quad(room, "Streaks Landing", new Vector3(XB - 0.065f, UpY + 1.2f, 5.6f), West, new Vector2(1.1f, 2.3f), Decal("StreaksLanding", "Grime_Streaks", new Color(1f, 1f, 1f, 0.8f)));
         }
 
         // ------------------------------------------------------------------ master bedroom (the front door key is here)
@@ -108,13 +107,13 @@ namespace TheWayOut.Jack.EditorTools
             Prop("ornate_mirror_01", room, "Mirror", Floor(1.9f, ZM - 0.1f, UpY + 1.35f), South, height: 0.8f, collider: false);
             Prop("hanging_picture_frame_02", room, "Picture", Floor(3.5f, ZM - 0.12f, UpY + 1.5f), South, height: 0.4f, collider: false);
 
-            // Chest of drawers by the window: the key to the front door is in the middle drawer.
+            // Chest of drawers by the window: the key to the front door is in the top drawer.
             var chest = Own("ChestOfDrawers", room, "Chest of Drawers", new Vector3(3.4f, UpY, 0.42f), 0f);
             if (chest != null)
             {
                 TurnToFace(chest, "Drawer_Top", North);
-                var top = MakeDrawer(chest, "Drawer_Top", North, 0.34f, "Drawer_Top (empty)");
-                var mid = MakeDrawer(chest, "Drawer_Mid", North, 0.34f, "Drawer_Mid (key)");
+                var top = MakeDrawer(chest, "Drawer_Top", North, 0.34f, "Drawer_Top (key)");
+                var mid = MakeDrawer(chest, "Drawer_Mid", North, 0.34f, "Drawer_Mid (empty)");
                 var bottom = MakeDrawer(chest, "Drawer_Bottom", North, 0.34f, "Drawer_Bottom (empty)");
                 var colliders = Group(chest.transform, "Chest Colliders", Vector3.zero);
                 colliders.transform.SetPositionAndRotation(chest.transform.position, Quaternion.LookRotation(North, Vector3.up));
@@ -124,11 +123,15 @@ namespace TheWayOut.Jack.EditorTools
                 Block("Right", new Vector3(0.47f, 0.5f, 0f), new Vector3(0.06f, 1.0f, 0.46f));
                 Block("Back", new Vector3(0f, 0.5f, -0.22f), new Vector3(0.9f, 1.0f, 0.04f));
 
-                if (mid != null)
+                // The key is in the top drawer: it is the one at hand height, and the one the player opens first.
+                if (top != null)
                 {
-                    var tray = WorldBounds(mid.gameObject, "drawer_mid");
-                    MakePickup("OldKey", true, mid.transform, "Pickup_FrontDoorKey", new Vector3(tray.center.x - 0.1f, tray.min.y + 0.016f, tray.center.z - 0.02f),
-                        North, FrontDoorKeyItem, "Key", "A brass key. It looks like the one for the front door.", longest: 0.11f);
+                    // The drawer front hangs lower than the tray: the tray board's top is 2.85 cm above the front's bottom edge,
+                    // so the key lies on the board instead of half inside it.
+                    var tray = WorldBounds(top.gameObject, "drawer_top");
+                    float trayFloor = tray.min.y + 0.029f;
+                    MakePickup("OldKey", true, top.transform, "Pickup_FrontDoorKey", new Vector3(tray.center.x - 0.08f, trayFloor, tray.center.z - 0.04f),
+                        North, FrontDoorKeyItem, "Key", "A brass key. It looks like the one for the front door.", longest: 0.13f);
                 }
 
                 // The photograph on top, framed: an older couple on a porch. It's someone's home.
@@ -154,7 +157,6 @@ namespace TheWayOut.Jack.EditorTools
             Prop("painted_wooden_chair_01", room, "Chair", Floor(2.9f, 4.8f, UpY), East, height: 0.9f, extraYaw: 20f);
             Prop("round_wooden_table_01", room, "Table", Floor(2.0f, 5.6f, UpY), South, height: 0.72f);
             Prop("vintage_oil_lamp", room, "Oil Lamp", Floor(2.0f, 5.6f, UpY + 0.74f), South, height: 0.28f, collider: false);
-            Quad(room, "Damp Spare Room", new Vector3(2.5f, UpY + 2.4f, 5.7f), Vector3.down, new Vector2(2.4f, 2.0f), Decal("DampSpare", "Grime_Damp", new Color(1f, 1f, 1f, 0.85f)), 15f);
         }
 
         // ------------------------------------------------------------------ study
@@ -175,7 +177,6 @@ namespace TheWayOut.Jack.EditorTools
             Prop("wooden_crate_01", room, "Crate", Floor(6.75f, 3.7f, UpY), East, longest: 0.5f, extraYaw: 8f);
             Prop("wall_clock", room, "Wall Clock", Floor(8.0f, ZM - 0.12f, UpY + 1.8f), South, height: 0.3f, collider: false);
             Prop("hanging_picture_frame_01", room, "Picture", Floor(10.3f, ZM - 0.12f, UpY + 1.4f), South, height: 0.5f, collider: false);
-            Quad(room, "Streaks Study", new Vector3(XB + 0.065f, UpY + 1.2f, 3.2f), East, new Vector2(1.2f, 2.3f), Decal("StreaksStudy", "Grime_Streaks", new Color(1f, 1f, 1f, 0.8f)));
         }
     }
 }

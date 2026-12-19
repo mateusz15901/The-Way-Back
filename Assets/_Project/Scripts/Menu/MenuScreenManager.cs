@@ -57,6 +57,22 @@ namespace TheWayBack.Menu
             if (back && _current.backButton.IsInteractable()) _current.backButton.onClick.Invoke();
         }
 
+        /// <summary>Jumps straight to the named screen with no fade (used when a menu is reopened).</summary>
+        public void ResetTo(string screenName)
+        {
+            if (_switch != null) { StopCoroutine(_switch); _switch = null; }
+            foreach (var s in screens)
+            {
+                if (s.group == null) continue;
+                bool on = s.name == screenName;
+                s.group.gameObject.SetActive(on);
+                s.group.alpha = on ? 1f : 0f;
+                s.group.interactable = on;
+                if (_homes.TryGetValue(s.name, out var home)) ((RectTransform)s.group.transform).anchoredPosition = home;
+                if (on) _current = s;
+            }
+        }
+
         /// <summary>Fades to the named screen.</summary>
         public void Show(string screenName)
         {

@@ -1,0 +1,5 @@
+{
+  "items": [
+    { "Id": "rock", "DisplayName": "Flat rock", "PromptName": "rock", "Kind": 2, "Icon": "generic", "MaxStack": 10, "Description": "Fits the hand. Sharp along one edge." }
+  ]
+}

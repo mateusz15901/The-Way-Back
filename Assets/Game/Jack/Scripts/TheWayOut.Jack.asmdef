@@ -6,7 +6,10 @@
         "TheWayBack.Audio",
         "TheWayBack.Player",
         "TheWayBack.Interaction",
-        "TheWayBack.Narrative"
+        "TheWayBack.Narrative",
+        "TheWayBack.Settings",
+        "Unity.InputSystem",
+        "UnityEngine.UI"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

@@ -21,7 +21,7 @@ namespace TheWayBack.EditorTools
     /// Scene contents: Menu Camera (MenuCameraDrift), Environment (forest road, weather, passing headlights),
     /// [MenuAudio], [MainMenu] (MainMenuController, MenuScreenManager, MenuIntro), EventSystem, Menu Canvas.
     /// </summary>
-    internal static class MainMenuBuilder
+    internal static partial class MainMenuBuilder
     {
         private const string GenFolder = ProjectPaths.Root + "/Art/Generated/Menu";
         private const string BebasPath = "Assets/Game/Blake/Fonts/BebasNeue-Regular.ttf";
@@ -76,7 +76,12 @@ namespace TheWayBack.EditorTools
             var site = new ForestRoadBuilder.CrashSite { flatFrom = -1f, flatTo = -1f };
             var road = Group(env, "Road Path").AddComponent<RoadPath>();
             road.SetPoints(ForestRoadBuilder.GeneratePath(380f, site, Seed, 90f), 1f);
-            ForestRoadBuilder.Build(Group(env, "Forest Road").transform, road, site, Seed, GenFolder + "/MenuForestRoad.asset");
+            var treeSpots = new System.Collections.Generic.List<(Vector3 position, Quaternion rotation, float scale, bool dead)>();
+            var forestRoad = Group(env, "Forest Road").transform;
+            ForestRoadBuilder.Build(forestRoad, road, site, Seed, GenFolder + "/MenuForestRoad.asset", treeSpots);
+            // Real spruce models instead of the procedural trees; only those near the road (the fog hides the rest).
+            var nearTrees = treeSpots.FindAll(t => NearRoad(road, t.position));
+            PlaceModelTrees(Group(forestRoad, "Model Trees").transform, road, nearTrees);
 
             // Camera.
             var cameraGo = new GameObject("Menu Camera") { tag = "MainCamera" };
@@ -117,6 +122,18 @@ namespace TheWayBack.EditorTools
             Set(pass, "road", road);
             Set(pass, "engine", engine);
             Set(pass, "lights", new Object[] { lights[0], lights[1] });
+        }
+
+        private static bool NearRoad(RoadPath road, Vector3 p)
+        {
+            float best = float.MaxValue;
+            for (int i = 0; i < road.Count; i += 2)
+            {
+                var d = road[i] - p;
+                d.y = 0f;
+                best = Mathf.Min(best, d.sqrMagnitude);
+            }
+            return best < TreeMaxDistance * TreeMaxDistance;
         }
 
         private static void BuildAudio(AudioClip[] ui)

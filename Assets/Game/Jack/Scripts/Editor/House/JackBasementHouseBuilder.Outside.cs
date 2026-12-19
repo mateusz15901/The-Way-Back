@@ -30,6 +30,8 @@ namespace TheWayOut.Jack.EditorTools
 
         private static void BuildRoof()
         {
+            // The house has been enlarged (EnlargeHouse); these are its warped outline.
+            float X0 = Wx(JackBasementHouseBuilder.X0), X1 = Wx(JackBasementHouseBuilder.X1), Z0 = Wz(JackBasementHouseBuilder.Z0), Z1 = Wz(JackBasementHouseBuilder.Z1);
             var roof = Group(_outside, "Roof").transform;
             float ridgeZ = (Z0 + Z1) * 0.5f;
             float halfSpan = ridgeZ - Z0 + RoofOverhang;
@@ -59,6 +61,7 @@ namespace TheWayOut.Jack.EditorTools
         /// <summary>A brick triangle (extruded 0.2 m) closing the gable at one end of the roof.</summary>
         private static void Gable(Transform parent, float x, float ridgeZ, float ridgeY)
         {
+            float Z0 = Wz(JackBasementHouseBuilder.Z0), Z1 = Wz(JackBasementHouseBuilder.Z1);
             float z0 = Z0 - Out, z1 = Z1 + Out, thick = Ext;
             var v = new List<Vector3>();
             var uv = new List<Vector2>();
@@ -107,94 +110,53 @@ namespace TheWayOut.Jack.EditorTools
 
         private static void BuildOutside()
         {
-            var ground = PlaceholderArtGenerator.Load("M_ForestFloor");
-            const float top = -0.02f, bottom = -0.7f;
+            // The house has been enlarged (EnlargeHouse); these are its warped outline.
+            float X0 = Wx(JackBasementHouseBuilder.X0), X1 = Wx(JackBasementHouseBuilder.X1), Z0 = Wz(JackBasementHouseBuilder.Z0), Z1 = Wz(JackBasementHouseBuilder.Z1);
             float xa = X0 - Out, xb = X1 + Out, za = Z0 - Out, zb = Z1 + Out;
             var yard = Group(_outside, "Yard").transform;
-            SlabBox(yard, "Yard South", new Vector3(-60f, bottom, -60f), new Vector3(70f, top, za), ground);
-            SlabBox(yard, "Yard North", new Vector3(-60f, bottom, zb), new Vector3(70f, top, 60f), ground);
-            SlabBox(yard, "Yard West", new Vector3(-60f, bottom, za), new Vector3(xa, top, zb), ground);
-            SlabBox(yard, "Yard East", new Vector3(xb, bottom, za), new Vector3(70f, top, zb), ground);
 
-            // A beaten track from the front door to the lane, and the front step.
-            var track = Surface("concrete_floor_damaged_01", 0.4f, new Color(0.45f, 0.4f, 0.34f), 0.25f);
-            SlabBox(yard, "Front Track", new Vector3(4.6f, bottom, -30f), new Vector3(5.8f, -0.012f, za), track, false);
-            SlabBox(yard, "Front Step", new Vector3(4.55f, -0.35f, za - 0.7f), new Vector3(5.85f, -0.005f, za), _floorCellar);
+            // The front step (the track itself is painted into the terrain, see BuildForest).
+            float d = Wx(5.2f) - 5.2f;   // the front door moved this far east
+            SlabBox(yard, "Front Step", new Vector3(4.55f + d, -0.35f, za - 0.7f), new Vector3(5.85f + d, -0.005f, za), _floorCellar);
 
             // Porch: a small timber canopy on two posts, with a lamp over the door.
             var porch = Group(_outside, "Porch").transform;
-            SlabBox(porch, "Porch Roof", new Vector3(4.1f, 2.62f, -1.7f), new Vector3(6.3f, 2.72f, za), _timberDark, false);
-            SlabBox(porch, "Porch Post West", new Vector3(4.15f, 0f, -1.62f), new Vector3(4.27f, 2.62f, -1.5f), _timber);
-            SlabBox(porch, "Porch Post East", new Vector3(6.13f, 0f, -1.62f), new Vector3(6.25f, 2.62f, -1.5f), _timber);
-            var tilt = Slab(porch, "Porch Cover", new Vector3(5.2f, 2.8f, -0.95f), new Vector3(2.5f, 0.06f, 1.9f), _roof, false);
+            SlabBox(porch, "Porch Roof", new Vector3(4.1f + d, 2.62f, -1.7f), new Vector3(6.3f + d, 2.72f, za), _timberDark, false);
+            SlabBox(porch, "Porch Post West", new Vector3(4.15f + d, -0.3f, -1.62f), new Vector3(4.27f + d, 2.62f, -1.5f), _timber);
+            SlabBox(porch, "Porch Post East", new Vector3(6.13f + d, -0.3f, -1.62f), new Vector3(6.25f + d, 2.62f, -1.5f), _timber);
+            var tilt = Slab(porch, "Porch Cover", new Vector3(5.2f + d, 2.8f, -0.95f), new Vector3(2.5f, 0.06f, 1.9f), _roof, false);
             tilt.transform.rotation = Quaternion.Euler(-8f, 0f, 0f);
-            Pendant("Porch Bulb", new Vector3(5.2f, 2.62f, -0.75f), 0.1f, Warm, 1.1f, 6f, shadows: false);
+            Pendant("Porch Bulb", new Vector3(5.2f + d, 2.62f, -0.75f), 0.1f, Warm, 1.1f, 6f, shadows: false);
 
-            // Moon: dim, blue, through the windows only.
+            // Moon: dim and blue, low in the south-east.
             var moon = new GameObject("Moon Light");
             moon.transform.SetParent(_outside, false);
-            moon.transform.rotation = Quaternion.Euler(38f, -28f, 0f);
+            // Same bearing as the moon in the night-sky panorama (BuildSky), a little higher so the yard isn't all shadow.
+            moon.transform.rotation = Quaternion.LookRotation(-MoonDirection, Vector3.up);
             var l = moon.AddComponent<Light>();
             l.type = LightType.Directional;
             l.color = new Color(0.45f, 0.55f, 0.85f);
-            l.intensity = 0.16f;
+            l.intensity = 0.32f;
             l.shadows = LightShadows.Soft;
+            l.shadowStrength = 0.55f;   // tree shadows on the ground stay readable, not pure black
 
             Chapter01SceneBuilder.Ambience(_outside, Sfx("amb_house_night_loop"), 0.45f);
 
-            BuildTreeRing();
+            BuildForest();
 
-            // Invisible edge of the world, comfortably inside the trees.
+            // Invisible edge of the world, in among the trees.
             var wall = Group(_outside, "World Edge").transform;
-            float x0 = -16f, x1 = 27.3f, z0 = -16f, z1 = 23.3f;
+            float x0 = X0 - 22f, x1 = X1 + 22f, z0 = Z0 - 22f, z1 = Z1 + 22f;
             foreach (var (n, c, s) in new[]
             {
-                ("S", new Vector3((x0 + x1) * 0.5f, 2f, z0), new Vector3(x1 - x0, 4f, 0.5f)),
-                ("N", new Vector3((x0 + x1) * 0.5f, 2f, z1), new Vector3(x1 - x0, 4f, 0.5f)),
-                ("W", new Vector3(x0, 2f, (z0 + z1) * 0.5f), new Vector3(0.5f, 4f, z1 - z0)),
-                ("E", new Vector3(x1, 2f, (z0 + z1) * 0.5f), new Vector3(0.5f, 4f, z1 - z0)),
+                ("S", new Vector3((x0 + x1) * 0.5f, 2f, z0), new Vector3(x1 - x0, 12f, 0.5f)),
+                ("N", new Vector3((x0 + x1) * 0.5f, 2f, z1), new Vector3(x1 - x0, 12f, 0.5f)),
+                ("W", new Vector3(x0, 2f, (z0 + z1) * 0.5f), new Vector3(0.5f, 12f, z1 - z0)),
+                ("E", new Vector3(x1, 2f, (z0 + z1) * 0.5f), new Vector3(0.5f, 12f, z1 - z0)),
             })
             {
                 var g = Group(wall, "Edge " + n, c);
                 g.AddComponent<BoxCollider>().size = s;
-            }
-        }
-
-        private static void BuildTreeRing()
-        {
-            var trees = new List<(Vector3 position, float height, int seed, bool dead)>();
-            var rng = new System.Random(707);
-            var centre = new Vector2((X0 + X1) * 0.5f, (Z0 + Z1) * 0.5f);
-            int guard = 0;
-            while (trees.Count < 56 && guard++ < 4000)
-            {
-                float x = Mathf.Lerp(-30f, 41f, (float)rng.NextDouble());
-                float z = Mathf.Lerp(-28f, 36f, (float)rng.NextDouble());
-                // clear of the house (plus 4 m), and of the track running south from the front door
-                bool nearHouse = x > X0 - 4f && x < X1 + 4f && z > Z0 - 4f && z < Z1 + 4f;
-                bool inLane = x > 2.8f && x < 7.6f && z < Z0;
-                if (nearHouse || inLane) continue;
-                bool tooClose = false;
-                foreach (var t in trees)
-                    if ((new Vector2(t.position.x, t.position.z) - new Vector2(x, z)).sqrMagnitude < 9f) { tooClose = true; break; }
-                if (tooClose) continue;
-                bool dead = rng.NextDouble() < 0.12;
-                float height = dead ? Mathf.Lerp(6f, 10f, (float)rng.NextDouble()) : Mathf.Lerp(9f, 19f, (float)rng.NextDouble());
-                trees.Add((new Vector3(x, -0.02f, z), height, rng.Next(1, 100000), dead));
-            }
-
-            var parent = Group(_outside, "Trees").transform;
-            ForestRoadBuilder.BuildTrees(parent, trees, $"{GeneratedFolder}/Trees.asset");
-
-            // Trunk colliders, so nobody walks through a spruce.
-            var trunks = Group(parent, "Trunk Colliders").transform;
-            int i = 0;
-            foreach (var t in trees)
-            {
-                var g = Group(trunks, $"Trunk_{i++:00}", t.position + Vector3.up * 1.5f);
-                var cap = g.AddComponent<CapsuleCollider>();
-                cap.radius = Mathf.Lerp(0.2f, 0.4f, t.height / 19f);
-                cap.height = 3f;
             }
         }
 
@@ -225,16 +187,9 @@ namespace TheWayOut.Jack.EditorTools
             Set(emitter, "intervalSeconds", new Vector2(40f, 90f));
             WirePhoneToUpstairs(emitter);
 
-            // End of this slice: outside the front door he hears someone, and the segment completes.
-            var heard = Group(_gameplay, "Dialogue_HearsSomeone", Vector3.zero).AddComponent<DialogueTrigger>();
-            Set(heard, "dialogue", HearsSomeone());
-            Set(heard, "delaySeconds", 1.2f);
-            AddListener(heard, "onFinished", _segment.Complete);
-
-            var end = TriggerBox(_gameplay, "Trigger_EndOfSlice", new Vector3(5.2f, 1f, -2.8f), new Vector3(3.6f, 2f, 1.4f)).gameObject.AddComponent<PlayerTriggerVolume>();
-            Set(end, "setFlagOnEnter", "ch01.jack_heard_someone");
-            AddListener(end, "onPlayerEnter", emitter.PlayOne);
-            AddListener(end, "onPlayerEnter", heard.Play);
+            // Out of the front door: the car starts up the track and the run for the trees begins (wired in BuildMood).
+            _frontDoorOut = TriggerBox(_gameplay, "Trigger_FrontDoorOut", new Vector3(5.2f, 1f, -2.8f), new Vector3(3.6f, 2f, 1.4f)).gameObject.AddComponent<PlayerTriggerVolume>();
+            Set(_frontDoorOut, "setFlagOnEnter", "ch01.jack_out");
 
             // Waking up: eyes open on the mattress, then control is handed over.
             var wake = TimelineBuilder.Create("TL_07_JackWakes");
@@ -254,24 +209,13 @@ namespace TheWayOut.Jack.EditorTools
             Set(cp, "checkpointId", id);
         }
 
+        private static PlayerTriggerVolume _frontDoorOut;
+
         private static AudioClip LoadClip(string path)
         {
             var c = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
             if (c == null) Debug.LogWarning($"[JackHouse] Missing clip {path}.");
             return c;
-        }
-
-        private static DialogueAsset HearsSomeone()
-        {
-            string path = $"{ProjectPaths.Dialogue}/DLG_07_JackHearsSomeone.asset";
-            var asset = AssetDatabase.LoadAssetAtPath<DialogueAsset>(path);
-            if (asset != null) return asset;
-            asset = ScriptableObject.CreateInstance<DialogueAsset>();
-            asset.dialogueId = "07_jack_hears_someone";
-            asset.lines.Add(new DialogueLine { speaker = D.Character("jack"), text = "...Hello?", pauseAfter = 2.5f });
-            asset.lines.Add(new DialogueLine { speaker = D.Character("jack"), text = "Is someone there?", pauseAfter = 3f });
-            AssetDatabase.CreateAsset(asset, path);
-            return asset;
         }
 
         // ------------------------------------------------------------------ hall phone
