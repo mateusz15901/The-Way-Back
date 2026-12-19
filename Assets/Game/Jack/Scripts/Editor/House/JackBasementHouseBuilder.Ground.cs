@@ -158,7 +158,7 @@ namespace TheWayOut.Jack.EditorTools
                 ("Sign", "Shut the gate. That mark again.", 0.3f)), 0.2f);
 
             // Grandfather clock at the end of the hall, a coat of damp above the stairs.
-            Prop("vintage_grandfather_clock_01", room, "Grandfather Clock", Floor(4.75f, 6.85f), South, height: 2.0f);
+            // (no clocks anywhere in the house)
         }
 
         // ------------------------------------------------------------------ lounge
@@ -181,10 +181,53 @@ namespace TheWayOut.Jack.EditorTools
             Object.DestroyImmediate(quad.GetComponent<Collider>());
             quad.name = "Mirror Glass";
             quad.transform.SetParent(prop.transform.parent, true);
-            quad.transform.position = b.center + Vector3.up * (-0.035f * b.size.y) + facing * (depth * 0.5f + 0.004f);
+            // Measured on the ornate mirror: the glass is the arched opening inside the frame, 88% of the prop's width, from 4% to 95% of its height,
+            // with straight sides up to 81% of the glass and a rounded top above that.
+            quad.transform.position = b.center + Vector3.up * (-0.0065f * b.size.y) + facing * (depth * 0.5f + 0.004f);
             quad.transform.rotation = Quaternion.LookRotation(-facing, Vector3.up);          // a Quad shows its face towards -Z
-            quad.transform.localScale = new Vector3(width * 0.7f, b.size.y * 0.78f, 1f);
-            quad.AddComponent<TheWayOut.Jack.House.PlanarMirror>();
+            quad.transform.localScale = new Vector3(width * 0.877f, b.size.y * 0.907f, 1f);
+            var mirror = quad.AddComponent<TheWayOut.Jack.House.PlanarMirror>();
+            mirror.shape = TheWayOut.Jack.House.PlanarMirror.GlassShape.Arch;
+            mirror.archSpring = 0.812f;
+            mirror.bodyPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Art/Models/Characters/Jack/Jack.fbx");
+            mirror.bodyMaterials = MirrorBodyMaterials();
+        }
+
+        private static Material[] _mirrorBodyMats;
+
+        /// <summary>Lit materials for Jack's reflection (skin, clothes, shoes, hair, eyes), created once under the generated folder.</summary>
+        private static Material[] MirrorBodyMaterials()
+        {
+            if (_mirrorBodyMats != null && _mirrorBodyMats[0] != null) return _mirrorBodyMats;
+            ProjectPathsEnsure();
+            const string tex = "Assets/_Project/Art/Models/Characters/Jack/Textures/";
+            _mirrorBodyMats = new[]
+            {
+                BodyMat("M_MirrorSkin", tex + "young_lightskinned_male_diffuse2.png", Color.white, 0.25f),
+                BodyMat("M_MirrorClothes", tex + "male_casualsuit06_diffuse.png", Color.white, 0.1f),
+                BodyMat("M_MirrorShoes", tex + "shoes06_diffuse.png", Color.white, 0.2f),
+                BodyMat("M_MirrorHair", null, new Color(0.13f, 0.1f, 0.08f), 0.2f),
+                BodyMat("M_MirrorEyes", tex + "brown_eye.png", Color.white, 0.6f),
+            };
+            return _mirrorBodyMats;
+        }
+
+        private static Material BodyMat(string name, string texturePath, Color colour, float smoothness)
+        {
+            string path = $"{GeneratedFolder}/{name}.mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m == null)
+            {
+                m = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+                AssetDatabase.CreateAsset(m, path);
+            }
+            var t = texturePath != null ? AssetDatabase.LoadAssetAtPath<Texture2D>(texturePath) : null;
+            m.SetTexture("_BaseMap", t);
+            m.SetColor("_BaseColor", colour);
+            m.SetFloat("_Smoothness", smoothness);
+            m.SetFloat("_Metallic", 0f);
+            EditorUtility.SetDirty(m);
+            return m;
         }
 
         private static void BuildLounge()
@@ -198,7 +241,6 @@ namespace TheWayOut.Jack.EditorTools
             Prop("ArmChair_01", room, "Armchair", Floor(3.35f, 1.0f), West, height: 0.9f);
             Prop("Rockingchair_01", room, "Rocking Chair", Floor(0.75f, 0.95f), East, height: 0.95f, extraYaw: 15f);
             Prop("wooden_bookshelf_worn", room, "Bookshelf", Floor(0.33f, 3.15f), East, height: 1.9f);
-            Prop("wall_clock", room, "Wall Clock", Floor(3.3f, ZM - 0.12f, 1.85f), South, height: 0.3f, collider: false);
             Prop("hanging_picture_frame_01", room, "Picture", Floor(3.5f, Z0 + 0.12f, 1.3f), North, height: 0.45f, collider: false);
             Prop("hanging_picture_frame_02", room, "Picture", Floor(0.85f, ZM - 0.12f, 1.45f), South, height: 0.4f, collider: false);
             AddMirror(Prop("ornate_mirror_01", room, "Mirror", Floor(XA - 0.1f, 3.5f, 1.2f), West, height: 0.85f, collider: false), West);

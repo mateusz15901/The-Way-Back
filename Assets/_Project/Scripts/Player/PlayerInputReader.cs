@@ -98,7 +98,7 @@ namespace TheWayBack.Player
             LookDelta = look;
 
             SprintHeld = _sprint.IsPressed();
-            CrouchHeld = _crouch.IsPressed();
+            CrouchHeld = _crouch.IsPressed() || (Keyboard.current != null && Keyboard.current.leftCtrlKey.isPressed);   // hold Left Ctrl (or C) to crouch
 
             // Polled rather than using 'performed', because the template binds Interact with a Hold interaction.
             if (_interact.WasPressedThisFrame()) InteractPressed?.Invoke();

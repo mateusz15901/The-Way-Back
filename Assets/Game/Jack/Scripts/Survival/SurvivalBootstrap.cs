@@ -31,6 +31,7 @@ namespace TheWayOut.Jack.Survival
             _host.AddComponent<DeathScreen>();
             _host.AddComponent<PocketsView>();
             _host.AddComponent<HeldTorch>();
+            _host.AddComponent<ThirstVignette>();
         }
     }
 }

@@ -21,6 +21,7 @@ namespace TheWayOut.Jack.Survival
         private static readonly Vector3 FingerHint = new Vector3(-0.6f, 0.55f, 0.2f);   // roughly where the fingers point (made perpendicular to the torch)
         private static readonly Vector3 TorchAxis = new Vector3(0.15f, 0.12f, 0.98f);   // lens direction
         private const float PalmAlong = 0.42f;      // palm centre: this fraction of the way from the wrist to the finger marker
+        private const float GripAlong = 0.06f;     // the hand holds the torch this far forward of its marked grip point (towards the lens), away from the lanyard at the butt
         private const float GripBelowPalm = 0.03f;  // the torch's axis sits this far under the palm
         private const string Model = "TheWayOut/Torch/FlashlightHeld";
         private const string Texture = "TheWayOut/Torch/flashlight_diffuse";
@@ -93,7 +94,7 @@ namespace TheWayOut.Jack.Survival
             Vector3 grip = palm - back * GripBelowPalm;
             Quaternion rot = Quaternion.LookRotation(a, back) * Quaternion.Inverse(Quaternion.LookRotation(_front0, _up0));
             _torch.localRotation = rot;
-            _torch.localPosition = grip - rot * _grip0;
+            _torch.localPosition = grip - rot * (_grip0 + _front0 * GripAlong);
 
             UpdateBeam(ct, e);
         }

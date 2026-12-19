@@ -27,11 +27,11 @@ namespace TheWayOut.Jack.Survival
     public class PocketsView : MonoBehaviour
     {
         // ---- layout, camera space (x right, y up, z forward, camera at the origin) ----
-        private const float HeadDip = 65f;        // degrees the head dips to look at his lap (never less than the player's own pitch, never more than MaxPitch)
+        private const float HeadDip = 60f;        // degrees the head dips to look at his lap (never less than the player's own pitch, never more than MaxPitch)
         private const float MaxPitch = 75f;
         private const float PelvisHeight = 0.95f; // pelvis marker height above the soles in the leg model, metres
         private const float EyeFallback = 1.6f;   // eye height above the floor if the floor can not be found
-        private const float BodyBack = 0.2f;      // the eyes sit this far in front of the pelvis (head leaning forward to look at the lap): puts the waist opening out of view and the pocket at the centre
+        private const float BodyBack = -0.13f;     // the eyes sit this far in front of the pelvis (head leaning forward to look at the lap): puts the waist opening out of view and the pocket at the centre
         private const float ShoulderDrop = 0.25f; // shoulder this far below the eyes
         private const float ShoulderOut = 0.2f;   // and this far to the side
         private const float SlideDown = 0.45f;    // how far below the view the legs wait, in metres
@@ -452,6 +452,7 @@ namespace TheWayOut.Jack.Survival
             }
             Vector3 mouth = _leg != null ? _leg.localPosition + _leg.localRotation * s.Mouth0 : pelvis;
             Vector3 rightW = Vector3.Cross(upW, frontW);   // left-handed: right = up x forward
+            _mouthCam = mouth; _rightCam = rightW; _upCam = upW; _haveMouth = true;
 
             // Hand: wrist just in front of the pocket mouth, fingers diving down into it. Rummages a little after each scroll.
             Vector3 shoulder = new Vector3(0f, 0f, 0f) + rightW * (ShoulderOut * sg) - upW * ShoulderDrop + slide;
@@ -466,6 +467,9 @@ namespace TheWayOut.Jack.Survival
             // Sleeve: the arm continues past its cut end back to the shoulder, just below the view.
             Between(s.Sleeve, wrist - fingers * 0.2f, shoulder - forearm * 0.3f, SleeveRadius);
         }
+
+        private Vector3 _mouthCam, _rightCam, _upCam;
+        private bool _haveMouth;
 
         private void UpdateLabel()
         {
@@ -491,7 +495,12 @@ namespace TheWayOut.Jack.Survival
             // Right pocket: text sits to the left of the hand and reads right-aligned towards it; left pocket mirrors.
             _label.anchor = _current.Sign > 0 ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft;
             _label.alignment = _current.Sign > 0 ? TextAlignment.Right : TextAlignment.Left;
-            _label.transform.localPosition = new Vector3(LabelSpot.x * _current.Sign, LabelSpot.y, LabelSpot.z);
+            // The name floats right beside the pocket (towards the middle of the body), so it reads as belonging to the hand in it.
+            Vector3 at = _haveMouth ? _mouthCam - _rightCam * (0.17f * _current.Sign) + _upCam * 0.03f
+                                    : new Vector3(LabelSpot.x * _current.Sign, LabelSpot.y, LabelSpot.z);
+            _label.transform.localPosition = at;
+            float k = Mathf.Clamp(at.magnitude / 0.5f, 0.7f, 2.2f);
+            _label.transform.localScale = Vector3.one * k;
             _label.transform.localRotation = Quaternion.identity;
         }
 

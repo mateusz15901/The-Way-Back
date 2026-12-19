@@ -101,7 +101,6 @@ namespace TheWayOut.Jack.EditorTools
                 var lamp = Own("TableLamp", _fixtures, "Bedside Lamp", On(standR), 0f);
                 Lamp(lamp, Warm, 0.95f, 5f);
             }
-            if (standL != null) Prop("alarm_clock_01", room, "Alarm Clock", On(standL), South, height: 0.12f, collider: false);
 
             Prop("painted_wooden_cabinet", room, "Wardrobe", Floor(0.4f, 0.75f, UpY), East, height: 1.8f);
             AddMirror(Prop("ornate_mirror_01", room, "Mirror", Floor(1.9f, ZM - 0.1f, UpY + 1.35f), South, height: 0.8f, collider: false), South);
@@ -171,11 +170,9 @@ namespace TheWayOut.Jack.EditorTools
                 var lamp = Own("TableLamp", _fixtures, "Desk Lamp", On(desk, 0.5f, 0f), 0f);
                 Lamp(lamp, Warm, 1.0f, 5.2f);
                 Prop("vintage_radio_transceiver", room, "Radio", On(desk, -0.45f, 0f), South, longest: 0.3f, collider: true);
-                Prop("alarm_clock_01", room, "Alarm Clock", On(desk, 0.1f, 0.1f), South, height: 0.1f, collider: false);
             }
             Prop("painted_wooden_shelves", room, "Shelves", Floor(X1 - 0.35f, 2.6f, UpY), West, height: 1.6f);
             Prop("wooden_crate_01", room, "Crate", Floor(6.75f, 3.7f, UpY), East, longest: 0.5f, extraYaw: 8f);
-            Prop("wall_clock", room, "Wall Clock", Floor(8.0f, ZM - 0.12f, UpY + 1.8f), South, height: 0.3f, collider: false);
             Prop("hanging_picture_frame_01", room, "Picture", Floor(10.3f, ZM - 0.12f, UpY + 1.4f), South, height: 0.5f, collider: false);
         }
     }

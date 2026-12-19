@@ -15,12 +15,36 @@ namespace TheWayOut.Jack.House
         [SerializeField] private float easePerSecond = 1.8f;
 
         private float _amount = 1f;   // 1 outdoors, 0 indoors
+        private ParticleSystem _mist;
+        private ParticleSystem.Particle[] _buffer;
 
         /// <summary>Set by the builder: the house volume (world space), and the outdoor fog density.</summary>
         public void Configure(Bounds houseBounds, float outdoor)
         {
             house = houseBounds;
             outdoorDensity = outdoor;
+        }
+
+        private void Start()
+        {
+            var go = GameObject.Find("Ground Mist");
+            if (go != null) _mist = go.GetComponent<ParticleSystem>();
+        }
+
+        /// <summary>The drifting ground-mist sheets are world-space particles that float through walls: any sheet inside (or touching) the house is removed.</summary>
+        private void LateUpdate()
+        {
+            if (_mist == null) return;
+            int max = _mist.main.maxParticles;
+            if (_buffer == null || _buffer.Length < max) _buffer = new ParticleSystem.Particle[max];
+            int n = _mist.GetParticles(_buffer);
+            var zone = house; zone.Expand(3f);
+            bool changed = false;
+            for (int i = 0; i < n; i++)
+            {
+                if (_buffer[i].remainingLifetime > 0f && zone.Contains(_buffer[i].position)) { _buffer[i].remainingLifetime = 0f; changed = true; }
+            }
+            if (changed) _mist.SetParticles(_buffer, n);
         }
 
         private void Update()

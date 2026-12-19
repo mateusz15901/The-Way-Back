@@ -217,7 +217,9 @@ namespace TheWayOut.Jack.EditorTools
             var visual = new GameObject("Key Visual");
             visual.transform.SetParent(pivot.transform, false);
             var model = Own("OldKey", visual.transform, "Key", pivot.transform.position, 0f, 1.35f);
-            if (model != null) model.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);   // ring UP on the hook, shaft and bit hanging down (it was -90: upside down, hook through the shaft)
+            // Ring UP on the hook, shaft and bit hanging down; then turned a quarter turn about the vertical so the ring's hole faces along the hook's arm
+            // (the arm sticks out East from the wall and goes THROUGH the ring, like a real key on a hook).
+            if (model != null) model.transform.localRotation = Quaternion.Euler(0f, 90f, 0f) * Quaternion.Euler(0f, 0f, 90f);
             var box = visual.AddComponent<BoxCollider>();
             box.center = Vector3.zero;
             box.size = new Vector3(0.12f, 0.16f, 0.12f);
@@ -244,6 +246,8 @@ namespace TheWayOut.Jack.EditorTools
             Set(pinned, "fallDirection", South);
             Set(pinned, "pinsNeeded", 2);
             Set(pinned, "fallSound", Sfx("sfx_distant_thud"));
+            Set(pinned, "painLine", AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Game/Shared/Audio/VO/07_JackBarks/VO_07_DoorFall_01_jack.mp3"));
+            Set(pinned, "pushLine", AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Game/Shared/Audio/VO/07_JackBarks/VO_07_DoorFall_02_jack.mp3"));
             Set(pinned, "collidersToDisable", new Object[] { leafCollider });
 
             var bolted = Examine(root, "Try the door", "Bolted from the other side. The hinges are on this side, though. Rusted, but there.", "ch01.jack_tried_cellar_door");
@@ -276,7 +280,6 @@ namespace TheWayOut.Jack.EditorTools
             Prop("metal_jerrycan", room, "Jerrycan", Floor(8.9f, 4.6f, BY), North, height: 0.5f);
             Prop("metal_jerrycan", room, "Jerrycan", Floor(9.3f, 4.55f, BY), North, height: 0.5f, extraYaw: 30f);
             Prop("wooden_crate_02", room, "Crate", Floor(10.4f, 5.0f, BY), West, longest: 0.5f, extraYaw: 8f);
-            Prop("wooden_crate_02", room, "Crate", Floor(10.4f, 5.0f, BY + 0.5f), West, longest: 0.48f, extraYaw: -14f);
             Prop("wooden_bucket_01", room, "Bucket", Floor(9.3f, 5.6f, BY), South, height: 0.33f);
 
             Pendant("Cellar Bulb B", new Vector3(8.2f, -0.3f, 5.2f), 0.16f, Warm, 1.1f, 6f, true, 0f);

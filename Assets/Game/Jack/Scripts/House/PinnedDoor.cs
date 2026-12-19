@@ -20,6 +20,8 @@ namespace TheWayOut.Jack.House
         [SerializeField] private Vector3 fallDirection = Vector3.forward;
         [SerializeField, Min(1)] private int pinsNeeded = 2;
         [SerializeField] private AudioClip fallSound;
+        [SerializeField, Tooltip("Jack's voice when the door lands on him (\"Ah! ...Christ. My chest.\").")] private AudioClip painLine;
+        [SerializeField, Tooltip("Jack's voice as he shoves it off (\"Get it off me.\").")] private AudioClip pushLine;
         [SerializeField, Tooltip("Colliders switched off as soon as the door starts to fall (the leaf and its 'bolted' interactable).")]
         private Collider[] collidersToDisable;
 
@@ -68,14 +70,22 @@ namespace TheWayOut.Jack.House
             }
 
             yield return stage.Collapse(0.3f);
-            EventBus<HintRequested>.Raise(new HintRequested("Ah! ...Christ. My chest.", 3f));
-            yield return new WaitForSecondsRealtime(2.4f);
-            EventBus<HintRequested>.Raise(new HintRequested("Get it off me.", 3f));
-            yield return new WaitForSecondsRealtime(1.0f);
+            EventBus<HintRequested>.Raise(new HintRequested("Ah! ...Christ. My chest.", 4.5f));
+            Speak(painLine);
+            yield return new WaitForSecondsRealtime(painLine != null ? painLine.length + 0.5f : 2.4f);
+            EventBus<HintRequested>.Raise(new HintRequested("Get it off me.", 2f));
+            Speak(pushLine);
+            yield return new WaitForSecondsRealtime(pushLine != null ? pushLine.length + 0.3f : 1.0f);
             yield return stage.PushHands(1.2f, k => Lay(Mathf.Lerp(rest, 1f, k)));
             if (fallSound != null) Services.Get<AudioManager>()?.PlayAt(fallSound, leaf.position, 0.8f, 1.1f);
             yield return stage.StandUp(0.9f);
             EventBus<HintRequested>.Raise(new HintRequested("The door's down. Nothing between me and the stairs.", 4f));
+        }
+
+        private static void Speak(AudioClip clip)
+        {
+            var cam = Camera.main;
+            if (clip != null && cam != null) Services.Get<AudioManager>()?.PlayAt(clip, cam.transform.position, 1f, 1f);
         }
 
         private Quaternion _start;

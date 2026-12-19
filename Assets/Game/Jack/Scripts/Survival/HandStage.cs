@@ -156,14 +156,14 @@ namespace TheWayOut.Jack.Survival
             return true;
         }
 
-        /// <summary>Crouches the camera (and tilts it down) so <paramref name="target"/> ends up about 0.5 m below the eyes, then returns.</summary>
+        /// <summary>Crouches the camera (and tilts it down) so <paramref name="target"/> ends up about 0.85 m below the eyes, then returns.</summary>
         private IEnumerator Dip(Vector3 target, float seconds)
         {
             _dipped = false;
             if (!FindPivot()) yield break;
             float below = _cam.transform.position.y - target.y;
-            float down = Mathf.Clamp(below - 0.5f, 0f, 0.8f);
-            if (down < 0.08f) yield break;                                   // within comfortable reach already
+            float down = Mathf.Clamp(below - 0.85f, 0f, 0.8f);               // arm's reach without bending: about 0.85 m below the eyes
+            if (down < 0.1f) yield break;                                    // within comfortable reach already: no crouch
             _dipped = true;
             Vector3 flat = target - _cam.transform.position; flat.y = 0f;
             float pitchGoal = Mathf.Clamp(Mathf.Atan2(below - down, Mathf.Max(0.25f, flat.magnitude)) * Mathf.Rad2Deg, _pitchHome, 60f);
