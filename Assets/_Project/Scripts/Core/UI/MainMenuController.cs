@@ -32,7 +32,19 @@ namespace TheWayBack.Core.UI
             if (eventSystem != null && focus != null) eventSystem.SetSelectedGameObject(focus);
         }
 
-        public void NewGame() => Services.Get<GameFlowManager>()?.StartNewGame();
+        /// <summary>
+        /// Optional hook: when set, New Game calls it with the "really start" action instead of starting at once
+        /// (used by the backstory cards in TheWayBack.Narrative). The hook must call the action to begin the game.
+        /// </summary>
+        public static System.Action<System.Action> NewGameHook;
+
+        public void NewGame()
+        {
+            var flow = Services.Get<GameFlowManager>();
+            if (flow == null) return;
+            if (NewGameHook != null) NewGameHook(flow.StartNewGame);
+            else flow.StartNewGame();
+        }
 
         public void Continue()
         {
