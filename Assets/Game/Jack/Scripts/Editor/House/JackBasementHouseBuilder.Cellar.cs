@@ -27,15 +27,13 @@ namespace TheWayOut.Jack.EditorTools
 
             // Walls (the west wall and the outer walls are earth-retaining concrete block; the partition is dirty poured concrete).
             Wall(_cellar, "Cellar West Wall", new Vector3(6.2f, BY, Z0), new Vector3(6.2f, BY, Z1), h, Ext, _wallCellar);
-            Wall(_cellar, "Cellar South Wall", new Vector3(6.2f, BY, Z0), new Vector3(X1, BY, Z0), h, Ext, _wallCellar,
-                new[] { Opening.Window(9.0f, 0.76f, 1.3f, 2.1f) });
+            Wall(_cellar, "Cellar South Wall", new Vector3(6.2f, BY, Z0), new Vector3(X1, BY, Z0), h, Ext, _wallCellar);   // no window: it is a basement
             Wall(_cellar, "Cellar East Wall", new Vector3(X1, BY, Z0), new Vector3(X1, BY, Z1), h, Ext, _wallCellar);
             Wall(_cellar, "Cellar North Wall", new Vector3(6.2f, BY, Z1), new Vector3(X1, BY, Z1), h, Ext, _wallCellar);
             Wall(_cellar, "Cellar Partition", new Vector3(6.2f, BY, ZM), new Vector3(X1, BY, ZM), h, Part, _wallCellarDirty,
                 new[] { Opening.Door(7.4f) }, null, _trim);
 
             BuildCellarStairs();
-            BuildCellarWindow();
             BuildCellarRoomA();
             BuildCellarDoor();
             BuildCellarLobby();
@@ -81,29 +79,6 @@ namespace TheWayOut.Jack.EditorTools
                 var post = Primitive(PrimitiveType.Cylinder, parent, name + " Post", p - Vector3.up * (postHeight / 2f), new Vector3(0.035f, postHeight / 2f, 0.035f),
                     _timberDark, collider: solid);
             }
-        }
-
-        // ------------------------------------------------------------------ the cellar window (boarded, high in the south wall)
-
-        private static void BuildCellarWindow()
-        {
-            var window = PlaceWindow(_cellar, "Cellar Window", new Vector3(9.0f, BY + 1.3f, Z0), North, 0.74f);
-            if (window == null) return;
-            // Planks nailed across the outside, and the night (nothing but earth) behind them.
-            var boards = Group(_cellar, "Window Boards").transform;
-            var wood = _timberDark;
-            for (int i = 0; i < 4; i++)
-            {
-                float y = BY + 1.38f + i * 0.19f;
-                Slab(boards, "Board", new Vector3(9.0f, y, Z0 - 0.085f), new Vector3(0.95f, 0.15f, 0.03f), wood, collider: false)
-                    .transform.localRotation = Quaternion.Euler(0f, 0f, (i % 2 == 0 ? 2.5f : -3f));
-            }
-            Slab(boards, "Earth Behind", new Vector3(9.0f, BY + 1.7f, Z0 - 0.19f), new Vector3(1.1f, 1.0f, 0.02f), Flat("Earth", new Color(0.015f, 0.012f, 0.01f), 0.05f), collider: false);
-
-            var use = Group(_cellar, "BoardedWindow", new Vector3(9.0f, BY + 1.7f, Z0 + 0.1f));
-            var col = use.AddComponent<BoxCollider>();
-            col.size = new Vector3(0.9f, 0.9f, 0.3f);
-            Examine(use, "Look out", "Boards across the outside, screwed on tight. Nothing out there but earth and dark.", "ch01.jack_saw_boarded_window");
         }
 
         /// <summary>A window model in a wall opening: origin at the bottom centre of the opening, the sill on the room side.</summary>
@@ -234,13 +209,15 @@ namespace TheWayOut.Jack.EditorTools
             Own("WallHook", room, "Key Hook", hookAt, YawFacing(East));
             var pivot = new GameObject("Pickup_BenchKey");
             pivot.transform.SetParent(room, false);
-            pivot.transform.position = hookAt + East * 0.045f + Vector3.down * 0.05f;
+            // The key hangs by its ring: the hook's arm (0.01 below the plate centre) passes through the ring hole, the shaft and bit hang below.
+            // Ring centre = the arm's height minus the ring's inner clearance; the model origin is 0.046 (scaled) below the ring centre when the ring is up.
+            pivot.transform.position = hookAt + East * 0.03f + Vector3.down * 0.062f;
             // The pickup and its save state stay on the (always active) root; only the visual child is hidden when taken,
             // so the "taken" state is still saved afterwards.
             var visual = new GameObject("Key Visual");
             visual.transform.SetParent(pivot.transform, false);
             var model = Own("OldKey", visual.transform, "Key", pivot.transform.position, 0f, 1.35f);
-            if (model != null) model.transform.localRotation = Quaternion.Euler(0f, 0f, -90f);   // ring up, hanging from the hook
+            if (model != null) model.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);   // ring UP on the hook, shaft and bit hanging down (it was -90: upside down, hook through the shaft)
             var box = visual.AddComponent<BoxCollider>();
             box.center = Vector3.zero;
             box.size = new Vector3(0.12f, 0.16f, 0.12f);

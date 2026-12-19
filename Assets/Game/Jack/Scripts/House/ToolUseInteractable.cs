@@ -46,12 +46,22 @@ namespace TheWayOut.Jack.House
             }
 
             _done = true;
-            Play(useSound);
             if (!string.IsNullOrEmpty(completionFlag)) Services.Get<StoryState>()?.SetFlag(completionFlag);
+            // An animated job plays its own sounds and calls Finish() when the hands are done; otherwise it all happens at once.
+            if (PlayAnimation(useSound, Finish)) return;
+            Play(useSound);
+            Finish();
+        }
+
+        private void Finish()
+        {
             if (!string.IsNullOrEmpty(doneHint)) EventBus<HintRequested>.Raise(new HintRequested(doneHint, 4f));
             Completed(restored: false);
             onCompleted.Invoke();
         }
+
+        /// <summary>Override to play a first-person animation instead of finishing at once. Return true if it took over (and will call <paramref name="finished"/>).</summary>
+        protected virtual bool PlayAnimation(AudioClip sound, Action finished) => false;
 
         /// <summary>Called once when the job is done, and again on load if it was done in the saved game.</summary>
         protected virtual void Completed(bool restored) { }

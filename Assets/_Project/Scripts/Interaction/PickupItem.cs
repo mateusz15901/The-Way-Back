@@ -17,6 +17,13 @@ namespace TheWayBack.Interaction
         [SerializeField, Tooltip("Object hidden when picked up. Defaults to this GameObject.")]
         private GameObject visual;
 
+        /// <summary>
+        /// Optional hook a game side sets to play a pickup animation (reach, grab, pocket). Called with the item id, the visual and a
+        /// callback; return true if an animation took over (the callback hides the visual when it ends), false to hide it at once.
+        /// The pockets are already filled when it is called, so saves are right even if the game is saved mid-animation.
+        /// </summary>
+        public static Func<string, GameObject, Action, bool> AnimationHook;
+
         private void Awake()
         {
             singleUse = true;
@@ -51,6 +58,8 @@ namespace TheWayBack.Interaction
                 string name = def != null ? def.PromptName : displayName.ToLowerInvariant();
                 EventBus<HintRequested>.Raise(new HintRequested(added > 1 ? $"Took {added} x {name}." : $"Took the {name}."));
             }
+            var shown = visual;
+            if (AnimationHook != null && AnimationHook(itemId, shown, () => { if (shown != null) shown.SetActive(false); })) return;
             visual.SetActive(false);
         }
 
