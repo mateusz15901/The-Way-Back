@@ -5,53 +5,57 @@ using TheWayBack.Core;
 namespace TheWayOut.Jack.Survival
 {
     /// <summary>
-    /// Jack's wrist watch, like Green Hell: hold B and he raises his right forearm and looks at the watch face, which shows
-    /// health, food and water as three bars. Nothing is drawn on screen; the watch is a small 3D object parented to the camera.
-    /// Release B and the arm drops. Does not stop movement or the survival clock.
+    /// Jack's wrist watch, like Green Hell. Tap B (or hold it) and his right forearm comes up across the view and he reads
+    /// the watch: health, food and water as three bars on its display. Tap B again, press Escape, or let go after a hold to
+    /// lower it. Nothing is drawn on screen; the arm, hand and watch are real 3D models parented to the camera
+    /// (see <see cref="ArmAssets"/>). The arm drops by itself when a menu, the backpack, the book or a cutscene takes over.
     /// </summary>
     public class WristWatch : MonoBehaviour
     {
-        private const int Tex = 128;
-        private static readonly Color Skin = new Color(0.55f, 0.4f, 0.32f), Sleeve = new Color(0.16f, 0.17f, 0.15f);
+        private const int TexW = 128, TexH = 96;
+        private const float HoldTime = 0.4f;
 
-        private static readonly Vector3 HiddenPos = new Vector3(0.16f, -0.62f, 0.32f);
-        private static readonly Vector3 RaisedPos = new Vector3(0.07f, -0.17f, 0.36f);
-        private static readonly Vector3 HiddenRot = new Vector3(30f, -20f, 0f);
-        private static readonly Vector3 RaisedRot = new Vector3(-62f, -12f, -8f);
+        // Camera space (x right, y up, z forward). Right forearm enters from the lower right, hand pointing up and left,
+        // back of the wrist turned to the player, like the Green Hell picture mirrored.
+        private static readonly Vector3 RaisedWrist = new Vector3(-0.015f, -0.06f, 0.31f);
+        private static readonly Vector3 HiddenWrist = new Vector3(0.2f, -0.45f, 0.2f);
+        private static readonly Vector3 Forward = new Vector3(-0.85f, 0.38f, 0.37f);
+        private static readonly Vector3 Up = new Vector3(0.1f, 0.35f, -0.93f);
 
-        private InputAction _hold;
-        private Transform _root;
+        private InputAction _key;
+        private GameObject _arm;
         private Texture2D _face;
-        private Material _faceMat;
-        private Light _glow;
+        private Camera _cam;
+        private bool _raised;
         private float _t;
+        private float _pressedAt;
+        private bool _thisPressRaised;
         private float _nextDraw;
         private bool _inCinematic;
-        private Camera _cam;
 
         private void Awake()
         {
-            _hold = new InputAction("Watch", InputActionType.Button);
-            _hold.AddBinding("<Keyboard>/b");
-            _hold.AddBinding("<Gamepad>/dpad/up");
+            _key = new InputAction("Watch", InputActionType.Button);
+            _key.AddBinding("<Keyboard>/b");
+            _key.AddBinding("<Gamepad>/dpad/up");
         }
 
         private void OnEnable()
         {
-            _hold.Enable();
+            _key.Enable();
             EventBus<CinematicStateChanged>.Subscribe(OnCinematic);
         }
 
         private void OnDisable()
         {
-            _hold.Disable();
+            _key.Disable();
             EventBus<CinematicStateChanged>.Unsubscribe(OnCinematic);
         }
 
         private void OnDestroy()
         {
-            _hold?.Dispose();
-            if (_root != null) Destroy(_root.gameObject);
+            _key?.Dispose();
+            if (_arm != null) Destroy(_arm);
             if (_face != null) Destroy(_face);
         }
 
@@ -59,25 +63,40 @@ namespace TheWayOut.Jack.Survival
 
         private void Update()
         {
-            bool want = _hold.IsPressed() && !ControlLocks.IsLocked && !PauseState.IsPaused && !_inCinematic
-                        && SurvivalStats.Instance != null;
-            _t = Mathf.MoveTowards(_t, want ? 1f : 0f, Time.unscaledDeltaTime / 0.45f);
+            bool blocked = ControlLocks.IsLocked || PauseState.IsPaused || _inCinematic || SurvivalStats.Instance == null;
+            if (blocked) _raised = false;
 
+            var kb = Keyboard.current;
+            if (!blocked)
+            {
+                if (_key.WasPressedThisFrame())
+                {
+                    _raised = !_raised;
+                    _thisPressRaised = _raised;
+                    _pressedAt = Time.unscaledTime;
+                }
+                else if (_key.WasReleasedThisFrame() && _thisPressRaised && _raised && Time.unscaledTime - _pressedAt > HoldTime)
+                {
+                    _raised = false;   // held to look, so let go to lower
+                }
+                if (_raised && kb != null && kb.escapeKey.wasPressedThisFrame) _raised = false;
+            }
+
+            _t = Mathf.MoveTowards(_t, _raised ? 1f : 0f, Time.unscaledDeltaTime / 0.5f);
             if (_t <= 0f)
             {
-                if (_root != null) _root.gameObject.SetActive(false);
+                if (_arm != null) _arm.SetActive(false);
                 return;
             }
             if (!EnsureBuilt()) return;
 
-            _root.gameObject.SetActive(true);
+            _arm.SetActive(true);
             float e = _t * _t * (3f - 2f * _t);
-            _root.localPosition = Vector3.Lerp(HiddenPos, RaisedPos, e);
-            _root.localRotation = Quaternion.Euler(Vector3.Lerp(HiddenRot, RaisedRot, e));
-            // A tiny sway so the arm isn't dead still.
-            _root.localPosition += new Vector3(Mathf.Sin(Time.time * 1.3f), Mathf.Cos(Time.time * 1.7f), 0f) * 0.002f * e;
+            Vector3 wrist = Vector3.Lerp(HiddenWrist, RaisedWrist, e);
+            wrist += new Vector3(Mathf.Sin(Time.time * 1.1f), Mathf.Cos(Time.time * 1.5f), 0f) * 0.0015f * e;
+            ArmAssets.PlaceArm(_arm, wrist, Forward, Up);
 
-            if (_t > 0.6f && Time.unscaledTime >= _nextDraw)
+            if (_t > 0.5f && Time.unscaledTime >= _nextDraw)
             {
                 _nextDraw = Time.unscaledTime + 0.2f;
                 Redraw();
@@ -88,44 +107,41 @@ namespace TheWayOut.Jack.Survival
         {
             var cam = Camera.main;
             if (cam == null) return false;
-            if (_root != null && _cam == cam) return true;
-            if (_root != null) Destroy(_root.gameObject);
+            if (_arm != null && _cam == cam) return true;
+            if (_arm != null) Destroy(_arm);
             _cam = cam;
 
-            _root = new GameObject("Wrist Watch").transform;
-            _root.SetParent(cam.transform, false);
+            _arm = ArmAssets.Spawn("arm_right_watch", cam.transform);
+            if (_arm == null) return false;
 
-            // Right forearm coming up from the lower right, pointing away from the camera, sleeve then wrist.
-            var sleeve = SurvivalUi.Mat(Sleeve, false);
-            var skin = SurvivalUi.Mat(Skin, false);
-            SurvivalUi.Box(_root, "Sleeve", new Vector3(0f, 0f, -0.2f), new Vector3(0.085f, 0.075f, 0.26f), sleeve);
-            SurvivalUi.Box(_root, "Wrist", new Vector3(0f, 0f, 0.02f), new Vector3(0.062f, 0.05f, 0.1f), skin);
-            SurvivalUi.Box(_root, "Hand", new Vector3(0f, -0.004f, 0.11f), new Vector3(0.082f, 0.035f, 0.1f), skin);
-            SurvivalUi.Box(_root, "Strap", new Vector3(0f, 0f, -0.005f), new Vector3(0.07f, 0.058f, 0.03f), SurvivalUi.Mat(new Color(0.06f, 0.06f, 0.06f), false));
-            SurvivalUi.Box(_root, "Case", new Vector3(0f, 0.027f, 0.005f), new Vector3(0.062f, 0.01f, 0.062f), SurvivalUi.Mat(new Color(0.12f, 0.12f, 0.13f), false));
+            // Live display laid over the watch's LCD: health, food, water.
+            Transform c = ArmAssets.Anchor(_arm, "FaceCenter"), u = ArmAssets.Anchor(_arm, "FaceUp"), o = ArmAssets.Anchor(_arm, "FaceOut");
+            if (c != null && u != null && o != null)
+            {
+                _face = new Texture2D(TexW, TexH, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, hideFlags = HideFlags.HideAndDontSave };
+                var mat = SurvivalUi.Mat(Color.white, true);
+                mat.mainTexture = _face;
+                if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", _face);
+                var quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                quad.name = "Watch Display";
+                Destroy(quad.GetComponent<Collider>());
+                quad.transform.SetParent(_arm.transform, true);
+                quad.transform.position = c.position + (o.position - c.position).normalized * 0.0003f;
+                quad.transform.rotation = Quaternion.LookRotation(-(o.position - c.position), u.position - c.position);
+                float s = _arm.transform.lossyScale.x;
+                quad.transform.localScale = new Vector3(0.026f / s, 0.02f / s, 1f);
+                var r = quad.GetComponent<Renderer>();
+                r.sharedMaterial = mat;
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
 
-            _face = new Texture2D(Tex, Tex, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, hideFlags = HideFlags.HideAndDontSave };
-            _faceMat = SurvivalUi.Mat(Color.white, true);
-            if (_faceMat.HasProperty("_BaseMap")) _faceMat.SetTexture("_BaseMap", _face);
-            _faceMat.mainTexture = _face;
-            var quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            quad.name = "Face";
-            Destroy(quad.GetComponent<Collider>());
-            quad.transform.SetParent(_root, false);
-            quad.transform.localPosition = new Vector3(0f, 0.0325f, 0.005f);
-            quad.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            quad.transform.localScale = Vector3.one * 0.052f;
-            var qr = quad.GetComponent<Renderer>();
-            qr.sharedMaterial = _faceMat;
-            qr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-
-            // Faint light so the arm is readable in the dark, like the watch's backlight.
-            var lightGo = new GameObject("Backlight");
-            lightGo.transform.SetParent(_root, false);
-            lightGo.transform.localPosition = new Vector3(0f, 0.07f, 0f);
-            _glow = lightGo.AddComponent<Light>();
-            _glow.type = LightType.Point; _glow.range = 0.7f; _glow.intensity = 0.35f;
-            _glow.color = new Color(0.7f, 0.95f, 0.8f); _glow.shadows = LightShadows.None;
+            // Faint backlight so the arm reads in the dark, like the watch's light.
+            var lightGo = new GameObject("Watch Backlight");
+            lightGo.transform.SetParent(_arm.transform, true);
+            lightGo.transform.localPosition = new Vector3(0f, 0.08f, 0f);
+            var l = lightGo.AddComponent<Light>();
+            l.type = LightType.Point; l.range = 0.8f; l.intensity = 0.4f; l.color = new Color(0.75f, 0.95f, 0.85f); l.shadows = LightShadows.None;
+            if (c != null) lightGo.transform.position = c.position + (o != null ? (o.position - c.position).normalized * 0.12f : Vector3.up * 0.1f);
 
             Redraw();
             return true;
@@ -135,30 +151,34 @@ namespace TheWayOut.Jack.Survival
         {
             var s = SurvivalStats.Instance;
             if (s == null || _face == null) return;
-            var px = new Color32[Tex * Tex];
-            var bg = new Color32(8, 20, 14, 255);
+            var px = new Color32[TexW * TexH];
+            var bg = new Color32(6, 16, 12, 255);
             for (int i = 0; i < px.Length; i++) px[i] = bg;
-
-            Bar(px, 0, s.Health, new Color32(200, 45, 40, 255));
-            Bar(px, 1, s.Food, new Color32(215, 150, 55, 255));
-            Bar(px, 2, s.Water, new Color32(75, 160, 220, 255));
+            Bar(px, 0, s.Health, new Color32(215, 50, 45, 255));
+            Bar(px, 1, s.Food, new Color32(225, 160, 60, 255));
+            Bar(px, 2, s.Water, new Color32(80, 170, 235, 255));
             _face.SetPixels32(px);
             _face.Apply(false);
         }
 
-        // Three horizontal bars, top to bottom: health, food, water. Pulses red-dark when under 20.
+        // Three bars, top to bottom: health, food, water. The bar blinks dark when under 20. A coloured block at the
+        // reading start tells them apart.
         private static void Bar(Color32[] px, int row, float value, Color32 colour)
         {
-            const int x0 = 14, x1 = Tex - 14, h = 22;
-            int y0 = Tex - 28 - row * 36 - h;
-            int fillTo = x0 + Mathf.RoundToInt((x1 - x0) * Mathf.Clamp01(value / 100f));
+            const int x0 = 8, x1 = TexW - 8, h = 18, cap = 14;
+            int y0 = TexH - 10 - (row + 1) * 28;
+            int fillTo = x0 + cap + 4 + Mathf.RoundToInt((x1 - x0 - cap - 4) * Mathf.Clamp01(value / 100f));
             bool low = value < 20f;
-            if (low && Mathf.Sin(Time.unscaledTime * 6f) > 0f) colour = new Color32(120, 25, 20, 255);
+            if (low && Mathf.Sin(Time.unscaledTime * 6f) > 0f) colour = new Color32(110, 25, 20, 255);
             for (int y = y0; y < y0 + h; y++)
             for (int x = x0; x < x1; x++)
             {
-                bool border = y == y0 || y == y0 + h - 1 || x == x0 || x == x1 - 1;
-                px[y * Tex + x] = border ? new Color32(70, 110, 85, 255) : x < fillTo ? colour : new Color32(18, 36, 28, 255);
+                Color32 c;
+                if (x < x0 + cap) c = colour;
+                else if (x < x0 + cap + 4) c = new Color32(6, 16, 12, 255);
+                else if (y == y0 || y == y0 + h - 1 || x == x1 - 1) c = new Color32(60, 100, 78, 255);
+                else c = x < fillTo ? colour : new Color32(14, 32, 24, 255);
+                px[y * TexW + x] = c;
             }
         }
     }

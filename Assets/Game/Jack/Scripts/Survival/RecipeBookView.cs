@@ -9,24 +9,23 @@ using TheWayBack.Interaction;
 namespace TheWayOut.Jack.Survival
 {
     /// <summary>
-    /// Jack's survival book, laid out like The Forest's: hold N and he holds a two-page book open in both hands (coloured tabs
-    /// along the top). The left page is a main index of coloured bands, the right page is the cover (an illustration)
-    /// or the chosen section: how-to-survive pages, then the recipes (known ones in full, locked ones as a hint).
-    /// Pick a section by clicking a band or a top tab, or turn pages with the mouse wheel, Q/E, A/D or the number keys
-    /// (0 = index). Let go of N and he puts it away.
+    /// Jack's survival book, laid out like The Forest's. Tap N and he lifts an open book in both hands (real 3D hands and
+    /// book, see <see cref="ArmAssets"/>) with coloured tabs along the top. The left page is a main index of coloured bands,
+    /// the right page is the cover illustration or the chosen section: how-to-survive pages, then recipes (known ones in
+    /// full, locked ones as a hint). Pick a section by clicking a band or tab, or turn pages with the mouse wheel, Q/E, A/D or
+    /// the number keys (0 = index). Close it with N again, Escape, or a click anywhere outside the book.
+    /// The page text is a world-space canvas lying on the book's pages.
     /// Opening it freezes control (like the backpack) and frees the cursor so tabs can be clicked.
     /// Crafting itself happens in the backpack; the book only teaches.
     /// </summary>
     [DefaultExecutionOrder(-40)]
     public class RecipeBookView : MonoBehaviour
     {
-        private const float PanelW = 1180f, PanelH = 700f;
-        private static readonly Color Cover = new Color(0.12f, 0.28f, 0.3f, 1f);
-        private static readonly Color PageCol = new Color(0.66f, 0.74f, 0.77f, 1f);
+        private const float PxToMetre = 0.0004f;     // 960 px of canvas = 0.384 m, the width of the two pages
+        private const float PanelW = 960f, PanelH = 660f, Half = 470f;
         private static readonly Color PageShade = new Color(0.55f, 0.64f, 0.68f, 1f);
         private static readonly Color InkBrown = new Color(0.1f, 0.15f, 0.17f, 1f);
         private static readonly Color Faded = new Color(0.32f, 0.4f, 0.43f, 1f);
-        private static readonly Color Skin = new Color(0.8f, 0.62f, 0.52f, 1f);
         private static readonly Color[] BandColours =
         {
             new Color(0.78f, 0.27f, 0.25f), new Color(0.38f, 0.58f, 0.27f), new Color(0.87f, 0.58f, 0.2f), new Color(0.2f, 0.5f, 0.6f),
@@ -38,23 +37,24 @@ namespace TheWayOut.Jack.Survival
         {
             new Page { Title = "Staying alive", Body =
                 "Three things kill you out here, in this order: cold, thirst, hunger.\n\n" +
-                "Water first. You can go days without food but not without water. Drink early and often; do not wait until your mouth is dry.\n\n" +
+                "Water first. You can go days without food but not without water. Drink early and often.\n\n" +
                 "Eat when you can, not when you must. A tin eaten cold now is worth more than a hot meal you never reach.\n\n" +
-                "Rest your eyes in the dark. Do not stumble. A twisted ankle with nobody coming is how this ends." },
+                "Do not stumble about in the dark. A twisted ankle with nobody coming is how this ends." },
             new Page { Title = "Reading your body", Body =
-                "Hold B and look at your watch. It shows three bars: health, food, water.\n\n" +
+                "Tap B and look at your watch. It shows three bars: health, food, water.\n\n" +
                 "Health comes back slowly while food and water are both above a quarter. Let either run dry and it drains instead.\n\n" +
                 "The bars blink when they are nearly gone. Take that seriously." },
             new Page { Title = "Your backpack", Body =
                 "Tab opens the backpack. Click an item to read about it. Double-click or press E to eat, drink or use it.\n\n" +
-                "Anything that can be made from what you carry is listed under Crafting in the backpack. The recipes themselves are kept here, in the book.\n\n" +
+                "Anything you can make from what you carry is listed under Crafting. The recipes themselves are kept here, in the book.\n\n" +
                 "Pick up everything useful. Doors and drawers hide more than they show." },
             new Page { Title = "Recipes", IsRecipes = true },
         };
 
-        private InputAction _hold;
-        private GameObject _canvasGo;
-        private CanvasGroup _group;
+        private InputAction _toggle;
+        private GameObject _book, _armL, _armR, _canvasGo;
+        private Transform _bookRoot;
+        private Camera _cam;
         private RectTransform _panel;
         private Text _pageTitle, _pageBody;
         private GameObject _coverGroup, _textGroup;
@@ -65,37 +65,38 @@ namespace TheWayOut.Jack.Survival
         private float _t;
         private bool _open;
         private bool _inCinematic;
-        private CursorLockMode _lockBefore;
-        private bool _cursorVisibleBefore;
+        private int _openedFrame, _unblockFrame = -1;
+        private bool _blockedPause;
 
         private void Awake()
         {
-            _hold = new InputAction("Book", InputActionType.Button);
-            _hold.AddBinding("<Keyboard>/n");
-            _hold.AddBinding("<Gamepad>/dpad/down");
-            BuildUi();
-            _canvasGo.SetActive(false);
+            _toggle = new InputAction("Book", InputActionType.Button);
+            _toggle.AddBinding("<Keyboard>/n");
+            _toggle.AddBinding("<Gamepad>/dpad/down");
         }
 
         private void OnEnable()
         {
-            _hold.Enable();
+            _toggle.Enable();
             EventBus<CinematicStateChanged>.Subscribe(OnCinematic);
             RecipeBook.Unlocked += OnUnlocked;
         }
 
         private void OnDisable()
         {
-            _hold.Disable();
+            _toggle.Disable();
             EventBus<CinematicStateChanged>.Unsubscribe(OnCinematic);
             RecipeBook.Unlocked -= OnUnlocked;
             if (_open) Close();
+            ReleasePauseBlock(true);
         }
 
         private void OnDestroy()
         {
-            _hold?.Dispose();
-            if (_canvasGo != null) Destroy(_canvasGo);
+            _toggle?.Dispose();
+            if (_book != null) Destroy(_book);
+            if (_armL != null) Destroy(_armL);
+            if (_armR != null) Destroy(_armR);
         }
 
         private void OnCinematic(CinematicStateChanged evt) => _inCinematic = evt.IsPlaying;
@@ -105,16 +106,21 @@ namespace TheWayOut.Jack.Survival
 
         private void Update()
         {
+            ReleasePauseBlock(false);
+            var kb = Keyboard.current;
+            bool escape = kb != null && kb.escapeKey.wasPressedThisFrame;
+
             if (!_open)
             {
-                if (_hold.IsPressed() && CanOpen()) Open();
-                Animate(false);
-                return;
+                if (_toggle.WasPressedThisFrame() && CanOpen()) Open();
             }
-
-            if (!_hold.IsPressed() || PauseState.IsPaused || _inCinematic) { Close(); Animate(false); return; }
-            HandleNavigation();
-            Animate(true);
+            else
+            {
+                bool close = (_toggle.WasPressedThisFrame() && Time.frameCount != _openedFrame) || escape
+                             || PauseState.IsPaused || _inCinematic || OutsideClick();
+                if (close) Close(); else HandleNavigation();
+            }
+            Animate();
         }
 
         private static bool CanOpen()
@@ -122,15 +128,14 @@ namespace TheWayOut.Jack.Survival
 
         private void Open()
         {
+            if (!EnsureBuilt()) return;
             _open = true;
+            _openedFrame = Time.frameCount;
             ControlLocks.Add(this);
-            _lockBefore = Cursor.lockState;
-            _cursorVisibleBefore = Cursor.visible;
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
-            _canvasGo.SetActive(true);
+            if (!PauseState.OpeningBlocked) { PauseState.OpeningBlocked = true; _blockedPause = true; }
             ShowTab(_tab);
-            Animate(true);
         }
 
         private void Close()
@@ -139,10 +144,38 @@ namespace TheWayOut.Jack.Survival
             ControlLocks.Remove(this);
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
-            _canvasGo.SetActive(false);
+            _unblockFrame = Time.frameCount + 1;   // keep Escape from also opening the pause menu this frame
         }
 
-        // ------------------------------------------------------------------ navigation
+        private void ReleasePauseBlock(bool force)
+        {
+            if (!_blockedPause || _open) return;
+            if (force || (_unblockFrame >= 0 && Time.frameCount >= _unblockFrame))
+            {
+                PauseState.OpeningBlocked = false;
+                _blockedPause = false;
+                _unblockFrame = -1;
+            }
+        }
+
+        // ------------------------------------------------------------------ input
+
+        private bool OutsideClick()
+        {
+            var mouse = Mouse.current;
+            if (mouse == null || !mouse.leftButton.wasPressedThisFrame || _cam == null || _panel == null || _t < 0.8f) return false;
+            var corners = new Vector3[4];
+            _panel.GetWorldCorners(corners);
+            Vector2 min = new Vector2(float.MaxValue, float.MaxValue), max = new Vector2(float.MinValue, float.MinValue);
+            foreach (var c in corners)
+            {
+                Vector3 sp = _cam.WorldToScreenPoint(c);
+                min = Vector2.Min(min, sp); max = Vector2.Max(max, sp);
+            }
+            min -= new Vector2(30f, 30f); max += new Vector2(30f, 70f);   // margin, and the tabs above the pages
+            Vector2 p = mouse.position.ReadValue();
+            return p.x < min.x || p.x > max.x || p.y < min.y || p.y > max.y;
+        }
 
         private void HandleNavigation()
         {
@@ -162,14 +195,14 @@ namespace TheWayOut.Jack.Survival
                 float wheel = mouse.scroll.ReadValue().y;
                 if (wheel > 0.1f) step = -1; else if (wheel < -0.1f) step = 1;
 
-                if (mouse.leftButton.wasPressedThisFrame)
+                if (mouse.leftButton.wasPressedThisFrame && _cam != null)
                 {
                     Vector2 pos = mouse.position.ReadValue();
                     for (int i = 0; i < _tabRect.Count; i++)
-                        if (RectTransformUtility.RectangleContainsScreenPoint(_tabRect[i], pos, null)) { ShowTab(i - 1); return; }
+                        if (RectTransformUtility.RectangleContainsScreenPoint(_tabRect[i], pos, _cam)) { ShowTab(i - 1); return; }
                     if (_tab < 0)
                         for (int i = 0; i < _bandRect.Count; i++)
-                            if (RectTransformUtility.RectangleContainsScreenPoint(_bandRect[i], pos, null)) { ShowTab(i); return; }
+                            if (RectTransformUtility.RectangleContainsScreenPoint(_bandRect[i], pos, _cam)) { ShowTab(i); return; }
                 }
             }
             if (step != 0) ShowTab(Mathf.Clamp(_tab + step, -1, Guide.Length - 1));
@@ -220,16 +253,71 @@ namespace TheWayOut.Jack.Survival
 
         // ------------------------------------------------------------------ the book in Jack's hands
 
-        private void Animate(bool raise)
+        // Camera space: the book lies tilted towards the player, spine running up the view, hands under the lower corners.
+        private static readonly Vector3 BookShown = new Vector3(0f, 0f, 0.34f), BookHidden = new Vector3(0f, -0.55f, 0.24f);
+        private static readonly Vector3 BookOut = new Vector3(0f, 0.5f, -0.87f), BookUp = new Vector3(0f, 0.87f, 0.5f);
+
+        private void Animate()
         {
-            _t = Mathf.MoveTowards(_t, raise ? 1f : 0f, Time.unscaledDeltaTime / 0.4f);
+            _t = Mathf.MoveTowards(_t, _open ? 1f : 0f, Time.unscaledDeltaTime / 0.45f);
+            bool visible = _t > 0f && _book != null;
+            if (_book != null) _book.SetActive(visible);
+            if (_armL != null) _armL.SetActive(visible);
+            if (_armR != null) _armR.SetActive(visible);
+            if (!visible) return;
+
             float e = _t * _t * (3f - 2f * _t);
-            _panel.anchoredPosition = new Vector2(0f, Mathf.Lerp(-PanelH - 80f, -30f, e));
-            _group.alpha = Mathf.Clamp01(_t * 2f);
-            if (!raise && _t <= 0f && _canvasGo.activeSelf) _canvasGo.SetActive(false);
+            Vector3 off = Vector3.Lerp(BookHidden - BookShown, Vector3.zero, e);
+            Place(_book, "PageCenter", "PageOut", "PageUp", BookShown + off, BookOut, BookUp);
+            if (_armL != null) ArmAssets.PlaceArm(_armL, new Vector3(-0.2f, -0.19f, 0.24f) + off, new Vector3(0.3f, 0.75f, 0.55f), new Vector3(-0.3f, -0.8f, 0.1f));
+            if (_armR != null) ArmAssets.PlaceArm(_armR, new Vector3(0.2f, -0.19f, 0.24f) + off, new Vector3(-0.3f, 0.75f, 0.55f), new Vector3(0.3f, -0.8f, 0.1f));
+            PlaceCanvas();
         }
 
-        // ------------------------------------------------------------------ UI
+        /// <summary>Puts the book so its page centre is at <paramref name="centre"/>, page normal along <paramref name="outDir"/>, spine along <paramref name="upDir"/> (camera space).</summary>
+        private void Place(GameObject root, string centre, string outA, string upA, Vector3 position, Vector3 outDir, Vector3 upDir)
+        {
+            var p = root.transform.parent;
+            Transform c = ArmAssets.Anchor(root, centre), o = ArmAssets.Anchor(root, outA), u = ArmAssets.Anchor(root, upA);
+            root.transform.localPosition = Vector3.zero; root.transform.localRotation = Quaternion.identity;
+            if (c == null || o == null || u == null) { root.transform.localPosition = position; return; }
+            Vector3 c0 = p.InverseTransformPoint(c.position);
+            Vector3 out0 = p.InverseTransformPoint(o.position) - c0, up0 = p.InverseTransformPoint(u.position) - c0;
+            // Align (up, out): LookRotation takes forward then up, so use the spine as forward and the page normal as up.
+            Quaternion rot = Quaternion.LookRotation(upDir, outDir) * Quaternion.Inverse(Quaternion.LookRotation(up0, out0));
+            root.transform.localRotation = rot;
+            root.transform.localPosition = position - rot * c0;
+        }
+
+        private void PlaceCanvas()
+        {
+            if (_canvasGo == null) return;
+            Transform c = ArmAssets.Anchor(_book, "PageCenter"), o = ArmAssets.Anchor(_book, "PageOut"), u = ArmAssets.Anchor(_book, "PageUp");
+            if (c == null || o == null || u == null) return;
+            var t = _canvasGo.transform;
+            t.position = c.position;
+            t.rotation = Quaternion.LookRotation(-(o.position - c.position), u.position - c.position);
+            t.localScale = Vector3.one * PxToMetre;
+        }
+
+        private bool EnsureBuilt()
+        {
+            var cam = Camera.main;
+            if (cam == null) return false;
+            if (_book != null && _cam == cam) return true;
+            if (_book != null) Destroy(_book);
+            if (_armL != null) Destroy(_armL);
+            if (_armR != null) Destroy(_armR);
+            _cam = cam;
+            _book = ArmAssets.Spawn("open_book", cam.transform);
+            _armL = ArmAssets.Spawn("arm_left_hold", cam.transform);
+            _armR = ArmAssets.Spawn("arm_right_hold", cam.transform);
+            if (_book == null) return false;
+            BuildUi(cam);
+            return true;
+        }
+
+        // ------------------------------------------------------------------ UI (world-space canvas on the pages)
 
         private static Texture2D _coverTex;
 
@@ -250,14 +338,12 @@ namespace TheWayOut.Jack.Survival
                     float ridge2 = 0.42f + 0.1f * Mathf.Sin(u * 5f + 3f) + 0.05f * Mathf.Sin(u * 23f);
                     if (v < ridge1) c = new Color(0.22f, 0.35f, 0.4f);
                     if (v < ridge2) c = new Color(0.1f, 0.2f, 0.24f);
-                    // pines: triangles along the bottom corners
                     float pineL = Mathf.Abs(u - 0.12f) * 4f + (1f - v) * 0.1f, pineR = Mathf.Abs(u - 0.9f) * 4f;
                     if (v < 0.55f - pineL * 0.9f + 0.1f && u < 0.28f) c = new Color(0.05f, 0.12f, 0.15f);
                     if (v < 0.6f - pineR * 0.9f + 0.1f && u > 0.72f) c = new Color(0.05f, 0.12f, 0.15f);
                     if (v < 0.1f) c = new Color(0.05f, 0.12f, 0.15f);
                     px[y * w + x] = c;
                 }
-                // a small standing figure at the bottom centre
                 for (int y = 14; y < 38; y++)
                     for (int x = w / 2 - 2; x <= w / 2 + 2; x++) px[y * w + x] = new Color32(8, 16, 20, 255);
                 _coverTex.SetPixels32(px);
@@ -266,73 +352,43 @@ namespace TheWayOut.Jack.Survival
             return Sprite.Create(_coverTex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f);
         }
 
-        private void BuildUi()
+        private void BuildUi(Camera cam)
         {
             var font = InteractionPromptView.LoadFont();
             var round = UiSprites.RoundedRect();
-            _canvasGo = new GameObject("Recipe Book Canvas", typeof(RectTransform));
-            _canvasGo.transform.SetParent(transform, false);
+            _canvasGo = new GameObject("Book Pages Canvas", typeof(RectTransform));
+            _canvasGo.transform.SetParent(_book.transform, true);
             var canvas = _canvasGo.AddComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = 190;
+            canvas.renderMode = RenderMode.WorldSpace;
+            canvas.worldCamera = cam;
             var scaler = _canvasGo.AddComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920f, 1080f);
-            scaler.matchWidthOrHeight = 0.5f;
-            _group = _canvasGo.AddComponent<CanvasGroup>();
-            _group.blocksRaycasts = false;
-
-            // Light dim only: the world stays visible behind the book, as in the reference.
-            SurvivalUi.Stretch(SurvivalUi.Img(_canvasGo.transform, "Dim", null, new Color(0f, 0f, 0f, 0.25f)).rectTransform);
-
-            _panel = new GameObject("Book", typeof(RectTransform)).GetComponent<RectTransform>();
-            _panel.SetParent(_canvasGo.transform, false);
-            _panel.anchorMin = _panel.anchorMax = _panel.pivot = new Vector2(0.5f, 0f);
+            scaler.dynamicPixelsPerUnit = 3f;
+            _panel = (RectTransform)_canvasGo.transform;
             _panel.sizeDelta = new Vector2(PanelW, PanelH);
+            _panel.pivot = new Vector2(0.5f, 0.5f);
 
-            // Hands holding the book from below (placeholder shapes in skin tone; swap for rendered hands later).
-            var handL = SurvivalUi.Img(_panel, "Left Hand", round, Skin); handL.type = Image.Type.Sliced;
-            SurvivalUi.Place(handL.rectTransform, -60, PanelH - 190, 230, 300);
-            handL.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -18f);
-            var handR = SurvivalUi.Img(_panel, "Right Hand", round, Skin); handR.type = Image.Type.Sliced;
-            SurvivalUi.Place(handR.rectTransform, PanelW - 170, PanelH - 190, 230, 300);
-            handR.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 18f);
-
-            // Cover boards and pages. Origin: panel top-left, y down. Book body sits below a 60px strip for the tabs.
-            const float top = 66f, bodyH = PanelH - top - 40f, half = PanelW / 2f - 20f;
-            var boards = SurvivalUi.Img(_panel, "Boards", round, Cover); boards.type = Image.Type.Sliced;
-            SurvivalUi.Place(boards.rectTransform, 20, top - 8, PanelW - 40, bodyH + 16);
-            var left = SurvivalUi.Img(_panel, "Left Page", round, PageCol); left.type = Image.Type.Sliced;
-            SurvivalUi.Place(left.rectTransform, 34, top, half - 14, bodyH);
-            var right = SurvivalUi.Img(_panel, "Right Page", round, PageCol); right.type = Image.Type.Sliced;
-            SurvivalUi.Place(right.rectTransform, PanelW / 2f + 6, top, half - 14, bodyH);
-            var spine = SurvivalUi.Img(_panel, "Spine", null, new Color(0.1f, 0.2f, 0.22f, 0.8f));
-            SurvivalUi.Place(spine.rectTransform, PanelW / 2f - 4, top, 8, bodyH);
-
-            // Tabs along the top: main index (grey) then one per page.
+            // Tabs along the top edge: main index (grey) then one per page.
             _tabBg.Clear(); _tabRect.Clear();
             for (int i = 0; i <= Guide.Length; i++)
             {
                 var tab = SurvivalUi.Img(_panel, "Tab", round, Color.gray); tab.type = Image.Type.Sliced;
-                bool onRight = i > 0;
-                float x = onRight ? PanelW / 2f + 30 + (i - 1) * 66 : 56;
-                SurvivalUi.Place(tab.rectTransform, x, top - 42, 58, 44);
+                float x = i == 0 ? 30 : Half + 40 + (i - 1) * 62;
+                SurvivalUi.Place(tab.rectTransform, x, -38, 54, 44);
                 _tabBg.Add(tab); _tabRect.Add(tab.rectTransform);
-                SurvivalUi.Label(tab.rectTransform, font, i == 0 ? "0" : i.ToString(), 22, FontStyle.Bold, InkBrown, 0, 0, 58, 44, TextAnchor.MiddleCenter);
+                SurvivalUi.Label(tab.rectTransform, font, i == 0 ? "0" : i.ToString(), 22, FontStyle.Bold, InkBrown, 0, 0, 54, 44, TextAnchor.MiddleCenter);
             }
 
             // Left page: the main index, coloured bands like The Forest's.
-            var idx = SurvivalUi.Label(_panel, font, "MAIN INDEX", 18, FontStyle.Bold, Faded, 56, top + 18, 300, 26, TextAnchor.MiddleLeft);
-            idx.horizontalOverflow = HorizontalWrapMode.Overflow;
+            SurvivalUi.Label(_panel, font, "MAIN INDEX", 18, FontStyle.Bold, Faded, 36, 22, 300, 26, TextAnchor.MiddleLeft);
             _bandRect.Clear();
             for (int i = 0; i < Guide.Length; i++)
             {
                 var band = SurvivalUi.Img(_panel, "Band", round, BandColours[i % BandColours.Length]); band.type = Image.Type.Sliced;
-                SurvivalUi.Place(band.rectTransform, 56, top + 62 + i * 62, half - 58, 48);
+                SurvivalUi.Place(band.rectTransform, 36, 66 + i * 62, Half - 70, 48);
                 _bandRect.Add(band.rectTransform);
-                SurvivalUi.Label(band.rectTransform, font, (i + 1) + "   " + Guide[i].Title.ToUpperInvariant(), 22, FontStyle.Bold, Color.white, 18, 0, half - 80, 48, TextAnchor.MiddleLeft);
+                SurvivalUi.Label(band.rectTransform, font, (i + 1) + "   " + Guide[i].Title.ToUpperInvariant(), 21, FontStyle.Bold, Color.white, 16, 0, Half - 100, 48, TextAnchor.MiddleLeft);
             }
-            SurvivalUi.Label(_panel, font, "Click a band, a tab, or scroll.   Release N to put it away.", 17, FontStyle.Italic, Faded, 56, top + bodyH - 56, half - 58, 40, TextAnchor.LowerLeft);
+            SurvivalUi.Label(_panel, font, "Click a band or tab, or scroll.\nN, Esc or click away: close.", 16, FontStyle.Italic, Faded, 36, PanelH - 90, Half - 70, 60, TextAnchor.LowerLeft);
 
             // Right page, cover state.
             _coverGroup = new GameObject("Cover", typeof(RectTransform));
@@ -341,22 +397,22 @@ namespace TheWayOut.Jack.Survival
             SurvivalUi.Stretch(cg);
             var art = SurvivalUi.Img(cg, "Cover Art", null, Color.white);
             art.sprite = CoverSprite();
-            SurvivalUi.Place(art.rectTransform, PanelW / 2f + 36, top + 26, half - 74, bodyH - 52);
-            SurvivalUi.Label(cg, font, "SURVIVAL", 46, FontStyle.Bold, new Color(0.9f, 0.66f, 0.28f), PanelW / 2f + 36, top + bodyH - 190, half - 74, 60, TextAnchor.MiddleCenter);
-            SurvivalUi.Label(cg, font, "THIS BOOK HOLDS WHAT YOU NEED TO STAY ALIVE ON YOUR OWN.", 18, FontStyle.Bold, Color.white, PanelW / 2f + 56, top + bodyH - 128, half - 114, 60, TextAnchor.UpperCenter);
+            SurvivalUi.Place(art.rectTransform, PanelW / 2f + 30, 24, Half - 60, PanelH - 48);
+            SurvivalUi.Label(cg, font, "SURVIVAL", 40, FontStyle.Bold, new Color(0.9f, 0.66f, 0.28f), PanelW / 2f + 30, PanelH - 190, Half - 60, 56, TextAnchor.MiddleCenter);
+            SurvivalUi.Label(cg, font, "THIS BOOK HOLDS WHAT YOU NEED TO STAY ALIVE ON YOUR OWN.", 16, FontStyle.Bold, Color.white, PanelW / 2f + 50, PanelH - 130, Half - 100, 60, TextAnchor.UpperCenter);
 
             // Right page, text state.
             _textGroup = new GameObject("Text", typeof(RectTransform));
             var tg = (RectTransform)_textGroup.transform;
             tg.SetParent(_panel, false);
             SurvivalUi.Stretch(tg);
-            float x0 = PanelW / 2f + 36;
-            _pageTitle = SurvivalUi.Label(tg, font, "", 34, FontStyle.Bold, InkBrown, x0, top + 20, half - 74, 50, TextAnchor.MiddleLeft);
-            _pageBody = SurvivalUi.Label(tg, font, "", 24, FontStyle.Normal, InkBrown, x0, top + 84, half - 74, bodyH - 110, TextAnchor.UpperLeft);
-            _pageBody.lineSpacing = 1.08f;
+            float x0 = PanelW / 2f + 34;
+            _pageTitle = SurvivalUi.Label(tg, font, "", 30, FontStyle.Bold, InkBrown, x0, 22, Half - 70, 46, TextAnchor.MiddleLeft);
+            _pageBody = SurvivalUi.Label(tg, font, "", 22, FontStyle.Normal, InkBrown, x0, 80, Half - 70, PanelH - 110, TextAnchor.UpperLeft);
+            _pageBody.lineSpacing = 1.05f;
             _pageBody.resizeTextForBestFit = true;
-            _pageBody.resizeTextMinSize = 14;
-            _pageBody.resizeTextMaxSize = 24;
+            _pageBody.resizeTextMinSize = 12;
+            _pageBody.resizeTextMaxSize = 22;
             _pageBody.verticalOverflow = VerticalWrapMode.Truncate;
         }
     }

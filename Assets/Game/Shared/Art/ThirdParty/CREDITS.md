@@ -107,6 +107,8 @@ NonCommercial (NC), NoDerivatives (ND) and ShareAlike (SA) licences are not allo
 | `Assets/Game/Jack/Art/Forest/` (undergrowth) | Shrub 02, Shrub 04, Nettle Plant, Grass Medium 02, Weed Plant 02 (models + textures) | https://polyhaven.com/a/shrub_02, https://polyhaven.com/a/shrub_04, https://polyhaven.com/a/nettle_plant, https://polyhaven.com/a/grass_medium_02, https://polyhaven.com/a/weed_plant_02 | CC0 | Single plants scattered into clumps and decimated in Blender (`Source~/build_undergrowth.py`), 1k maps, alpha merged into BaseColor | Bushes, grass, nettles, weeds (07 forest) |
 | `Assets/Game/Jack/Art/Forest/Sky/` | Kloppenheim 02 Pure Sky (HDRI) | https://polyhaven.com/a/kloppenheim_02_puresky | CC0 | 2k, moon clamped to 30 so it doesn't flood the bloom | Night sky (07) |
 | `Assets/Game/Jack/Art/House/` | (our own models: key, door, workbench, lamps, window, units, radiator, notebook, chest of drawers) | n/a | ours (Blender, sources in `Source~`) | n/a | The 07 house |
+| `Jack/Resources/TheWayOut/Arms/watch_*` (via `arm_right_watch.fbx`) | Digital Wrist Watch (model, by Adrian C) | https://polyhaven.com/a/digital_wrist_watch | CC0 | 1k maps, strap shortened and bent round the wrist in Blender | Jack's wrist watch (hold or tap B) |
+| `Jack/Resources/TheWayOut/Arms/book_leather.jpg` | Brown Leather (texture, by Rob Tuytel) | https://polyhaven.com/a/brown_leather | CC0 | 1k albedo, tinted | Survival book cover (N) |
 
 Mask format (`*_MaskMS.png`): R = metallic, G = ambient occlusion, A = smoothness (1 - roughness). Normal maps are OpenGL (Unity) style.
 
