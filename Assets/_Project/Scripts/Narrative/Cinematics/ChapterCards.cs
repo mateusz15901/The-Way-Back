@@ -17,7 +17,7 @@ namespace TheWayBack.Narrative
     /// an unknown location, so the player knows the perspective has changed. The game world is frozen
     /// (time scale 0, audio paused, controls locked) while the card is up.</item>
     /// </list>
-    /// Any key, click or Enter/Space moves on to the next line. Edit the text and the date below.
+    /// Text is typed out letter by letter; any key or click finishes the line, then moves on. Edit the text and the date below.
     /// The game is set in the late 2000s: see <see cref="Year"/>.
     /// </summary>
     public class ChapterCards : MonoBehaviour
@@ -42,7 +42,7 @@ namespace TheWayBack.Narrative
 
         // ------------------------------------------------------------------ timing
 
-        private const float FadeIn = 1.2f, FadeOut = 1.0f, HoldMin = 2.4f, HoldPerChar = 0.045f, Gap = 0.6f;
+        private const float CharsPerSecond = 26f, FadeOut = 1.0f, HoldMin = 2.4f, HoldPerChar = 0.045f, Gap = 0.6f;
 
         // ------------------------------------------------------------------ runtime
 
@@ -149,8 +149,7 @@ namespace TheWayBack.Narrative
 
             foreach (string line in Backstory)
             {
-                _text.text = line;
-                yield return ShowText(_text, line.Length);
+                yield return ShowText(_text, line);
             }
 
             yield return new WaitForSecondsRealtime(Gap);
@@ -208,9 +207,13 @@ namespace TheWayBack.Narrative
 
             SetFrozen(true);
             yield return new WaitForSecondsRealtime(0.8f);
-            yield return Alpha(_text, 0f, 1f, 1.2f);
-            yield return Alpha(_sub, 0f, 1f, 1.0f);
-            yield return WaitSkippable(3.2f);
+            string stamp = _sub.text;
+            _sub.text = "";
+            yield return Type(_text, JackName, 7f);
+            yield return new WaitForSecondsRealtime(0.4f);
+            _sub.color = Fade(_sub.color, 1f);
+            yield return Type(_sub, stamp, CharsPerSecond);
+            yield return WaitSkippable(2.8f);
             yield return Alpha(_text, 1f, 0f, FadeOut, _sub);
             yield return new WaitForSecondsRealtime(0.5f);
 
@@ -233,12 +236,31 @@ namespace TheWayBack.Narrative
 
         // ------------------------------------------------------------------ helpers
 
-        private IEnumerator ShowText(Text t, int length)
+        private IEnumerator ShowText(Text t, string line)
         {
-            yield return Alpha(t, 0f, 1f, FadeIn);
-            yield return WaitSkippable(HoldMin + length * HoldPerChar);
+            yield return Type(t, line, CharsPerSecond);
+            yield return WaitSkippable(HoldMin + line.Length * HoldPerChar);
             yield return Alpha(t, 1f, 0f, FadeOut);
             yield return new WaitForSecondsRealtime(Gap);
+        }
+
+        /// <summary>Types <paramref name="full"/> into <paramref name="t"/> letter by letter. A key press finishes it.</summary>
+        private static IEnumerator Type(Text t, string full, float charsPerSecond)
+        {
+            t.color = Fade(t.color, 1f);
+            t.supportRichText = true;
+            int shown = 0;
+            float clock = 0f;
+            while (shown < full.Length)
+            {
+                clock += Time.unscaledDeltaTime;
+                if (clock > 0.4f && AnyPress()) shown = full.Length;
+                else shown = Mathf.Min(full.Length, Mathf.FloorToInt(clock * charsPerSecond));
+                // The not-yet-typed rest stays in the text, invisible, so the centred layout doesn't shift.
+                t.text = full.Substring(0, shown) + "<color=#00000000>" + full.Substring(shown) + "</color>";
+                yield return null;
+            }
+            t.text = full;
         }
 
         private static IEnumerator WaitSkippable(float seconds)
