@@ -198,6 +198,9 @@ namespace TheWayOut.Blake.Audio
         private void ApplySettings()
         {
             var s = _settings;
+            // Voice slider in Settings: scales both voice sources (timeline lines and TV speakers).
+            _voice.volume = TheWayBack.Settings.GameSettings.VoiceVolume;
+            _tv.volume = TheWayBack.Settings.GameSettings.VoiceVolume;
             float boost = Mathf.Pow(10f, s.voiceBoostDb / 20f);
 
             _voiceDsp.gain = boost;
