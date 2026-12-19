@@ -26,8 +26,8 @@ namespace TheWayOut.Jack.EditorTools
         private static PlantFamily Family(string source, Color tint, float cutoff, params string[] models)
         {
             var f = new PlantFamily { Source = source, Tint = tint, Cutoff = cutoff, Models = models };
-            var m = Lit($"M_Forest_Plant_{source}", LoadTexture($"{ForestRoot}/Textures/Plant_{source}_BaseColor"), tint, 0.12f,
-                LoadTexture($"{ForestRoot}/Textures/Plant_{source}_Normal"));
+            // No normal map: the clumps use soft, mostly upward normals instead (see FoliageMesh).
+            var m = Lit($"M_Forest_Plant_{source}", LoadTexture($"{ForestRoot}/Textures/Plant_{source}_BaseColor"), tint, 0.12f, null);
             Cutout(m, cutoff);
             m.SetFloat("_Cull", 0f);          // leaves are seen from both sides
             m.doubleSidedGI = true;
@@ -40,6 +40,7 @@ namespace TheWayOut.Jack.EditorTools
         private static void PlaceUndergrowth(Transform parent, System.Random rng)
         {
             var root = Group(parent, "Undergrowth").transform;
+            FoliageMeshes.Clear();
             float R() => (float)rng.NextDouble();
             Vector2 c = _houseRect.center;
 
@@ -83,6 +84,9 @@ namespace TheWayOut.Jack.EditorTools
             var go = (GameObject)PrefabUtility.InstantiatePrefab(asset);
             go.name = model;
             go.transform.SetParent(parent, false);
+            // Still at the model's own rotation here, so "up" in each mesh is the world up of the finished clump.
+            foreach (var mf in go.GetComponentsInChildren<MeshFilter>())
+                if (mf.sharedMesh != null) mf.sharedMesh = FoliageMesh(mf.sharedMesh, mf.transform.InverseTransformDirection(Vector3.up));
             go.transform.position = at;
             Vector3 n = _terrain != null
                 ? _terrain.terrainData.GetInterpolatedNormal((at.x - _terrain.transform.position.x) / TerrainSize, (at.z - _terrain.transform.position.z) / TerrainSize)
@@ -107,6 +111,38 @@ namespace TheWayOut.Jack.EditorTools
             go.isStatic = true;
             ModelsPlaced++;
             return go;
+        }
+
+        private static readonly Dictionary<Mesh, Mesh> FoliageMeshes = new Dictionary<Mesh, Mesh>();
+
+        /// <summary>
+        /// A copy of a plant mesh whose normals lean mostly upwards (a common foliage trick). Scanned leaves face every way, and
+        /// the decimated far LOD had many flipped ones, so at night whole bushes rendered black against the moonlit ground.
+        /// Leaning the normals up lights a clump evenly, like the ground it stands on. Saved once per mesh in the generated folder.
+        /// </summary>
+        private static Mesh FoliageMesh(Mesh source, Vector3 localUp)
+        {
+            if (FoliageMeshes.TryGetValue(source, out var done)) return done;
+            ProjectPathsEnsure();
+            var mesh = Object.Instantiate(source);
+            mesh.name = source.name + "_Foliage";
+            var normals = source.normals;
+            Vector3 up = localUp.normalized;
+            if (normals == null || normals.Length != source.vertexCount) normals = new Vector3[source.vertexCount];
+            for (int i = 0; i < normals.Length; i++)
+            {
+                Vector3 n = normals[i];
+                if (Vector3.Dot(n, up) < 0f) n = -n;            // flipped leaves count as facing up
+                normals[i] = Vector3.Lerp(n, up, 0.75f).normalized;
+            }
+            mesh.normals = normals;
+            mesh.RecalculateTangents();
+            string model = System.IO.Path.GetFileNameWithoutExtension(AssetDatabase.GetAssetPath(source));
+            string path = $"{GeneratedFolder}/Foliage_{model}_{source.name}.asset";
+            AssetDatabase.DeleteAsset(path);
+            AssetDatabase.CreateAsset(mesh, path);
+            FoliageMeshes[source] = mesh;
+            return mesh;
         }
     }
 }

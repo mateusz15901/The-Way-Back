@@ -197,14 +197,21 @@ namespace TheWayOut.Jack.EditorTools
             Light moon = null;
             foreach (var l in Object.FindObjectsByType<Light>(FindObjectsSortMode.None)) if (l.type == LightType.Directional) moon = l;
             report.AppendLine($"  diag: {ferns.Count} fern clumps, moon={(moon != null ? moon.name : "none")}");
-            foreach (string diag in new[] { "noferns", "noshadows" })
+            var families = new List<GameObject>();
+            var under = GameObject.Find("Undergrowth");
+            if (under != null) foreach (Transform t in under.transform) families.Add(t.gameObject);
+            report.AppendLine($"  diag: {families.Count} plant families");
+            var diags = new List<string> { "noferns", "noshadows" };
+            foreach (var fam in families) diags.Add("no_" + fam.name);
+            foreach (string diag in diags)
             {
                 foreach (var f in ferns) f.SetActive(diag != "noferns");
+                foreach (var fam in families) fam.SetActive(diag != "no_" + fam.name);
                 var keepShadows = moon != null ? moon.shadows : LightShadows.None;
                 if (moon != null && diag == "noshadows") moon.shadows = LightShadows.None;
                 foreach (var (sname, eye, at) in Shots)
                 {
-                    if (!sname.StartsWith("23") && !sname.StartsWith("21")) continue;
+                    if (!sname.StartsWith("23")) continue;
                     Vector3 e = Warp(eye), a = Warp(at);
                     if (_terrain != null) { e.y = Ground(e.x, e.z) + eye.y; a.y = Ground(a.x, a.z) + at.y; }
                     go.transform.position = e;
@@ -219,6 +226,7 @@ namespace TheWayOut.Jack.EditorTools
                 if (moon != null) moon.shadows = keepShadows;
             }
             foreach (var f in ferns) f.SetActive(true);
+            foreach (var fam in families) fam.SetActive(true);
             cam.targetTexture = null;
             Object.DestroyImmediate(rt);
             Object.DestroyImmediate(go);
