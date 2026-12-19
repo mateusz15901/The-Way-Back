@@ -146,7 +146,7 @@ namespace TheWayOut.Jack.Barks
             if (line.voiceClip != null)
             {
                 voice.clip = line.voiceClip;
-                voice.volume = volume;
+                voice.volume = volume * TheWayBack.Settings.GameSettings.VoiceVolume; // Voice slider in Settings
                 voice.Play();
             }
 
