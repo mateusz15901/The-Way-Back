@@ -72,7 +72,7 @@ namespace TheWayBack.Core.Flow
             Story.Clear();
             PlayTimeSeconds = 0f;
             Saves?.ClearWorldState();
-            GoToSegment(0, 0);
+            GoToSegment(0, 0, loadingScreen: true);
         }
 
         /// <summary>Loads the newest save. Returns false if none exists.</summary>
@@ -105,7 +105,7 @@ namespace TheWayBack.Core.Flow
             {
                 OnSegmentReady(restoreFromCache: true, autosave: false);
                 EventBus<GameLoaded>.Raise(new GameLoaded(slot));
-            });
+            }, loadingScreen: true);
         }
 
         /// <summary>Called by a segment when it has finished (cinematic ended, player reached the exit...).</summary>
@@ -134,7 +134,7 @@ namespace TheWayBack.Core.Flow
             }
         }
 
-        public void GoToSegment(int chapterIndex, int segmentIndex)
+        public void GoToSegment(int chapterIndex, int segmentIndex, bool loadingScreen = false)
         {
             var chapter = catalog.GetChapter(chapterIndex);
             var segment = chapter != null ? chapter.GetSegment(segmentIndex) : null;
@@ -149,7 +149,7 @@ namespace TheWayBack.Core.Flow
 
             _chapterIndex = chapterIndex;
             _segmentIndex = segmentIndex;
-            Loader.Load(segment.sceneName, fadeOut, segment.fadeInSeconds, () => OnSegmentReady(restoreFromCache: true));
+            Loader.Load(segment.sceneName, fadeOut, segment.fadeInSeconds, () => OnSegmentReady(restoreFromCache: true), loadingScreen);
         }
 
         public void ReturnToMainMenu()
