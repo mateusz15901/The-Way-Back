@@ -2,7 +2,8 @@ import bpy,bmesh,math,sys
 from mathutils import Vector
 OUTF=sys.argv[-2]; RENDER=sys.argv[-1]
 bpy.ops.wm.read_factory_settings(use_empty=True)
-bpy.ops.import_scene.fbx(filepath="/tmp/arm/out/arm_right_watch.fbx")
+import os
+bpy.ops.import_scene.fbx(filepath=os.environ.get("RIG_FBX","/tmp/arm/out/rig_r.fbx"))   # the rigged right arm from build_rigged_arms.py
 keep=list(bpy.data.objects)
 R=0.0283; Y0=-0.038; ZC=0.0017
 L=0.022; ZB=0.0185; ZT=0.0345      # case half length (lateral), underside and top above the wrist axis
@@ -55,7 +56,7 @@ def empty(name,loc):
 c=Vector((0,Y0,ZC+ZT+0.0006))
 empty('FaceCenter',c); empty('FaceUp',c+Vector((0.02,0,0))); empty('FaceOut',c+Vector((0,0,0.02)))
 bpy.ops.object.select_all(action='SELECT')
-bpy.ops.export_scene.fbx(filepath=OUTF,use_selection=True,object_types={'MESH','EMPTY'},mesh_smooth_type='FACE',add_leaf_bones=False,bake_anim=False,axis_forward='-Z',axis_up='Y')
+bpy.ops.export_scene.fbx(filepath=OUTF,use_selection=True,object_types={'ARMATURE','MESH','EMPTY'},use_armature_deform_only=True,mesh_smooth_type='FACE',add_leaf_bones=False,bake_anim=False,axis_forward='-Z',axis_up='Y')
 if RENDER!='no':
     sc=bpy.context.scene; sc.render.engine='CYCLES'; sc.cycles.samples=32; sc.cycles.device='CPU'
     sc.render.resolution_x=720; sc.render.resolution_y=480

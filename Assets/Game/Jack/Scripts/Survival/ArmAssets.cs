@@ -23,6 +23,7 @@ namespace TheWayOut.Jack.Survival
             foreach (var r in go.GetComponentsInChildren<Renderer>(true))
             {
                 string n = r.name;
+                if (r is SkinnedMeshRenderer smr) smr.updateWhenOffscreen = true;   // posed fingers can leave the rest-pose bounds
                 r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 r.receiveShadows = false;
                 if (n.StartsWith("Skin")) r.sharedMaterial = Skin();
