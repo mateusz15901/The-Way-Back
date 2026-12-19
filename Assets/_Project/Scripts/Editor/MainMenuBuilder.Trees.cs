@@ -93,8 +93,13 @@ namespace TheWayBack.EditorTools
                     r.shadowCastingMode = ShadowCastingMode.Off;   // night scene with a faint moon; canopy cards would cast shards
                     (r.name.Contains("LOD1") ? lod1 : lod0).Add(r);
                 }
-                var group = go.GetComponent<LODGroup>() ?? go.AddComponent<LODGroup>();
-                group.SetLODs(new[] { new LOD(0.2f, lod0.ToArray()), new LOD(0.012f, lod1.ToArray()) });
+                // Not '??': Unity's missing-component null is not a real null, so ?? would keep the dead reference.
+                var group = go.GetComponent<LODGroup>();
+                if (group == null) group = go.AddComponent<LODGroup>();
+                if (lod0.Count == 0) { lod0.AddRange(lod1); lod1.Clear(); }   // a model without an LOD0/LOD1 split
+                var lods = new List<LOD> { new LOD(lod1.Count > 0 ? 0.2f : 0.012f, lod0.ToArray()) };
+                if (lod1.Count > 0) lods.Add(new LOD(0.012f, lod1.ToArray()));
+                group.SetLODs(lods.ToArray());
                 group.RecalculateBounds();
                 placed++;
             }
