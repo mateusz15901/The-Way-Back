@@ -30,13 +30,11 @@ namespace TheWayBack.Interaction
             if (visual == null) visual = gameObject;
         }
 
-        /// <summary>"Pick up bottle of water": the verb plus the item's lower-case name from the catalogue.</summary>
+        /// <summary>Just "Take": the prompt is a short typed word, and the focused object is outlined.</summary>
         public override string GetPrompt(Interactor interactor)
         {
             if (!string.IsNullOrEmpty(prompt) && prompt != "Examine" && prompt != "Take") return prompt;
-            var def = ItemCatalog.Get(itemId);
-            string name = def != null ? def.PromptName : displayName.ToLowerInvariant();
-            return "Pick up " + name;
+            return "Take";   // short, typed out; the faint outline says what
         }
 
         protected override void OnInteract(Interactor interactor)

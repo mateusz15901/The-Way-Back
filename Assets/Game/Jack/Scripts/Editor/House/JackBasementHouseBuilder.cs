@@ -130,6 +130,13 @@ namespace TheWayOut.Jack.EditorTools
             BuildOutside();
             BuildMood();
 
+            // Fog belongs outside: thin it out while the player is inside the house volume.
+            var fogGo = new GameObject("Indoor Fog");
+            var indoorFog = fogGo.AddComponent<IndoorFog>();
+            indoorFog.Configure(new Bounds(
+                new Vector3((Wx(X0) + Wx(X1)) * 0.5f, (BY + UpY + 3.2f) * 0.5f, (Wz(Z0) + Wz(Z1)) * 0.5f),
+                new Vector3(Wx(X1) - Wx(X0) + 0.2f, UpY + 3.2f - BY + 1f, Wz(Z1) - Wz(Z0) + 0.2f)), 0.024f);
+
             HouseKit.Finish();
             string summary = $"[JackHouse] 07_JackWakes built: {ModelsPlaced} models placed, {ModelsMissing} missing.";
             if (ModelsMissing > 0) Debug.LogWarning(summary + " The warnings above name the missing files.");

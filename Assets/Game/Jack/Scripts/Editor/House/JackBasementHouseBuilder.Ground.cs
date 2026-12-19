@@ -126,8 +126,8 @@ namespace TheWayOut.Jack.EditorTools
             var table = Prop("side_table_01", room, "Hall Table", Floor(4.5f, 1.25f), East, height: 0.75f);
             if (table != null)
             {
-                BuildPhone(room, On(table), East);
-                Prop("ornate_mirror_01", room, "Hall Mirror", Floor(4.285f, 1.3f, 1.25f), East, height: 0.85f, collider: false);
+                BuildPhone(room, On(table), West);   // the model's front is its back: West turns it to face the player standing in the hall
+                AddMirror(Prop("ornate_mirror_01", room, "Hall Mirror", Floor(4.285f, 1.3f, 1.25f), East, height: 0.85f, collider: false), East);
             }
 
             // Coats on hooks, with wellies below. Three of everything: the same coat, the same boots.
@@ -163,12 +163,36 @@ namespace TheWayOut.Jack.EditorTools
 
         // ------------------------------------------------------------------ lounge
 
+        /// <summary>
+        /// Lays a working mirror (a Quad with <see cref="PlanarMirror"/>) over the glass of a mirror prop. The prop's glass is only painted in its
+        /// texture, so the quad covers the inner part of the frame and sits just in front of it. <paramref name="facing"/> is the way the mirror faces.
+        /// </summary>
+        private static void AddMirror(GameObject prop, Vector3 facing)
+        {
+            if (prop == null) return;
+            var rs = prop.GetComponentsInChildren<Renderer>();
+            if (rs.Length == 0) return;
+            Bounds b = rs[0].bounds;
+            for (int i = 1; i < rs.Length; i++) b.Encapsulate(rs[i].bounds);
+            Vector3 tangent = Vector3.Cross(Vector3.up, facing).normalized;
+            float width = Mathf.Abs(tangent.x) * b.size.x + Mathf.Abs(tangent.z) * b.size.z;
+            float depth = Mathf.Abs(facing.x) * b.size.x + Mathf.Abs(facing.z) * b.size.z;
+            var quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            Object.DestroyImmediate(quad.GetComponent<Collider>());
+            quad.name = "Mirror Glass";
+            quad.transform.SetParent(prop.transform.parent, true);
+            quad.transform.position = b.center + Vector3.up * (-0.035f * b.size.y) + facing * (depth * 0.5f + 0.004f);
+            quad.transform.rotation = Quaternion.LookRotation(-facing, Vector3.up);          // a Quad shows its face towards -Z
+            quad.transform.localScale = new Vector3(width * 0.7f, b.size.y * 0.78f, 1f);
+            quad.AddComponent<TheWayOut.Jack.House.PlanarMirror>();
+        }
+
         private static void BuildLounge()
         {
             var room = Group(_ground, "Lounge").transform;
             Slab(room, "Rug", new Vector3(2.0f, 0.012f, 2.3f), new Vector3(2.7f, 0.024f, 1.9f), _carpet, collider: false);
             var sofa = Prop("Sofa_01", room, "Sofa", Floor(2.0f, 3.62f), South, longest: 2.0f);
-            if (sofa != null) Prop("throw_pillows_01", room, "Cushions", On(sofa, -0.5f), South, longest: 0.55f, collider: false);
+            // (the throw pillows floated above the sofa back and are gone)
             var table = Prop("CoffeeTable_01", room, "Coffee Table", Floor(2.0f, 2.25f), South, longest: 1.1f);
             if (table != null) Prop("ceramic_vase_01", room, "Vase", On(table), South, height: 0.26f, collider: false);
             Prop("ArmChair_01", room, "Armchair", Floor(3.35f, 1.0f), West, height: 0.9f);
@@ -177,7 +201,7 @@ namespace TheWayOut.Jack.EditorTools
             Prop("wall_clock", room, "Wall Clock", Floor(3.3f, ZM - 0.12f, 1.85f), South, height: 0.3f, collider: false);
             Prop("hanging_picture_frame_01", room, "Picture", Floor(3.5f, Z0 + 0.12f, 1.3f), North, height: 0.45f, collider: false);
             Prop("hanging_picture_frame_02", room, "Picture", Floor(0.85f, ZM - 0.12f, 1.45f), South, height: 0.4f, collider: false);
-            Prop("ornate_mirror_01", room, "Mirror", Floor(XA - 0.1f, 3.5f, 1.2f), West, height: 0.85f, collider: false);
+            AddMirror(Prop("ornate_mirror_01", room, "Mirror", Floor(XA - 0.1f, 3.5f, 1.2f), West, height: 0.85f, collider: false), West);
             var radiator = Own("Radiator", room, "Radiator", new Vector3(X0 + 0.14f, 0.12f, 2.1f), YawFacing(East));
 
             // A standard lamp by the sofa: the room's only light.
@@ -273,7 +297,7 @@ namespace TheWayOut.Jack.EditorTools
             var cabinet = Prop("painted_wooden_cabinet", room, "Sideboard", Floor(3.35f, Z1 - 0.4f), South, height: 1.0f);
             Prop("painted_wooden_shelves", room, "Shelves", Floor(0.3f, 4.8f), East, height: 1.5f);
             Prop("hanging_picture_frame_02", room, "Picture", Floor(0.9f, Z1 - 0.12f, 1.4f), South, height: 0.45f, collider: false);
-            Prop("mantel_clock_01", room, "Clock", Floor(3.1f, Z1 - 0.4f, cabinet != null ? TopOf(cabinet) : 1f), South, height: 0.22f, collider: false);
+            // (the mantel clock showed its insides through a glass dome and made no sense: removed)
 
             // The lamp on the sideboard is the only light in here.
             if (cabinet != null)
