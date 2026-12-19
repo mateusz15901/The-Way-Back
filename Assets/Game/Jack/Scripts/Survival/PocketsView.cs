@@ -8,50 +8,47 @@ using TheWayBack.Player;
 namespace TheWayOut.Jack.Survival
 {
     /// <summary>
-    /// Jack checks his pockets, in the world and not in a menu. Tap Tab: his head dips and a small piece of his trousers, with a
-    /// pocket opening, comes up into view with his right forearm going into it. A / D shuffle through what is in the pocket (the hand
-    /// rummages) and the current item's name floats beside it. Tab again swaps to the left pocket, Tab once more (or Esc) puts
-    /// the hands away. E / Enter / click uses the item (eat, drink, bandage); C makes the first thing he can craft.
+    /// Jack checks his pockets, in the world and not in a menu. Tap Tab: his head dips and his real trousers (cut from the Jack character
+    /// model) come up into view as he looks down at his own lap, with his right forearm going into the right front pocket. A / D
+    /// shuffle through what is in the pocket (the hand rummages) and the current item's name floats beside it. Tab again swaps to the left
+    /// pocket, Tab once more (or Esc) puts the hands away. E / Enter / click uses the item (eat, drink, bandage); C makes the first thing he can craft.
     /// <para>
-    /// How it is built, and why: no skeleton posing and no full-body model. A tiny "viewmodel" is parented to the camera at fixed
-    /// positions (like the watch): a denim panel with a seam, a pocket lip and a dark opening, plus the real first-person arm model
-    /// (<c>arm_right_hold</c> / <c>arm_left_hold</c>, already known to render) with a sleeve, placed so the wrist is at the opening and the fingers
-    /// dive behind the panel. Every layout number is a constant below. The left pocket is built from mirrored coordinates, never from a negative scale.
+    /// How it is built, and why: no skeleton posing and no full-body model (that put the camera inside the shirt). A small "viewmodel" is
+    /// parented to the camera at fixed positions, like the watch: <c>Resources/TheWayOut/Pockets/JeansLegs.fbx</c> (the jeans part of Jack's suit mesh,
+    /// hips to mid-calf, real texture and pocket stitching, plus a few marker empties), a plain tee hem over the open waist, and the real first-person
+    /// arm model with a sleeve, placed so the wrist is at the pocket mouth and the fingers dive into the cloth (the thigh hides them). The legs are laid out as
+    /// seen looking down at your own lap: waist near the bottom of the view, knees up and away, so the right pocket is on the right and nothing is mirrored.
+    /// The same mesh is re-placed for the left pocket (its left pocket mouth goes to the left target), so there is no negative scale anywhere.
+    /// Every layout number is a constant below.
     /// </para>
     /// Contents come from <see cref="Backpack"/>, saved with the story state. No UI, no scene or prefab changes.
     /// </summary>
     [DefaultExecutionOrder(-50)]
     public class PocketsView : MonoBehaviour
     {
-        // ---- layout, camera space unless noted (x right, y up, z forward, camera at the origin) ----
+        // ---- layout, camera space (x right, y up, z forward, camera at the origin) ----
         private const float HeadDip = 28f;        // degrees the head dips (never less than the player's own pitch, never more than MaxPitch)
         private const float MaxPitch = 40f;
-        private static readonly Vector3 PanelBase = new Vector3(0.20f, -0.12f, 0.75f);   // where the trouser panel sits (right pocket; left mirrors x)
-        private const float PanelTilt = 37f;      // degrees the panel leans to face the camera (0 = flat on the ground)
-        private const float SlideDown = 0.45f;    // how far below the view the panel waits, in metres
-
-        // ---- inside the panel's own frame: x right/outward, y up the leg (screen up), z into the cloth (towards the leg) ----
-        private static readonly Vector2 PanelSize = new Vector2(0.40f, 0.56f);
-        private const float PanelCentreX = -0.03f;                   // outer seam is at +0.17 (right pocket)
-        private static readonly Vector3 SlitCentre = new Vector3(0.055f, -0.17f, -0.01f);
-        private const float SlitAngle = 45f;                         // opening runs from the waistband up and out to the side seam
-        private static readonly Vector3 WristFromSlit = new Vector3(0.0f, -0.01f, -0.025f);
-        private static readonly Vector3 FingerDir = new Vector3(-0.30f, 0.15f, 0.94f);   // fingers dive into the cloth
-        private static readonly Vector3 BackDir = new Vector3(0.30f, 0.25f, -0.92f);     // back of the hand faces the camera
+        private const float LegTilt = 35f;        // degrees the thigh's front turns up towards the top of the screen (0 = facing the camera square-on)
+        private static readonly Vector3 MouthTarget = new Vector3(0.17f, -0.13f, 0.62f);   // where the active pocket mouth lands (x mirrors for the left pocket)
+        private const float SlideDown = 0.45f;    // how far below the view the legs wait, in metres
+        private const float NearClip = 0.05f;     // camera near plane while open, so nothing close is clipped
+        private const float FillIntensity = 0.9f; // light that keeps the jeans readable in the dark
         private const float SleeveRadius = 0.052f;
+        private const string LegModel = "TheWayOut/Pockets/JeansLegs";
+        private const string LegTexture = "TheWayOut/Pockets/jeans_diffuse";
 
         // ---- floating name, camera space, right pocket (left mirrors x) ----
-        private static readonly Vector3 LabelSpot = new Vector3(-0.07f, -0.17f, 0.62f);
+        private static readonly Vector3 LabelSpot = new Vector3(-0.03f, -0.10f, 0.55f);
         private const float TextSize = 0.0016f;
 
         private class Side
         {
             public int Pocket;           // Backpack.Right or Backpack.Left
             public float Sign;           // +1 right, -1 left
-            public Transform Panel;
             public GameObject Arm;
             public Transform Sleeve;
-            public float Amount;         // 0 away, 1 hand in pocket
+            public Vector3 Mouth0;       // pocket mouth marker, in the leg model's own space
             public int Index;            // item being touched
             public float Shuffle;        // 1 right after a scroll, decays
         }
@@ -61,6 +58,11 @@ namespace TheWayOut.Jack.Survival
         private Camera _cam;
         private Transform _pivot, _root;
         private TextMesh _label;
+        private Transform _leg, _hem;
+        private Vector3 _origin0, _up0, _front0;           // pelvis markers in the leg model's own space
+        private Side _shown;                                 // the side whose pocket the legs are currently laid out for
+        private float _a;                                    // 0 legs and arm waiting below the view, 1 in place
+        private float _nearBackup = -1f;
         private readonly Side _right = new Side { Pocket = Backpack.Right, Sign = 1f };
         private readonly Side _left = new Side { Pocket = Backpack.Left, Sign = -1f };
         private Side _current;
@@ -150,9 +152,9 @@ namespace TheWayOut.Jack.Survival
             float pitch = _fpc != null ? _fpc.Pitch : 0f;
             float goal = Mathf.Min(MaxPitch, Mathf.Max(pitch, HeadDip));
             _pivot.localRotation = Quaternion.Euler(Mathf.Lerp(pitch, goal, e), 0f, 0f);
+            if (_nearBackup < 0f) { _nearBackup = _cam.nearClipPlane; _cam.nearClipPlane = Mathf.Min(_nearBackup, NearClip); }
 
-            PoseSide(_right);
-            PoseSide(_left);
+            PoseLegs();
             UpdateLabel();
         }
 
@@ -172,7 +174,8 @@ namespace TheWayOut.Jack.Survival
             // Escape closes this; keep it from also opening the pause menu.
             if (!PauseState.OpeningBlocked) { PauseState.OpeningBlocked = true; _blockedPause = true; }
             _right.Index = _left.Index = 0;
-            _current = _right;
+            _current = _shown = _right;
+            _a = 0f;
             _messageUntil = 0f;
         }
 
@@ -196,7 +199,9 @@ namespace TheWayOut.Jack.Survival
             _active = false;
             _t = 0f;
             if (_locked) { ControlLocks.Remove(this); _locked = false; }
+            _a = 0f;
             if (_pivot != null) _pivot.localRotation = Quaternion.Euler(_fpc != null ? _fpc.Pitch : 0f, 0f, 0f);
+            if (_nearBackup >= 0f) { if (_cam != null) _cam.nearClipPlane = _nearBackup; _nearBackup = -1f; }
             if (_root != null) _root.gameObject.SetActive(false);
             if (_unblockFrame < 0) _unblockFrame = Time.frameCount + 1;
         }
@@ -259,6 +264,7 @@ namespace TheWayOut.Jack.Survival
             _messageUntil = Time.unscaledTime + 1.2f;
         }
 
+
         // ------------------------------------------------------------------ the viewmodel
 
         private bool EnsureBuilt()
@@ -266,6 +272,7 @@ namespace TheWayOut.Jack.Survival
             if (_built && _cam == Camera.main && _root != null) return true;
             var cam = Camera.main;
             if (cam == null) return false;
+            if (_nearBackup >= 0f && _cam != null) { _cam.nearClipPlane = _nearBackup; _nearBackup = -1f; }
             if (_root != null) Destroy(_root.gameObject);
             _built = false;
             _cam = cam;
@@ -286,23 +293,17 @@ namespace TheWayOut.Jack.Survival
             _root = new GameObject("Pocket View").transform;
             _root.SetParent(cam.transform, false);
 
-            var jeans = SurvivalUi.Mat(new Color(0.13f, 0.18f, 0.29f), false);
-            var jeansDark = SurvivalUi.Mat(new Color(0.08f, 0.11f, 0.18f), false);
-            var jeansLight = SurvivalUi.Mat(new Color(0.22f, 0.29f, 0.42f), false);
-            var stitch = SurvivalUi.Mat(new Color(0.78f, 0.55f, 0.2f), true);
-            var hole = SurvivalUi.Mat(new Color(0.004f, 0.004f, 0.006f), true);
-            var sleeve = ArmAssets.ClothMat();
+            BuildLegs();
+            BuildArm(_right, "arm_right_hold", "r");
+            BuildArm(_left, "arm_left_hold", "l");
 
-            BuildSide(_right, "arm_right_hold", "r", jeans, jeansDark, jeansLight, stitch, hole, sleeve);
-            BuildSide(_left, "arm_left_hold", "l", jeans, jeansDark, jeansLight, stitch, hole, sleeve);
-
-            // A gentle fill so the panel and arm can be seen in the dark without blowing out.
+            // A gentle fill so the jeans and arm can be seen in the dark without blowing out.
             var lightGo = new GameObject("Fill");
             lightGo.transform.SetParent(_root, false);
-            lightGo.transform.localPosition = new Vector3(0f, 0.25f, 0.1f);
+            lightGo.transform.localPosition = new Vector3(0f, 0.3f, 0.1f);
             var fill = lightGo.AddComponent<Light>();
-            fill.type = LightType.Point; fill.range = 2f; fill.intensity = 0.3f;
-            fill.color = new Color(1f, 0.9f, 0.78f); fill.shadows = LightShadows.None;
+            fill.type = LightType.Point; fill.range = 1.6f; fill.intensity = FillIntensity;
+            fill.color = new Color(1f, 0.92f, 0.8f); fill.shadows = LightShadows.None;
 
             var go = new GameObject("Pocket Label");
             go.transform.SetParent(_root, false);
@@ -319,83 +320,134 @@ namespace TheWayOut.Jack.Survival
             return true;
         }
 
-        private void BuildSide(Side s, string armModel, string rigSide, Material jeans, Material dark, Material light, Material stitch, Material hole, Material sleeve)
+        /// <summary>Jack's real jeans, found by name, with the pocket mouth markers sorted into right and left by where they actually sit.</summary>
+        private void BuildLegs()
         {
-            float sg = s.Sign;
-            s.Panel = new GameObject(sg > 0 ? "Right Pocket Panel" : "Left Pocket Panel").transform;
-            s.Panel.SetParent(_root, false);
+            var prefab = Resources.Load<GameObject>(LegModel);
+            if (prefab == null) { Debug.LogWarning("PocketsView: missing Resources/" + LegModel + " (jeans model). Pockets will show the hand only."); return; }
+            var go = Object.Instantiate(prefab, _root, false);
+            go.name = "Jeans";
+            _leg = go.transform;
 
-            // Panel frame: x outward, y up the leg (screen up), z into the cloth. Built flat; tilted when posed.
-            Cube(s.Panel, "Denim", new Vector3(PanelCentreX * sg, 0f, 0.0075f), new Vector3(PanelSize.x, PanelSize.y, 0.015f), jeans);
-            float top = PanelSize.y * 0.5f, bottom = -top, outer = (PanelCentreX + PanelSize.x * 0.5f) * sg;
-            Cube(s.Panel, "Waistband", new Vector3(PanelCentreX * sg, bottom + 0.035f, -0.004f), new Vector3(PanelSize.x, 0.07f, 0.012f), dark);
-            Cube(s.Panel, "Belt Loop", new Vector3((PanelCentreX + 0.12f) * sg, bottom + 0.045f, -0.012f), new Vector3(0.022f, 0.10f, 0.012f), dark);
-            Cube(s.Panel, "Side Seam", new Vector3(outer - 0.01f * sg, 0f, -0.002f), new Vector3(0.02f, PanelSize.y, 0.006f), light);
-            Cube(s.Panel, "Side Stitch", new Vector3(outer - 0.032f * sg, 0f, -0.006f), new Vector3(0.004f, PanelSize.y, 0.002f), stitch);
+            var mat = SurvivalUi.Mat(Color.white, false);
+            var tex = Resources.Load<Texture2D>(LegTexture);
+            if (tex != null) { mat.mainTexture = tex; if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", tex); }
+            if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", 0.08f);
+            if (mat.HasProperty("_Cull")) mat.SetFloat("_Cull", 0f);     // double sided: the open waist and any flipped faces still look like cloth
+            foreach (var r in go.GetComponentsInChildren<Renderer>(true))
+            {
+                r.sharedMaterial = mat;
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                r.receiveShadows = false;
+            }
 
-            // The pocket: a lighter lip along the opening, a dark mouth, stitching on both sides. Opening runs up and out to the side seam.
-            float ang = -SlitAngle * sg;
-            Vector3 c = new Vector3(SlitCentre.x * sg, SlitCentre.y, SlitCentre.z);
-            Vector3 across = Quaternion.Euler(0f, 0f, ang) * Vector3.right;   // perpendicular to the opening
-            Strip(s.Panel, "Pocket Lip", c + across * (0.022f * sg) + new Vector3(0f, 0f, 0.004f), ang, new Vector3(0.05f, 0.27f, 0.012f), light);
-            Strip(s.Panel, "Pocket Mouth", c, ang, new Vector3(0.026f, 0.25f, 0.02f), hole);
-            Strip(s.Panel, "Stitch A", c + across * (0.045f * sg) + new Vector3(0f, 0f, -0.002f), ang, new Vector3(0.004f, 0.27f, 0.002f), stitch);
-            Strip(s.Panel, "Stitch B", c - across * (0.025f * sg) + new Vector3(0f, 0f, -0.002f), ang, new Vector3(0.004f, 0.25f, 0.002f), stitch);
+            Transform o = ArmAssets.Anchor(go, "Origin"), u = ArmAssets.Anchor(go, "UpPt"), f = ArmAssets.Anchor(go, "FrontPt");
+            Transform mr = ArmAssets.Anchor(go, "MouthR"), ml = ArmAssets.Anchor(go, "MouthL");
+            if (o == null || u == null || f == null || mr == null || ml == null)
+            {
+                Debug.LogWarning("PocketsView: jeans model is missing its marker empties; hiding it.");
+                Destroy(go); _leg = null; return;
+            }
+            _origin0 = _root.InverseTransformPoint(o.position);
+            _up0 = (_root.InverseTransformPoint(u.position) - _origin0).normalized;
+            _front0 = (_root.InverseTransformPoint(f.position) - _origin0).normalized;
+            // Which marker is the character's right pocket? Unity is left-handed, so right = up x forward. Do not trust the names alone.
+            Vector3 right0 = Vector3.Cross(_up0, _front0);
+            Vector3 a = _root.InverseTransformPoint(mr.position), b = _root.InverseTransformPoint(ml.position);
+            bool rightIsA = Vector3.Dot(a - _origin0, right0) >= Vector3.Dot(b - _origin0, right0);
+            _right.Mouth0 = rightIsA ? a : b;
+            _left.Mouth0 = rightIsA ? b : a;
 
-            s.Arm = ArmAssets.Spawn(armModel, s.Panel);
+            // A plain tee hem over the open waist so the jeans do not end in thin air.
+            var hem = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Object.Destroy(hem.GetComponent<Collider>());
+            hem.name = "Tee Hem";
+            hem.transform.SetParent(_root, false);
+            var hr = hem.GetComponent<Renderer>();
+            hr.sharedMaterial = SurvivalUi.Mat(new Color(0.62f, 0.62f, 0.6f), false);
+            hr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; hr.receiveShadows = false;
+            _hem = hem.transform;
+            _leg.gameObject.SetActive(false); _hem.gameObject.SetActive(false);
+        }
+
+        private void BuildArm(Side s, string armModel, string rigSide)
+        {
+            s.Arm = ArmAssets.Spawn(armModel, _root);
             if (s.Arm != null)
             {
                 var rig = HandRig.Attach(s.Arm, rigSide);
                 rig?.SetPose("relaxed", true);
+                s.Arm.SetActive(false);
             }
             s.Sleeve = GameObject.CreatePrimitive(PrimitiveType.Cylinder).transform;
             Object.Destroy(s.Sleeve.GetComponent<Collider>());
             s.Sleeve.name = "Sleeve";
-            s.Sleeve.SetParent(s.Panel, false);
+            s.Sleeve.SetParent(_root, false);
             var sr = s.Sleeve.GetComponent<Renderer>();
-            sr.sharedMaterial = sleeve; sr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            s.Panel.gameObject.SetActive(false);
+            sr.sharedMaterial = ArmAssets.ClothMat(); sr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            s.Sleeve.gameObject.SetActive(false);
         }
 
-        private void PoseSide(Side s)
+        /// <summary>Slides the legs and the active hand up into view, laid out for the pocket being checked.</summary>
+        private void PoseLegs()
         {
-            float goal = _active && _current == s ? 1f : 0f;
-            s.Amount = Mathf.MoveTowards(s.Amount, goal, Time.unscaledDeltaTime / 0.35f);
-            s.Shuffle = Mathf.MoveTowards(s.Shuffle, 0f, Time.unscaledDeltaTime / 0.3f);
-            bool show = s.Amount > 0.001f;
-            if (s.Panel.gameObject.activeSelf != show) s.Panel.gameObject.SetActive(show);
+            if (_shown == null) _shown = _right;
+            float goal = _active && _current == _shown ? 1f : 0f;
+            _a = Mathf.MoveTowards(_a, goal, Time.unscaledDeltaTime / 0.35f);
+            if (_a <= 0.001f && _active && _current != null && _current != _shown) _shown = _current;   // swap pockets while hidden
+            Side s = _shown;
+            _right.Shuffle = Mathf.MoveTowards(_right.Shuffle, 0f, Time.unscaledDeltaTime / 0.3f);
+            _left.Shuffle = Mathf.MoveTowards(_left.Shuffle, 0f, Time.unscaledDeltaTime / 0.3f);
+
+            bool show = _a > 0.001f;
             _root.gameObject.SetActive(_t > 0.001f || show);
+            if (_leg != null) { _leg.gameObject.SetActive(show); _hem.gameObject.SetActive(show); }
+            foreach (var side in new[] { _right, _left })
+            {
+                bool on = show && side == s;
+                if (side.Arm != null && side.Arm.activeSelf != on) side.Arm.SetActive(on);
+                if (side.Sleeve.gameObject.activeSelf != on) side.Sleeve.gameObject.SetActive(on);
+            }
             if (!show) return;
-            float a = s.Amount * s.Amount * (3f - 2f * s.Amount);
+            float a = _a * _a * (3f - 2f * _a);
             float sg = s.Sign;
 
-            // The panel slides up into view from below, leaning to face the camera.
-            Vector3 pos = new Vector3(PanelBase.x * sg, PanelBase.y - SlideDown * (1f - a), PanelBase.z);
-            // Panel frame in camera space: z (into the cloth) points down and away, y (up the leg) points up and away.
-            float r = PanelTilt * Mathf.Deg2Rad;
-            Vector3 zDir = new Vector3(0f, -Mathf.Sin(r), Mathf.Cos(r));
-            Vector3 yDir = new Vector3(0f, Mathf.Cos(r), Mathf.Sin(r));
-            s.Panel.localPosition = pos;
-            s.Panel.localRotation = Quaternion.LookRotation(zDir, yDir);
+            // The thigh frame in camera space: "up the leg" points down the screen and towards the camera (looking down at your own lap),
+            // the front of the thigh faces the camera tilted up a little, so the character's right is +x and nothing is mirrored.
+            float r = LegTilt * Mathf.Deg2Rad;
+            Vector3 upW = new Vector3(0f, -Mathf.Cos(r), -Mathf.Sin(r));
+            Vector3 frontW = new Vector3(0f, Mathf.Sin(r), -Mathf.Cos(r));
+            Vector3 target = new Vector3(MouthTarget.x * sg, MouthTarget.y - SlideDown * (1f - a), MouthTarget.z);
 
-            // Hand: wrist at the opening, fingers into the cloth. Rummages a little after each scroll.
-            Vector3 fingers = new Vector3(FingerDir.x * sg, FingerDir.y, FingerDir.z).normalized;
-            Vector3 back = new Vector3(BackDir.x * sg, BackDir.y, BackDir.z).normalized;
-            Vector3 wrist = new Vector3(SlitCentre.x * sg, SlitCentre.y, SlitCentre.z) + new Vector3(WristFromSlit.x * sg, WristFromSlit.y, WristFromSlit.z);
+            if (_leg != null)
+            {
+                Quaternion rot = Quaternion.LookRotation(frontW, upW) * Quaternion.Inverse(Quaternion.LookRotation(_front0, _up0));
+                _leg.localRotation = rot;
+                _leg.localPosition = target - rot * s.Mouth0;
+                Vector3 pelvis = _leg.localPosition + rot * _origin0;
+                _hem.localRotation = Quaternion.LookRotation(frontW, upW);
+                _hem.localPosition = pelvis + upW * 0.2f + frontW * 0.125f;
+                _hem.localScale = new Vector3(0.42f, 0.26f, 0.03f);
+            }
+
+            // Hand: wrist at the pocket mouth, fingers diving into the cloth and down the leg. Rummages a little after each scroll.
+            Vector3 fingers = (-frontW * 0.6f - upW * 0.7f + new Vector3(-0.1f * sg, 0f, 0f)).normalized;
+            Vector3 back = (frontW + (-upW) * 0.2f).normalized;
+            Vector3 wrist = target + frontW * 0.03f;
             float sh = Mathf.Sin(s.Shuffle * 18f) * s.Shuffle;
             wrist += fingers * (0.014f * sh) + new Vector3(0.008f * sg, 0.006f, 0f) * sh;
             if (s.Arm != null) ArmAssets.PlaceArm(s.Arm, wrist, fingers, back);
 
-            // Sleeve: the arm continues past its cut end, up towards the shoulder and out of frame.
+            // Sleeve: the arm continues past its cut end, back towards the shoulder, below and out of frame.
             Vector3 from = wrist - fingers * 0.2f;
-            Vector3 to = wrist - fingers * 1.0f + new Vector3(0.25f * sg, 0f, 0f);
+            Vector3 to = wrist - fingers * 1.0f + new Vector3(0.2f * sg, 0f, 0f);
             Between(s.Sleeve, from, to, SleeveRadius);
         }
 
         private void UpdateLabel()
         {
             if (_label == null) return;
-            bool show = _active && _current != null && _current.Amount > 0.85f && Time.unscaledTime >= _messageUntil;
+            bool show = _active && _current != null && _current == _shown && _a > 0.85f && Time.unscaledTime >= _messageUntil;
             _label.gameObject.SetActive(show);
             if (!show) return;
 
@@ -413,7 +465,7 @@ namespace TheWayOut.Jack.Survival
                 if (def.IsUsable) text += "\nE  " + def.UseVerb.ToLowerInvariant();
                 _label.text = text;
             }
-            // Right pocket: text sits to the left of the panel and reads right-aligned towards it; left pocket mirrors.
+            // Right pocket: text sits to the left of the hand and reads right-aligned towards it; left pocket mirrors.
             _label.anchor = _current.Sign > 0 ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft;
             _label.alignment = _current.Sign > 0 ? TextAlignment.Right : TextAlignment.Left;
             _label.transform.localPosition = new Vector3(LabelSpot.x * _current.Sign, LabelSpot.y, LabelSpot.z);
@@ -421,27 +473,6 @@ namespace TheWayOut.Jack.Survival
         }
 
         // ------------------------------------------------------------------ small helpers
-
-        private static void Cube(Transform parent, string name, Vector3 pos, Vector3 scale, Material mat)
-        {
-            var c = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            Object.Destroy(c.GetComponent<Collider>());
-            c.name = name;
-            c.transform.SetParent(parent, false);
-            c.transform.localPosition = pos;
-            c.transform.localScale = scale;
-            var r = c.GetComponent<Renderer>();
-            r.sharedMaterial = mat;
-            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            r.receiveShadows = false;
-        }
-
-        /// <summary>A cube turned about the panel's z axis (its long side runs along the opening).</summary>
-        private static void Strip(Transform parent, string name, Vector3 pos, float zAngle, Vector3 scale, Material mat)
-        {
-            Cube(parent, name, pos, scale, mat);
-            parent.Find(name).localRotation = Quaternion.Euler(0f, 0f, zAngle);
-        }
 
         /// <summary>Stretches a unit cylinder between two points (local space of its parent).</summary>
         private static void Between(Transform cyl, Vector3 a, Vector3 b, float radius)
