@@ -30,6 +30,8 @@ namespace TheWayOut.Blake.EditorTools
         private const string MaterialFolder = "Assets/Game/Blake/Art/Generated/Materials";
         /// <summary>The model is drawn this much narrower side to side (the doctor's shoulders were very wide).</summary>
         private const float DoctorWidth = 0.94f;
+        /// <summary>The laptop is turned this much (degrees) so the camera sees the lid at an angle and her hands beside it.</summary>
+        private const float LaptopYaw = 28f;
 
         static ActingAdditions()
         {
@@ -289,7 +291,7 @@ namespace TheWayOut.Blake.EditorTools
                         t.position = new Vector3(t.position.x, t.position.y, 0.62f);
                 }
                 moreno.position = new Vector3(moreno.position.x, moreno.position.y, 0.72f);
-                keys = BuildLaptop(root, new Vector3(0.45f, 0.76f, 0.1f));
+                keys = BuildLaptop(root, new Vector3(0.40f, 0.76f, 0.14f));
             }
 
             if (moreno != null && keys != null)
@@ -301,17 +303,20 @@ namespace TheWayOut.Blake.EditorTools
                 look.alternateTarget = camera != null ? camera.transform : null;
                 look.alternateWhen = new CueFilter("dc_moreno", "", -0.2f, 0.8f, 0.4f, 0.8f);
                 look.leanTarget = keys;
-                look.leanDegrees = 14f;
-                look.lookWeight = 0.85f;
+                look.leanDegrees = 6f;
+                look.maxLookDown = 10f;
+                look.lookWeight = 0.7f;
 
                 var typing = moreno.gameObject.AddComponent<TypingLayer>();
                 typing.keys = keys;
+                typing.elbowOut = 0.95f;
                 // She types up everything Blake says, a beat after he starts.
                 typing.typingWhen = new CueFilter("blake", "", 0.35f, 0.7f, 0.5f, 0.9f);
 
                 var talk = moreno.gameObject.AddComponent<TalkGestureLayer>();   // after the typing: lifts her hands off the keys
                 talk.when = new CueFilter("dc_moreno", "", -0.1f, 0.4f, 0.5f, 0.8f);
-                talk.amplitude = 1.1f;
+                talk.amplitude = 0.9f;
+                talk.elbowOut = 0.95f;
             }
 
             if (hale != null)
@@ -335,11 +340,11 @@ namespace TheWayOut.Blake.EditorTools
         private static Transform BuildLaptop(Transform parent, Vector3 position)
         {
             ProjectPaths.EnsureFolder(MaterialFolder);
-            var plastic = PlaceholderArtGenerator.Load("M_Plastic");
+            var plastic = GetOrCreateUnlit("M_Blake_LaptopShell", new Color(0.46f, 0.47f, 0.5f));
             var dark = GetOrCreateUnlit("M_Blake_LaptopKeys", new Color(0.05f, 0.05f, 0.055f));
-            var screen = GetOrCreateUnlit("M_Blake_LaptopScreen", new Color(0.62f, 0.78f, 0.95f));
+            var screen = GetOrCreateEmissive("M_Blake_LaptopScreen2", new Color(0.62f, 0.78f, 0.95f));
 
-            var laptop = Group(parent, "Laptop (DC Moreno)", position).transform;
+            var laptop = Group(parent, "Laptop (DC Moreno)", position, LaptopYaw).transform;
             Box(laptop, "Base", new Vector3(0f, 0.008f, 0.11f), new Vector3(0.32f, 0.016f, 0.22f), plastic, collider: false);
             var keys = Group(laptop, "Keyboard", new Vector3(0f, 0.0175f, 0.125f)).transform;
             Box(keys, "Keys", Vector3.zero, new Vector3(0.28f, 0.002f, 0.13f), dark, collider: false);
@@ -408,6 +413,21 @@ namespace TheWayOut.Blake.EditorTools
             foreach (var c in Object.FindObjectsByType<Camera>(FindObjectsInactive.Include, FindObjectsSortMode.None))
                 if (c.gameObject.scene.IsValid() && (c.name == "Cinematic Camera" || c.name.StartsWith("Ward Camera"))) return c;
             return null;
+        }
+
+        /// <summary>A lit (glowing) flat colour: the laptop screen.</summary>
+        private static Material GetOrCreateEmissive(string name, Color color)
+        {
+            string path = $"{MaterialFolder}/{name}.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material != null) return material;
+            material = new Material(Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard")) { name = name };
+            material.SetColor("_BaseColor", color * 0.4f);
+            material.EnableKeyword("_EMISSION");
+            material.SetColor("_EmissionColor", color * 2.2f);
+            material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+            AssetDatabase.CreateAsset(material, path);
+            return material;
         }
 
         private static Material GetOrCreateUnlit(string name, Color color)
