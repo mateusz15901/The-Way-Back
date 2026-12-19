@@ -17,103 +17,120 @@ MonoBehaviour:
   lines:
   - speaker: {fileID: 11400000, guid: b0bc1402869598140bb034230e44eab2, type: 2}
     text: You're quiet.
-    voiceClip: {fileID: 0}
+    voiceClip: {fileID: 8300000, guid: 57383510e13045e2857d2bf0b775f365, type: 3}
     durationOverride: 0
     pauseAfter: 0.45
+    voiceVolume: 1
     setFlag: 
   - speaker: {fileID: 11400000, guid: 0b99f0f320a99634295d63026d0fb478, type: 2}
     text: Just tired. Dad doesn't half go on.
-    voiceClip: {fileID: 0}
+    voiceClip: {fileID: 8300000, guid: bd4d659632bf4aee965687a8e8555f4c, type: 3}
     durationOverride: 0
     pauseAfter: 0.45
+    voiceVolume: 1
     setFlag: 
   - speaker: {fileID: 11400000, guid: b0bc1402869598140bb034230e44eab2, type: 2}
     text: He was glad you came. He won't say it, but he was.
-    voiceClip: {fileID: 0}
+    voiceClip: {fileID: 8300000, guid: b0c40ce2729f413297e8424d1c69e40e, type: 3}
     durationOverride: 0
     pauseAfter: 0.45
+    voiceVolume: 1
     setFlag: 
   - speaker: {fileID: 11400000, guid: 0b99f0f320a99634295d63026d0fb478, type: 2}
     text: Yeah. I know.
-    voiceClip: {fileID: 0}
+    voiceClip: {fileID: 8300000, guid: 28984c2de07f41a4b13e24ba3bbd4de8, type: 3}
     durationOverride: 0
     pauseAfter: 0.45
+    voiceVolume: 1
     setFlag: 
   - speaker: {fileID: 11400000, guid: b0bc1402869598140bb034230e44eab2, type: 2}
     text: Are you going to tell him about the job?
-    voiceClip: {fileID: 0}
+    voiceClip: {fileID: 8300000, guid: 52f41c94fad542d588cc1607fd21b2ef, type: 3}
     durationOverride: 0
     pauseAfter: 0.45
+    voiceVolume: 1
     setFlag: 
   - speaker: {fileID: 11400000, guid: 0b99f0f320a99634295d63026d0fb478, type: 2}
     text: When it's real. Not before.
-    voiceClip: {fileID: 0}
+    voiceClip: {fileID: 8300000, guid: d1505bb0e4db4c199fad0cdb0e301120, type: 3}
     durationOverride: 0
     pauseAfter: 0.45
+    voiceVolume: 1
     setFlag: 
   - speaker: {fileID: 11400000, guid: b0bc1402869598140bb034230e44eab2, type: 2}
     text: It's real, Blake. They offered it to you.
-    voiceClip: {fileID: 0}
+    voiceClip: {fileID: 8300000, guid: be83f78e6d6e4f80a1877ea0e6864679, type: 3}
     durationOverride: 0
     pauseAfter: 0.45
+    voiceVolume: 1
     setFlag: 
   - speaker: {fileID: 11400000, guid: 0b99f0f320a99634295d63026d0fb478, type: 2}
     text: Offers fall through.
-    voiceClip: {fileID: 0}
+    voiceClip: {fileID: 8300000, guid: 6135e342f7384a47b63e9546554a91d1, type: 3}
     durationOverride: 0
     pauseAfter: 0.45
+    voiceVolume: 1
     setFlag: 
   - speaker: {fileID: 11400000, guid: b0bc1402869598140bb034230e44eab2, type: 2}
     text: Not everything falls through.
-    voiceClip: {fileID: 0}
+    voiceClip: {fileID: 8300000, guid: 82c33d7d68df42b5becc2540ee968aa7, type: 3}
     durationOverride: 0
     pauseAfter: 0.45
+    voiceVolume: 1
     setFlag: 
   - speaker: {fileID: 11400000, guid: 0b99f0f320a99634295d63026d0fb478, type: 2}
     text: ...This is getting heavy. You can barely see the lines.
-    voiceClip: {fileID: 0}
+    voiceClip: {fileID: 8300000, guid: 6aab0ac5f73f4174af6654b26eed8e37, type: 3}
     durationOverride: 0
     pauseAfter: 0.45
+    voiceVolume: 1
     setFlag: 
   - speaker: {fileID: 11400000, guid: b0bc1402869598140bb034230e44eab2, type: 2}
     text: I've got it.
-    voiceClip: {fileID: 0}
+    voiceClip: {fileID: 8300000, guid: 6c0f25a36fb84d2ebe71b3ed1db0b8b6, type: 3}
     durationOverride: 0
     pauseAfter: 0.45
+    voiceVolume: 1
     setFlag: 
   - speaker: {fileID: 11400000, guid: b0bc1402869598140bb034230e44eab2, type: 2}
     text: Someone's right up behind us. Full beams on.
-    voiceClip: {fileID: 0}
+    voiceClip: {fileID: 8300000, guid: c57491c04b534482a7094fe3d46285fa, type: 3}
     durationOverride: 0
     pauseAfter: 0.45
+    voiceVolume: 1
     setFlag: 
   - speaker: {fileID: 11400000, guid: 0b99f0f320a99634295d63026d0fb478, type: 2}
     text: Just let them pass.
-    voiceClip: {fileID: 0}
+    voiceClip: {fileID: 8300000, guid: 639e72c3645c455ba1d04c91d6cc06ff, type: 3}
     durationOverride: 0
     pauseAfter: 0.45
+    voiceVolume: 1
     setFlag: 
   - speaker: {fileID: 11400000, guid: b0bc1402869598140bb034230e44eab2, type: 2}
     text: I'm trying to. There's nowhere to pull in.
-    voiceClip: {fileID: 0}
+    voiceClip: {fileID: 8300000, guid: dbcb2878f6b14fce990175dca611e379, type: 3}
     durationOverride: 0
     pauseAfter: 0.45
+    voiceVolume: 1
     setFlag: 
   - speaker: {fileID: 11400000, guid: 0b99f0f320a99634295d63026d0fb478, type: 2}
     text: Slow down a bit.
-    voiceClip: {fileID: 0}
+    voiceClip: {fileID: 8300000, guid: a49713e876ec4d8a8f270aac4397c4c5, type: 3}
     durationOverride: 0
     pauseAfter: 0.45
+    voiceVolume: 1
     setFlag: 
   - speaker: {fileID: 11400000, guid: b0bc1402869598140bb034230e44eab2, type: 2}
     text: They're not overtaking. Why aren't they overtaking?
-    voiceClip: {fileID: 0}
+    voiceClip: {fileID: 8300000, guid: cdeddf59351f427084f407dc3f71c4ec, type: 3}
     durationOverride: 0
     pauseAfter: 0.45
+    voiceVolume: 1
     setFlag: 
   - speaker: {fileID: 11400000, guid: 0b99f0f320a99634295d63026d0fb478, type: 2}
     text: Look out!
-    voiceClip: {fileID: 0}
+    voiceClip: {fileID: 8300000, guid: 82ff928860dd4b36a3d944e58bc0cb5c, type: 3}
     durationOverride: 0
     pauseAfter: 0.45
+    voiceVolume: 1
     setFlag: 

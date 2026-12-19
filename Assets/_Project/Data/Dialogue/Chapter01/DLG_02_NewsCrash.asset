@@ -17,25 +17,29 @@ MonoBehaviour:
   lines:
   - speaker: {fileID: 11400000, guid: 632a9e78917463d43a954384024200dc, type: 2}
     text: Good morning. Emergency services were called to a serious collision on Old Mill Road, near Ashby Vale, shortly before midnight.
-    voiceClip: {fileID: 0}
+    voiceClip: {fileID: 8300000, guid: 842ae43a5bfb4607bfe070f81a69a83d, type: 3}
     durationOverride: 0
     pauseAfter: 0.45
+    voiceVolume: 1
     setFlag: 
   - speaker: {fileID: 11400000, guid: 632a9e78917463d43a954384024200dc, type: 2}
     text: The car is understood to have left the road in heavy rain and hit a tree. The person who called 999 said they could see two people inside.
-    voiceClip: {fileID: 0}
+    voiceClip: {fileID: 8300000, guid: f8e2db4cbf0f4e52a7032189018076f8, type: 3}
     durationOverride: 0
     pauseAfter: 0.45
+    voiceVolume: 1
     setFlag: 
   - speaker: {fileID: 11400000, guid: 632a9e78917463d43a954384024200dc, type: 2}
     text: One man, in his twenties, was freed from the vehicle by firefighters and taken to Ashby General Hospital.
-    voiceClip: {fileID: 0}
+    voiceClip: {fileID: 8300000, guid: 0f8d17a670d84ea3bb28c75d48bb5e65, type: 3}
     durationOverride: 0
     pauseAfter: 0.45
+    voiceVolume: 1
     setFlag: 
   - speaker: {fileID: 11400000, guid: 632a9e78917463d43a954384024200dc, type: 2}
     text: The driver's door was found open, with a jacket and a phone still inside. Police say a second occupant has not yet been found, and the road remains closed.
-    voiceClip: {fileID: 0}
+    voiceClip: {fileID: 8300000, guid: 7d0a3438582648c099af0e3382cf4780, type: 3}
     durationOverride: 0
     pauseAfter: 0.45
+    voiceVolume: 1
     setFlag: 

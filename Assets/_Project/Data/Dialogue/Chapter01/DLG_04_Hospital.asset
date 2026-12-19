@@ -17,49 +17,57 @@ MonoBehaviour:
   lines:
   - speaker: {fileID: 11400000, guid: 92fa4bbe01acb5641b54e4e501493c25, type: 2}
     text: Blake? There you are. You're in Ashby General. You were in a car accident.
-    voiceClip: {fileID: 0}
+    voiceClip: {fileID: 8300000, guid: 9756d1f7f0e04ee0b7073f9b9a3940d3, type: 3}
     durationOverride: 0
     pauseAfter: 0.45
+    voiceVolume: 1
     setFlag: 
   - speaker: {fileID: 11400000, guid: 0b99f0f320a99634295d63026d0fb478, type: 2}
     text: Where's my brother?
-    voiceClip: {fileID: 0}
+    voiceClip: {fileID: 8300000, guid: f41abb90c09040f3ab06db9b666a59ff, type: 3}
     durationOverride: 0
     pauseAfter: 0.45
+    voiceVolume: 1
     setFlag: 
   - speaker: {fileID: 11400000, guid: 92fa4bbe01acb5641b54e4e501493c25, type: 2}
     text: Let's get you settled first. Can you squeeze my hand for me?
-    voiceClip: {fileID: 0}
+    voiceClip: {fileID: 8300000, guid: e263be501e6c42a0b0fc78dcf12fd5ef, type: 3}
     durationOverride: 0
     pauseAfter: 0.45
+    voiceVolume: 1
     setFlag: 
   - speaker: {fileID: 11400000, guid: 0b99f0f320a99634295d63026d0fb478, type: 2}
     text: My brother. He was driving. Where is he?
-    voiceClip: {fileID: 0}
+    voiceClip: {fileID: 8300000, guid: 8b7758406cd042e3b2fe02fb1cd02b87, type: 3}
     durationOverride: 0
     pauseAfter: 0.45
+    voiceVolume: 1
     setFlag: 
   - speaker: {fileID: 11400000, guid: 92fa4bbe01acb5641b54e4e501493c25, type: 2}
     text: I don't have any information about anyone else, love. I'll find someone who does.
-    voiceClip: {fileID: 0}
+    voiceClip: {fileID: 8300000, guid: 1b3c510c4fc54474b3dca1e9198059bf, type: 3}
     durationOverride: 0
     pauseAfter: 0.45
+    voiceVolume: 1
     setFlag: 
   - speaker: {fileID: 11400000, guid: 2d82f85220486d040ae71bbf5630a04d, type: 2}
     text: Concussion, two cracked ribs, lacerations to the left arm. Considering the car, he's been very lucky.
-    voiceClip: {fileID: 0}
+    voiceClip: {fileID: 8300000, guid: 7dfe7096856d4a15851c1ece1c4585c4, type: 3}
     durationOverride: 0
     pauseAfter: 0.45
+    voiceVolume: 1
     setFlag: 
   - speaker: {fileID: 11400000, guid: 92fa4bbe01acb5641b54e4e501493c25, type: 2}
     text: He keeps asking about his brother.
-    voiceClip: {fileID: 0}
+    voiceClip: {fileID: 8300000, guid: e264c3dcbd34413e8e2ff35cc67501fb, type: 3}
     durationOverride: 0
     pauseAfter: 0.45
+    voiceVolume: 1
     setFlag: 
   - speaker: {fileID: 11400000, guid: 2d82f85220486d040ae71bbf5630a04d, type: 2}
     text: Police are on their way up. Let them talk to him.
-    voiceClip: {fileID: 0}
+    voiceClip: {fileID: 8300000, guid: e62ec576fd64448980f7cc6606fb3d33, type: 3}
     durationOverride: 0
     pauseAfter: 0.45
+    voiceVolume: 1
     setFlag: 

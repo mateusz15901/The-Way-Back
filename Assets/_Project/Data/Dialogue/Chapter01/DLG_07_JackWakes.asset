@@ -17,7 +17,8 @@ MonoBehaviour:
   lines:
   - speaker: {fileID: 11400000, guid: b0bc1402869598140bb034230e44eab2, type: 2}
     text: ...Blake?
-    voiceClip: {fileID: 0}
+    voiceClip: {fileID: 8300000, guid: 1d219749a38e4087917d2e4c77e8cfb9, type: 3}
     durationOverride: 0
     pauseAfter: 0.45
+    voiceVolume: 1
     setFlag: 
