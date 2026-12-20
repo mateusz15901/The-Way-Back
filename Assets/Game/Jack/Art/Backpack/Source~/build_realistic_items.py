@@ -155,17 +155,17 @@ def stick_mesh(length=0.3, r0=0.0125, r1=0.009, bend=0.012, nub=True):
 
 
 def rope_coil():
-    """A coiled three-strand laid hemp rope after taxi's reference picture: five loops lie as a close bundle (two rows, hexagonally packed), the rope's
-    own end is wrapped three and a half times round the middle of the bundle like a tied hank, and leaves the wrap as a free tail with a whipped and
+    """A coiled three-strand laid hemp rope after taxi's reference picture: five long loops lie as a close bundle (two rows, hexagonally packed), the rope's
+    own end is wrapped three times round the middle of the bundle like a tied hank, and leaves the wrap as a free tail with a whipped and
     frayed tip. The other end shows at the side of the loops, whipped and slightly frayed. Each strand is a flattened tube twisting round the rope
     axis with a constant lay (a real helical sweep, not a bevelled curve), a thin core fills the middle, and the frame along the path is parallel
     transported so the wrap can run vertically. U runs along the strand (one texture tile per 4 cm), V round it. Origin: centre, resting on the wrap."""
-    R = 0.0085                        # rope radius
-    lay = 0.050                       # distance along the rope for one full twist of the strands
-    A, B = 9.0 * R, 3.6 * R           # semi-axes of every loop
+    R = 0.0068                        # rope radius
+    lay = 0.036                       # distance along the rope for one full twist of the strands
+    A, B = 15.0 * R, 3.6 * R           # semi-axes of every loop
     cells = [(-2.0, 1.0), (0.0, 1.0), (-1.0, 2.75), (1.0, 2.75), (2.0, 1.0)]       # loop offsets (sideways, height) in rope radii
     LOOPS = 5.0
-    Wy, Wz, zc, pitch, turns = 7.5 * R, 2.9 * R, 1.875 * R, 2.05 * R, 3.75        # the wrapping turns round the bundle
+    Wy, Wz, zc, pitch, turns = 7.5 * R, 2.9 * R, 1.875 * R, 2.0 * R, 3.0        # the wrapping turns round the bundle
     smooth = lambda f: f * f * (3 - 2 * f)
 
     def loop_pt(phi):
@@ -173,7 +173,9 @@ def rope_coil():
         c0, c1 = cells[k], cells[min(k + 1, 4)]
         dy = (c0[0] + (c1[0] - c0[0]) * f) * R; dz = (c0[1] + (c1[1] - c0[1]) * f) * R
         a = A * (1.0 + 0.035 * math.sin(g * 2.3 + 0.4)); b = B * (1.0 + 0.05 * math.sin(g * 1.7 + 1.1))
-        x, y = a * math.sin(phi), b * math.cos(phi) + dy
+        th = 0.10 * math.sin(g * 2.1 + 0.5)                                                   # loops fan out a little at the ends
+        lx, ly = a * math.sin(phi), b * math.cos(phi)
+        x, y = lx * math.cos(th) - ly * math.sin(th), lx * math.sin(th) + ly * math.cos(th) + dy
         z = dz + R * 0.30 * (x / A) * math.sin(g * 1.9) + 0.0008 * math.sin(phi * 3.1)       # loops never lie perfectly flat
         return Vector((x, y, z))
 
@@ -184,7 +186,7 @@ def rope_coil():
     def bez(p0, p1, p2, p3, n):
         return [p0 * (1 - t) ** 3 + p1 * 3 * (1 - t) ** 2 * t + p2 * 3 * (1 - t) * t * t + p3 * t ** 3 for t in [i / n for i in range(n + 1)]]
 
-    phi0, phi1 = -math.pi / 2, 2 * math.pi * LOOPS - 1.1
+    phi0, phi1 = -math.pi / 2, 2 * math.pi * LOOPS - 0.6
     path = [loop_pt(phi0 + (phi1 - phi0) * i / 1400) for i in range(1401)]
     E = path[-1]; dE = (path[-1] - path[-2]).normalized()
     S = wrap_pt(0.0); dS = (wrap_pt(0.01) - S).normalized(); m = (S - E).length * 1.25
@@ -192,8 +194,8 @@ def rope_coil():
     psi1 = 2 * math.pi * turns
     path += [wrap_pt(psi1 * i / 700) for i in range(1, 701)]
     W = path[-1]; dW = (wrap_pt(psi1) - wrap_pt(psi1 - 0.01)).normalized()
-    tip = W + Vector((0.052, 0.088, 0.0)); dT = Vector((0.75, 0.6, 0.0)).normalized()
-    path += bez(W, W + dW * 0.045, tip - dT * 0.045, tip, 60)[1:]
+    tip = W + Vector((0.034, 0.058, 0.0)); dT = Vector((0.75, 0.6, 0.0)).normalized()
+    path += bez(W, W + dW * 0.03, tip - dT * 0.03, tip, 60)[1:]
     path.reverse()                                                            # index 0 = the tail's tip
     # resample evenly (every ~4.5 mm) so the twist stays regular
     seg = [(path[i + 1] - path[i]).length for i in range(len(path) - 1)]
@@ -214,7 +216,7 @@ def rope_coil():
     L = local[-1]
     bm = bmesh.new(); uvl = bm.loops.layers.uv.new("UVMap")
     SEG = 8
-    fray_tip, fray_end = 0.030, 0.012
+    fray_tip, fray_end = 0.022, 0.010
 
     def fray(i):
         return max(0.0, 1.0 - local[i] / fray_tip), max(0.0, 1.0 - (L - local[i]) / fray_end)
@@ -252,7 +254,7 @@ def rope_coil():
             k2 = (k + 1) % 6; f = bm.faces.new((core[i][k], core[i][k2], core[i + 1][k2], core[i + 1][k])); f.material_index = 0
             for lp in f.loops: lp[uvl].uv = (local[i] / 0.04, k / 6)
     # whipping: a band of thin cord wound round each end just behind the fray
-    for w0, w1 in ((0.040, 0.058), (L - 0.024, L - 0.012)):
+    for w0, w1 in ((0.026, 0.040), (L - 0.020, L - 0.010)):
         WS = 14; wrings = []
         for i in [i for i in range(N) if w0 <= local[i] <= w1]:
             wob = 0.0007 * math.sin((local[i] - w0) * 700)      # cord turns
