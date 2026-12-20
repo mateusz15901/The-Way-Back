@@ -35,6 +35,7 @@ namespace TheWayBack.Core.Flow
         {
             IsLoading = true;
             ControlLocks.Add(this);
+            LoadTrace.Begin(sceneName);
 
             var fader = Services.Get<ScreenFader>();
             if (fader != null) yield return fader.FadeToBlack(fadeOut);
@@ -49,6 +50,7 @@ namespace TheWayBack.Core.Flow
                 yield return null;
             }
 
+            LoadTrace.Step("LoadSceneAsync starting");
             AsyncOperation operation = SceneManager.LoadSceneAsync(sceneName, LoadSceneMode.Single);
             if (operation == null)
             {
@@ -61,18 +63,24 @@ namespace TheWayBack.Core.Flow
 
             if (screen != null)
             {
-                // Hold activation at 90% so the bar can show real progress, then switch.
-                operation.allowSceneActivation = false;
+                // Hold activation at 90% so the bar can show real progress, then switch. Only in builds: in the editor,
+                // holding a heavy scene half-loaded has been suspected in editor crashes at ~5%, so there it loads straight through.
+                bool hold = !Application.isEditor;
+                operation.allowSceneActivation = !hold;
                 screen.Report(0.05f, "Loading scene, models and textures");
-                while (operation.progress < 0.9f)
+                float nextLog = 0f;
+                while (operation.progress < 0.9f && !operation.isDone)
                 {
+                    if (operation.progress >= nextLog) { LoadTrace.Step($"scene load progress {operation.progress:0.00}"); nextLog += 0.1f; }
                     screen.Report(0.05f + 0.55f * (operation.progress / 0.9f), null);
                     yield return null;
                 }
+                LoadTrace.Step("scene data loaded, activating");
                 screen.Report(0.60f, "Building the world");
                 operation.allowSceneActivation = true;
             }
             while (!operation.isDone) yield return null;
+            LoadTrace.Step("scene activated");
 
             // Locks owned by objects of the old scene are gone now.
             ControlLocks.Clear();
@@ -102,8 +110,10 @@ namespace TheWayBack.Core.Flow
             }
 
             Scene scene = SceneManager.GetActiveScene();
+            LoadTrace.Step("restoring state (onReadyWhileBlack)");
             onReadyWhileBlack?.Invoke();
             SceneReady?.Invoke(scene);
+            LoadTrace.Step("state restored");
 
             if (screen != null)
             {
