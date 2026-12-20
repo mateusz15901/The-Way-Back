@@ -192,33 +192,6 @@ namespace TheWayOut.Jack.EditorTools
             Set(escape, "segment", _segment);
             Set(escape, "car", visit);
 
-            var door = LoadClip("Assets/Game/Jack/Audio/SFX/07_Car/sfx_car_door_outside.wav");
-            var steps1 = LoadClip("Assets/Game/Jack/Audio/SFX/07_Upstairs/sfx_upstairs_steps_01.wav");
-            var steps2 = LoadClip("Assets/Game/Jack/Audio/SFX/07_Upstairs/sfx_upstairs_steps_02.wav");
-            // What Jack hears from the dark: they get out, go in, and go through the house. Times from the moment the screen is black.
-            var cues = new (float at, AudioClip clip, float volume, float pitch)[]
-            {
-                (2.8f, door, 0.75f, 0.96f),
-                (3.5f, door, 0.65f, 1.04f),
-                (6.6f, Sfx("sfx_door_creak"), 0.5f, 0.9f),
-                (8.2f, steps2, 0.5f, 1f),
-                (11.8f, Sfx("sfx_door_close"), 0.45f, 0.92f),
-                (13.6f, steps1, 0.42f, 0.97f),
-                (16.4f, Sfx("sfx_distant_thud"), 0.55f, 0.95f),
-            };
-            var so = new SerializedObject(escape);
-            var prop = so.FindProperty("cues");
-            prop.arraySize = cues.Length;
-            for (int i = 0; i < cues.Length; i++)
-            {
-                var e = prop.GetArrayElementAtIndex(i);
-                e.FindPropertyRelative("at").floatValue = cues[i].at;
-                e.FindPropertyRelative("clip").objectReferenceValue = cues[i].clip;
-                e.FindPropertyRelative("volume").floatValue = cues[i].volume;
-                e.FindPropertyRelative("pitch").floatValue = cues[i].pitch;
-            }
-            so.ApplyModifiedPropertiesWithoutUndo();
-            Set(escape, "cardAt", 20f);
             AddListener(_frontDoorOut, "onPlayerEnter", escape.Arm);
         }
 

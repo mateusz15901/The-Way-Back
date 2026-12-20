@@ -3,25 +3,21 @@ using UnityEngine;
 using UnityEngine.UI;
 using TheWayBack.Core;
 using TheWayBack.Core.Flow;
+using TheWayBack.Narrative;
+using TheWayBack.Player;
 
 namespace TheWayOut.Jack.House
 {
     /// <summary>
-    /// The end of Chapter One. Once <see cref="Arm"/> has been called (Jack steps out of the front door and the car is
-    /// coming up the track), getting into the trees ends the chapter: the screen goes black, and from the dark Jack hears
-    /// what happens behind him (the engine stops, car doors, the front door, people going through the house), then
-    /// "END OF CHAPTER ONE", and the segment completes. Nobody is seen. Running down the track towards the car doesn't count.
+    /// The escape attempt. Once <see cref="Arm"/> has been called (Jack steps out of the front door and the car is coming up
+    /// the track): when the car stops, Jack recognises who it is and says he has to get into the forest. Reaching the trees
+    /// (running down the track towards the car doesn't count) a shot rings out, Jack is hit in the leg and goes down, black.
+    /// He wakes where he started, tied to a chair (<see cref="ChairCaptive"/>). Nothing is shown of the people in the car.
+    /// Clips load from <c>Resources/TheWayOut/Escape</c> so no scene wiring is needed.
     /// </summary>
     public class ChapterEscape : MonoBehaviour
     {
-        [System.Serializable]
-        public class Cue
-        {
-            public float at;
-            public AudioClip clip;
-            [Range(0f, 1f)] public float volume = 0.7f;
-            public float pitch = 1f;
-        }
+        private const string Res = "TheWayOut/Escape/";
 
         [Header("Where the trees start")]
         [Tooltip("House footprint in world XZ (x, z, width, depth).")]
@@ -35,29 +31,56 @@ namespace TheWayOut.Jack.House
         [Header("What happens")]
         [SerializeField] private SegmentController segment;
         [SerializeField] private CarVisit car;
-        [SerializeField] private float fadeSeconds = 1.6f;
-        [Tooltip("Sounds heard from the dark, timed from the moment the screen is black.")]
-        [SerializeField] private Cue[] cues = new Cue[0];
-        [SerializeField] private float cardAt = 19f;
-        [SerializeField] private string cardText = "END OF CHAPTER ONE";
-        [SerializeField] private float cardSeconds = 5f;
+        [SerializeField] private float fadeSeconds = 0.9f;
         [SerializeField] private string setFlag = "ch01.escaped";
+        [SerializeField] private string shotFlag = "ch01.shotInLeg";
+        [SerializeField] private string runLine = "Oh shit... it's them. I have to get into the forest!";
+        [SerializeField] private string painLine = "Aaagh! My leg!";
+        [SerializeField] private float blackSeconds = 3.5f;
 
-        private bool _armed, _done;
+        private bool _armed, _arrived, _done, _spoke;
         private Transform _player;
+        private FirstPersonController _fpc;
+        private Vector3 _wakePos;
+        private float _wakeYaw;
+        private bool _haveWake;
+        private AudioSource _voice, _sfx;
 
-        /// <summary>From now on, reaching the trees ends the chapter.</summary>
-        public void Arm() => _armed = true;
+        /// <summary>From now on, reaching the trees ends the escape attempt.</summary>
+        public void Arm() { _armed = true; TrySpeakRun(); }
+
+        private void Awake()
+        {
+            if (car != null) car.Arrived += OnCarArrived;
+        }
+
+        private void OnDestroy()
+        {
+            if (car != null) car.Arrived -= OnCarArrived;
+        }
+
+        private void OnCarArrived() { _arrived = true; TrySpeakRun(); }
+
+        private void TrySpeakRun()
+        {
+            if (_spoke || !_armed || !_arrived) return;
+            _spoke = true;
+            Speak(Res + "VO_07_Escape_Run_jack", runLine, 4.2f);
+        }
 
         private void Update()
         {
-            if (!_armed || _done) return;
+            if (_done) return;
             if (_player == null)
             {
                 var p = GameObject.FindWithTag("Player");
                 if (p == null) return;
                 _player = p.transform;
+                _fpc = p.GetComponent<FirstPersonController>();
             }
+            // Where Jack woke up the first time: the chair goes there.
+            if (!_haveWake) { _wakePos = _player.position; _wakeYaw = _player.eulerAngles.y; _haveWake = true; }
+            if (!_armed) return;
             Vector3 pos = _player.position;
             if (DistanceToHouse(pos) < treeline || DistanceToTrack(pos) < trackHalfWidth) return;
             _done = true;
@@ -86,75 +109,102 @@ namespace TheWayOut.Jack.House
             return best;
         }
 
+        // ------------------------------------------------------------------ the shot
+
         private IEnumerator Run()
         {
             ControlLocks.Add(this);
             var story = Services.Get<StoryState>();
-            if (story != null && !string.IsNullOrEmpty(setFlag)) story.SetFlag(setFlag);
+            if (story != null)
+            {
+                if (!string.IsNullOrEmpty(setFlag)) story.SetFlag(setFlag);
+                if (!string.IsNullOrEmpty(shotFlag)) story.SetFlag(shotFlag);
+            }
+            Services.Get<ISubtitleDisplay>()?.Hide();
+
+            // One loud shot from behind him, then the leg goes.
+            PlaySfx("sfx_gunshot", 1f);
+            yield return new WaitForSeconds(0.28f);
+            if (_fpc != null) _fpc.SetCrouched(true);
+            Speak(Res + "VO_07_Escape_Pain_jack", painLine, 2.8f);
+            var flash = MakeFlash();
+            yield return new WaitForSeconds(0.35f);
+            PlaySfx("sfx_body_fall", 0.9f);
+            for (float t = 0f; t < 1.2f; t += Time.deltaTime) { flash.alpha = Mathf.Lerp(0.5f, 0f, t / 1.2f); yield return null; }
 
             var fader = Services.Get<ScreenFader>();
             if (fader != null) yield return fader.FadeToBlack(fadeSeconds);
             else yield return new WaitForSeconds(fadeSeconds);
-            if (car != null) car.Halt(2.5f);
+            Destroy(flash.gameObject);
+            if (car != null) car.Halt(0.1f);
+            yield return new WaitForSeconds(blackSeconds);
 
-            // Heard from the trees: muffled by distance, no picture.
-            var go = new GameObject("Escape Sounds");
-            go.transform.SetParent(transform, false);
-            var src = go.AddComponent<AudioSource>();
-            src.spatialBlend = 0f;
-            src.playOnAwake = false;
-            var lp = go.AddComponent<AudioLowPassFilter>();
-            lp.cutoffFrequency = 2200f;
-
-            float t = 0f;
-            int next = 0;
-            while (t < cardAt)
-            {
-                while (next < cues.Length && cues[next].at <= t)
-                {
-                    var c = cues[next++];
-                    if (c.clip == null) continue;
-                    src.pitch = c.pitch;
-                    src.PlayOneShot(c.clip, c.volume);
-                }
-                t += Time.deltaTime;
-                yield return null;
-            }
-
-            yield return ShowCard();
+            // Wakes where he started, tied to a chair.
+            var chair = new GameObject("Chair (captive)").AddComponent<ChairCaptive>();
+            chair.Setup(_wakePos, _wakeYaw, _fpc);
             ControlLocks.Remove(this);
-            if (segment != null) segment.Complete();
+            if (fader != null) yield return fader.FadeFromBlack(2.5f);
+            chair.Begin();
         }
 
-        private IEnumerator ShowCard()
+        private CanvasGroup MakeFlash()
         {
-            var canvasGo = new GameObject("End Card", typeof(Canvas), typeof(CanvasGroup));
-            canvasGo.transform.SetParent(transform, false);
-            var canvas = canvasGo.GetComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = 32000;               // above the black fader
-            var scaler = canvasGo.AddComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920f, 1080f);
-            var group = canvasGo.GetComponent<CanvasGroup>();
-            group.alpha = 0f;
-
-            var textGo = new GameObject("Text", typeof(RectTransform));
-            textGo.transform.SetParent(canvasGo.transform, false);
-            var rt = (RectTransform)textGo.transform;
+            var go = new GameObject("Shot Flash", typeof(Canvas), typeof(CanvasGroup));
+            go.transform.SetParent(transform, false);
+            go.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
+            go.GetComponent<Canvas>().sortingOrder = 31000;
+            var img = new GameObject("Red", typeof(RectTransform), typeof(Image));
+            img.transform.SetParent(go.transform, false);
+            var rt = (RectTransform)img.transform;
             rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = rt.offsetMax = Vector2.zero;
-            var text = textGo.AddComponent<Text>();
-            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            text.text = cardText;
-            text.fontSize = 46;
-            text.alignment = TextAnchor.MiddleCenter;
-            text.color = new Color(0.86f, 0.86f, 0.84f);
+            img.GetComponent<Image>().color = new Color(0.55f, 0.02f, 0.02f);
+            var g = go.GetComponent<CanvasGroup>();
+            g.alpha = 0.5f; g.blocksRaycasts = false;
+            return g;
+        }
 
-            for (float f = 0f; f < 1f; f += Time.deltaTime / 1.5f) { group.alpha = f; yield return null; }
-            group.alpha = 1f;
-            yield return new WaitForSeconds(cardSeconds);
-            for (float f = 1f; f > 0f; f -= Time.deltaTime / 1.5f) { group.alpha = f; yield return null; }
-            group.alpha = 0f;
+        // ------------------------------------------------------------------ audio
+
+        private void EnsureSources()
+        {
+            if (_voice == null)
+            {
+                var v = new GameObject("Escape Voice"); v.transform.SetParent(transform, false);
+                _voice = v.AddComponent<AudioSource>(); _voice.spatialBlend = 0f; _voice.playOnAwake = false;
+            }
+            if (_sfx == null)
+            {
+                var s = new GameObject("Escape SFX"); s.transform.SetParent(transform, false);   // one source per object (voice mix puts a filter on each)
+                _sfx = s.AddComponent<AudioSource>(); _sfx.spatialBlend = 0f; _sfx.playOnAwake = false;
+            }
+        }
+
+        private void PlaySfx(string name, float volume)
+        {
+            EnsureSources();
+            var clip = Resources.Load<AudioClip>(Res + name);
+            if (clip != null) _sfx.PlayOneShot(clip, volume * TheWayBack.Settings.GameSettings.SfxVolume);
+        }
+
+        private void Speak(string path, string text, float seconds)
+        {
+            EnsureSources();
+            var clip = Resources.Load<AudioClip>(path);
+            if (clip != null)
+            {
+                _voice.clip = clip;
+                _voice.volume = TheWayBack.Settings.GameSettings.VoiceVolume;
+                _voice.Play();
+                seconds = Mathf.Max(seconds, clip.length);
+            }
+            var subs = Services.Get<ISubtitleDisplay>();
+            if (subs != null) { subs.Show("Jack", text, Color.white); StartCoroutine(HideLater(seconds)); }
+        }
+
+        private IEnumerator HideLater(float s)
+        {
+            yield return new WaitForSeconds(s + 0.3f);
+            Services.Get<ISubtitleDisplay>()?.Hide();
         }
     }
 }
