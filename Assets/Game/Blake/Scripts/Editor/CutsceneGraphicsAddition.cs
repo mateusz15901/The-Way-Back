@@ -25,7 +25,7 @@ namespace TheWayOut.Blake.EditorTools
     /// Everything lives under one root per scene and generated profiles/materials go to the (git-ignored) Generated folder.
     /// </summary>
     [InitializeOnLoad]
-    public static class CutsceneGraphicsAddition
+    public static partial class CutsceneGraphicsAddition
     {
         private const string Folder = "Assets/Game/Blake/Art/Generated/Cutscene";
 
@@ -364,9 +364,7 @@ namespace TheWayOut.Blake.EditorTools
             Primitive(PrimitiveType.Sphere, root, "CCTV Dome", new Vector3(1.7f, 2.5f, 1.7f), new Vector3(0.2f, 0.16f, 0.2f), lens, collider: false);
 
             // table dressing: jug and cups, a stack of paper, the recorder's red light
-            B(root, "Jug", new Vector3(0.1f, 0.89f, 0.35f), new Vector3(0.1f, 0.2f, 0.1f), plastic);
-            B(root, "Cup 1", new Vector3(-0.1f, 0.81f, 0.4f), new Vector3(0.06f, 0.09f, 0.06f), cup);
-            B(root, "Cup 2", new Vector3(0.28f, 0.81f, 0.45f), new Vector3(0.06f, 0.09f, 0.06f), cup);
+            DressInterviewTable(root, plastic, cup, steel, trim, led);
             B(root, "Papers", new Vector3(-0.1f, 0.78f, 0.15f), new Vector3(0.21f, 0.015f, 0.3f), paper, new Vector3(0f, 12f, 0f));
             B(root, "Recorder LED", new Vector3(-0.38f, 0.83f, 0.01f), new Vector3(0.012f, 0.006f, 0.012f), led);
             PointLight(root, "Recorder Glow", new Vector3(-0.38f, 0.86f, 0.01f), new Color(1f, 0.1f, 0.06f), 0.12f, 0.6f, LightShadows.None);
