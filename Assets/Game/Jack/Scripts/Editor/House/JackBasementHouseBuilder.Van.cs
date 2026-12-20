@@ -7,13 +7,13 @@ namespace TheWayOut.Jack.EditorTools
 {
     /// <summary>
     /// The unmarked panel van of the car visit (see <see cref="BuildCarVisit"/>): our own Blender model
-    /// (<c>Art/House/Source~/build_van.py</c> → <c>Art/House/Models/PanelVan.fbx</c>), a generic Transit-style shape with no badge and no
+    /// (<c>Art/House/Source~/build_van.py</c> → <c>Art/House/Models/PanelVan.fbx</c>), a small Kangoo-sized panel van shape with no badge and no
     /// lettering, and the Fold's hand-painted mark on both sliding doors.
     /// </summary>
     public static partial class JackBasementHouseBuilder
     {
-        /// <summary>Local position (van space, +Z is forward) of the headlights; the model's front bumper is at about z = 2.93.</summary>
-        private static readonly Vector3 VanHeadlight = new Vector3(0.70f, 0.99f, 2.98f);
+        /// <summary>Local position (van space, +Z is forward) of the headlights; the model's front bumper is at about z = 2.13.</summary>
+        private static readonly Vector3 VanHeadlight = new Vector3(0.60f, 0.94f, 2.17f);
 
         /// <summary>Puts the van model under <paramref name="car"/>. Returns false (and warns) if the FBX can't be loaded, so the caller can fall back to bare lights.</summary>
         private static bool BuildVan(Transform car)

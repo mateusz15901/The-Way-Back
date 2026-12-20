@@ -3,8 +3,8 @@ Builds the unmarked panel van that comes up the track in 07_JackWakes (Car Visit
 Run:  python build_van.py -- <output folder>        (needs only the `bpy` pip package, or Blender)
 
 Blender is Z up with the front at -Y; export is Y up, 1 unit = 1 m (same as build_house_props.py). Origin: ground level, centre of the van.
-About 5.5 m long, 2.0 m wide, 2.1 m tall. Material slot names are mapped to URP materials by JackBasementHouseBuilder.Van.cs:
-  van_paint, van_glass, trim_black, chrome, steel, tire, arch_dark, headlamp_lens, headlamp_housing, indicator, taillight, plate_blank
+About 4.0 m long, 1.75 m wide, 1.85 m tall (Kangoo-sized, tall short-nosed panel van). Material slot names are mapped to URP materials by JackBasementHouseBuilder.Van.cs:
+  van_paint, van_glass, trim_black, trim_grey, bumper_grey, fold_mark, chrome, steel, tire, arch_dark, headlamp_lens, headlamp_housing, indicator, taillight, plate_blank
 Node "Headlamp_L"/"Headlamp_R" mark where the Unity spot lights go.
 """
 import bpy, bmesh, sys, os, math
@@ -26,10 +26,14 @@ class Part:
     def __init__(self, name, slot):
         self.name, self.slot, self.bm = name, slot, bmesh.new()
 
-    def box(self, size, loc):
+    def box(self, size, loc, bevel=None):
+        """A box; `bevel=(width, segments)` rounds only this box's own edges."""
         r = bmesh.ops.create_cube(self.bm, size=1.0)
         bmesh.ops.scale(self.bm, vec=Vector(size), verts=r["verts"])
         bmesh.ops.translate(self.bm, vec=Vector(loc), verts=r["verts"])
+        if bevel:
+            edges = list({e for v in r["verts"] for e in v.link_edges})
+            bmesh.ops.bevel(self.bm, geom=edges, offset=bevel[0], segments=bevel[1], affect='EDGES', profile=0.6)
         return self
 
     def cyl(self, r, h, loc, axis='Z', segs=24, r2=None):
@@ -110,111 +114,109 @@ def add(p):
 
 
 # ---------------------------------------------------------------- body: side silhouette extruded, bevelled, wheel arches cut
-FRONT, REAR = -2.75, 2.75
-side = [(FRONT + 0.05, 0.34), (FRONT, 0.45), (FRONT, 0.78), (FRONT + 0.14, 1.00), (-2.20, 1.08), (-1.55, 1.15),
-        (-0.80, 1.98), (-0.62, 2.10), (REAR - 0.1, 2.12), (REAR, 2.02), (REAR, 0.50), (REAR - 0.08, 0.34)]
-body = Part("Body", "van_paint").poly_x(side, -W, W).bevel(0.10, 4)
+# Small tall panel van (Kangoo-sized: about 4.0 m x 1.75 m x 1.85 m): short rounded nose, steep windscreen, tall box body.
+W = 0.87
+FRONT, REAR = -2.0, 2.0
+side = [(-1.93, 0.30), (FRONT, 0.45), (FRONT, 0.78), (-1.93, 0.92), (-1.55, 1.00), (-1.10, 1.07), (-0.35, 1.80), (-0.20, 1.84),
+        (1.80, 1.84), (1.95, 1.75), (REAR, 1.60), (REAR, 0.50), (1.92, 0.30)]
+body = Part("Body", "van_paint").poly_x(side, -W, W).bevel(0.11, 4)
 body_obj = add(body)
 
-WHEELS = [(-1.65, 1), (-1.65, -1), (1.65, 1), (1.65, -1)]   # (y, side)
-RAD = 0.35
+AXLE = 1.30
+WHEELS = [(-AXLE, 1), (-AXLE, -1), (AXLE, 1), (AXLE, -1)]   # (y, side)
+RAD = 0.31
 for y, s in WHEELS:
-    bpy.ops.mesh.primitive_cylinder_add(vertices=40, radius=0.47, depth=0.6, location=(s * 0.98, y, RAD), rotation=(0, math.pi / 2, 0))
+    bpy.ops.mesh.primitive_cylinder_add(vertices=40, radius=0.40, depth=0.5, location=(s * 0.85, y, RAD), rotation=(0, math.pi / 2, 0))
     cutter = bpy.context.active_object
     m = body_obj.modifiers.new("arch", 'BOOLEAN')
     m.operation = 'DIFFERENCE'; m.object = cutter; m.solver = 'EXACT'
     bpy.context.view_layer.objects.active = body_obj
     bpy.ops.object.modifier_apply(modifier=m.name)
     bpy.data.objects.remove(cutter)
-# apply smooth/sharp again after the boolean
 bm = bmesh.new(); bm.from_mesh(body_obj.data)
 for f in bm.faces: f.smooth = True
 for e in bm.edges: e.smooth = len(e.link_faces) == 2 and e.calc_face_angle(0) < math.radians(35)
 bm.to_mesh(body_obj.data); bm.free()
 
-# dark arch liners inside the pockets
 liner = Part("ArchLiners", "arch_dark")
 for y, s in WHEELS:
-    liner.cyl(0.47, 0.02, (s * 0.69, y, RAD), axis='X', segs=32)
+    liner.cyl(0.40, 0.02, (s * 0.61, y, RAD), axis='X', segs=32)
 add(liner)
 
 # ---------------------------------------------------------------- glass
 glass = Part("Glass", "van_glass")
-# windscreen (follows the rake of the silhouette)
-p0, p1 = Vector((-1.55, 1.15)), Vector((-0.80, 1.98))
-a_, b_ = p0.lerp(p1, 0.10), p0.lerp(p1, 0.90)
-quad = [(-0.86, a_.x, a_.y), (0.86, a_.x, a_.y), (0.86, b_.x, b_.y), (-0.86, b_.x, b_.y)]
+p0, p1 = Vector((-1.10, 1.07)), Vector((-0.35, 1.80))
+a_, b_ = p0.lerp(p1, 0.07), p0.lerp(p1, 0.95)
+quad = [(-0.74, a_.x, a_.y), (0.74, a_.x, a_.y), (0.74, b_.x, b_.y), (-0.74, b_.x, b_.y)]
 nrm = (Vector(quad[1]) - Vector(quad[0])).cross(Vector(quad[3]) - Vector(quad[0]))
 glass.slab(quad if nrm.y < 0 else quad[::-1], 0.012)
-# cab side windows
 for s in (-1, 1):
-    x = s * (W + 0.003)
-    quad = [(x, -1.22, 1.30), (x, -0.30, 1.30), (x, -0.30, 1.92), (x, -0.88, 1.92)]
+    x = s * (W + 0.002)
+    quad = [(x, -0.98, 1.17), (x, -0.03, 1.17), (x, -0.03, 1.70), (x, -0.50, 1.70)]       # front door window, raked front pillar
+    glass.slab(quad if s > 0 else quad[::-1], 0.008 * s)
+    quad = [(x, 1.38, 1.40), (x, 1.80, 1.40), (x, 1.74, 1.70), (x, 1.38, 1.70)]           # small rear quarter window
     glass.slab(quad if s > 0 else quad[::-1], 0.008 * s)
 add(glass)
 
-# ---------------------------------------------------------------- black trim: bumpers, sills, grille, door seams, mirrors, wipers
+# ---------------------------------------------------------------- dark trim, grey mouldings, bumpers, mirrors, wipers
 trim = Part("Trim", "trim_black")
-trim.box((1.96, 0.28, 0.30), (0, FRONT - 0.04, 0.55))                      # front bumper
-trim.box((1.60, 0.05, 0.30), (0, FRONT - 0.005, 0.76))                     # grille surround
-for i in range(4):
-    trim.box((1.40, 0.04, 0.025), (0, FRONT - 0.035, 0.68 + i * 0.075))    # grille slats
-trim.box((1.96, 0.28, 0.28), (0, REAR + 0.04, 0.55))                       # rear bumper
-trim.box((0.60, 0.07, 0.10), (0, FRONT - 0.07, 0.38))                      # lower intake
+grey = Part("Mouldings", "trim_grey")
+bumper = Part("Bumpers", "bumper_grey")
+bumper.box((1.78, 0.22, 0.46), (0, FRONT - 0.02, 0.56), bevel=(0.06, 3))       # wide front bumper
+bumper.box((1.78, 0.22, 0.40), (0, REAR + 0.02, 0.56), bevel=(0.06, 3))        # rear bumper
+trim.box((0.95, 0.05, 0.13), (0, FRONT - 0.13, 0.40))                          # lower grille opening
+trim.box((0.16, 0.05, 0.11), (-0.66, FRONT - 0.13, 0.44))                      # fog-lamp recesses (unlit)
+trim.box((0.16, 0.05, 0.11), (0.66, FRONT - 0.13, 0.44))
+trim.box((0.55, 0.03, 0.09), (0, FRONT - 0.005, 0.88))                          # slim upper grille between the lamps
+trim.box((1.0, 0.02, 0.022), (0.05, -1.08, 1.07)); trim.box((0.7, 0.02, 0.022), (-0.55, -1.09, 1.08))   # wiper blades
 for s in (-1, 1):
-    trim.box((0.02, 3.2, 0.10), (s * (W + 0.005), 0.0, 0.42))            # sill
-    trim.box((0.03, 0.012, 0.88), (s * (W + 0.002), -1.30, 1.55)) if False else None
-    for y in (-1.30, -0.22, 1.70):                                          # door seams
-        trim.box((0.012, 0.012, 1.00), (s * (W + 0.001), y, 1.28))
-    trim.box((0.012, 1.95, 0.012), (s * (W + 0.001), 0.74, 1.78))           # slider rail
-    trim.box((0.012, 0.012, 0.9), (s * (W + 0.001), 2.55, 1.30))            # rear corner seam
-    trim.box((0.03, 0.16, 0.025), (s * (W + 0.012), -0.45, 1.27))           # cab door handle
-    trim.box((0.03, 0.16, 0.025), (s * (W + 0.012), 0.95, 1.27))            # sliding door handle
-    # mirror: arm + head
-    trim.box((0.22, 0.04, 0.04), (s * (W + 0.11), -1.12, 1.45))
-    trim.box((0.07, 0.10, 0.28), (s * (W + 0.24), -1.12, 1.42))
-trim.box((1.0, 0.03, 0.02), (0.1, -1.30, 1.12))                             # wiper blades lying at the base of the screen
-trim.box((0.5, 0.03, 0.02), (-0.5, -1.30, 1.13))
-trim.box((1.0, 0.012, 0.012), (0, REAR + 0.001, 1.20))                       # rear door seam, horizontal at handle
-trim.box((0.012, 0.012, 1.45), (0, REAR + 0.001, 1.28))                      # rear door split
-add(trim)
+    grey.box((0.03, 2.10, 0.18), (s * (W + 0.008), 0.22, 0.72), bevel=(0.01, 2))    # door cladding strip
+    grey.box((0.03, 0.55, 0.16), (s * (W + 0.008), 1.62, 0.70), bevel=(0.01, 2))    # rear quarter cladding
+    for y in (0.12, 1.22):                                                         # door seams (front door / slider / rear quarter)
+        trim.box((0.012, 0.012, 0.95), (s * (W + 0.001), y, 1.12))
+    trim.box((0.012, 0.012, 0.65), (s * (W + 0.001), -0.97, 0.80))                 # front door front edge
+    trim.box((0.012, 0.012, 0.012), (s * (W + 0.001), 0, 0)) if False else None
+    trim.box((0.02, 1.0, 0.012), (s * (W + 0.001), 0.67, 1.55)) if False else None
+    grey.box((0.03, 0.14, 0.025), (s * (W + 0.014), 0.0, 1.10))                    # front door handle
+    grey.box((0.03, 0.14, 0.025), (s * (W + 0.014), 0.30, 1.10))                   # slider handle
+    trim.box((0.16, 0.035, 0.035), (s * (W + 0.08), -0.92, 1.30))                  # mirror arm
+    trim.box((0.07, 0.13, 0.20), (s * (W + 0.17), -0.92, 1.30), bevel=(0.02, 2))    # mirror head
+trim.box((0.012, 0.012, 1.0), (0, REAR + 0.001, 1.08))                           # rear door split
+trim.box((0.5, 0.025, 0.03), (0.72, -0.45, 1.86)) if False else None
+add(trim); add(grey); add(bumper)
 
-# ---------------------------------------------------------------- lamps (front)
+mast = Part("Aerial", "trim_black").cyl(0.006, 0.45, (0.55, -0.40, 2.05), segs=6, r2=0.003)
+add(mast)
+
+# ---------------------------------------------------------------- lamps
 housing = Part("HeadlampHousing", "headlamp_housing")
 lens = Part("HeadlampLens", "headlamp_lens")
 ind = Part("Indicators", "indicator")
 for s in (-1, 1):
-    housing.box((0.50, 0.10, 0.20), (s * 0.70, FRONT + 0.01, 0.97)).bevel(0.02, 2)
-    lens.box((0.40, 0.02, 0.12), (s * 0.70, FRONT - 0.045, 0.99)).bevel(0.01, 1)
-    ind.box((0.16, 0.02, 0.05), (s * 0.84, FRONT - 0.045, 0.86))
+    housing.box((0.52, 0.12, 0.21), (s * 0.60, FRONT + 0.03, 0.93), bevel=(0.07, 3))
+    lens.box((0.44, 0.03, 0.14), (s * 0.60, FRONT - 0.03, 0.94), bevel=(0.045, 3))
+    ind.box((0.15, 0.03, 0.075), (s * 0.69, FRONT - 0.032, 0.81), bevel=(0.02, 2))
 add(housing); add(lens); add(ind)
 
 tail = Part("Taillights", "taillight")
 for s in (-1, 1):
-    tail.box((0.07, 0.10, 0.46), (s * 0.90, REAR + 0.005, 1.15)).bevel(0.012, 1)
+    tail.box((0.09, 0.08, 0.52), (s * 0.78, REAR + 0.004, 1.20), bevel=(0.02, 2))
 add(tail)
 
 plate = Part("Plates", "plate_blank")
-plate.box((0.52, 0.01, 0.12), (0, FRONT - 0.19, 0.50))
-plate.box((0.52, 0.01, 0.12), (0, REAR + 0.19, 0.50))
+plate.box((0.52, 0.012, 0.11), (0, FRONT - 0.135, 0.66))
+plate.box((0.52, 0.012, 0.11), (0, REAR + 0.135, 0.62))
 add(plate)
 
-chrome = Part("Chrome", "chrome")
-for s in (-1, 1):
-    chrome.box((0.30, 0.012, 0.012), (s * 0.70, FRONT - 0.058, 1.07))
-add(chrome)
-
-# ---------------------------------------------------------------- the Fold's hand-painted mark on both sliding doors (logo only, no lettering)
+# ---------------------------------------------------------------- the Fold's hand-painted mark on both sides of the sliding door (logo only, no lettering)
 def mark_panel(side):
     x = side * (W + 0.004)
-    y0, y1, z0, z1 = 0.45, 1.25, 0.95, 1.75      # 0.8 m square, centred on the slider
+    y0, y1, z0, z1 = 0.36, 1.00, 0.86, 1.50
     me = bpy.data.meshes.new("FoldMark")
     vs = [(x, y0, z0), (x, y1, z0), (x, y1, z1), (x, y0, z1)]
-    # looking at the van from outside the left side (x<0) the front (-Y) is on the left; on the right side it is on the right
-    f = me.from_pydata(vs, [], [(0, 1, 2, 3)] if side > 0 else [(3, 2, 1, 0)])
+    me.from_pydata(vs, [], [(0, 1, 2, 3)] if side > 0 else [(3, 2, 1, 0)])
     me.update()
     uv = me.uv_layers.new(name="UVMap")
-    # outside view of +X side: front (-Y) on the left, so u grows with +Y; of -X side: u grows with -Y
     us = [(y - y0) / (y1 - y0) for _, y, _ in vs]
     if side < 0: us = [1 - u for u in us]
     vv = [(z - z0) / (z1 - z0) for _, _, z in vs]
@@ -230,28 +232,28 @@ for sd in (-1, 1):
     objs.append(mark_panel(sd))
 
 # ---------------------------------------------------------------- underbody (so nothing sees through under the van)
-under = Part("Underbody", "trim_black").box((1.70, 5.2, 0.22), (0, 0, 0.30))
+under = Part("Underbody", "trim_black").box((1.45, 3.5, 0.20), (0, 0, 0.30))
 add(under)
 
 # ---------------------------------------------------------------- wheels
 tire = Part("Tires", "tire")
 rim = Part("Rims", "steel")
 for y, s in WHEELS:
-    x = s * 0.82
-    tp = [(0.19, -0.11), (0.31, -0.11), (0.34, -0.085), (0.352, -0.05), (0.355, 0.0), (0.352, 0.05), (0.34, 0.085), (0.31, 0.11), (0.19, 0.11)]
+    x = s * 0.70
+    tp = [(0.17, -0.10), (0.27, -0.10), (0.295, -0.075), (0.307, -0.04), (0.31, 0.0), (0.307, 0.04), (0.295, 0.075), (0.27, 0.10), (0.17, 0.10)]
     tire.lathe(tp, (x, y, RAD), axis='X')
-    rp = [(0.0, 0.085), (0.12, 0.085), (0.15, 0.10), (0.20, 0.10), (0.20, 0.04), (0.19, -0.10), (0.05, -0.10), (0.0, -0.10)]
+    rp = [(0.0, 0.07), (0.10, 0.07), (0.13, 0.085), (0.175, 0.085), (0.175, 0.03), (0.165, -0.09), (0.04, -0.09), (0.0, -0.09)]
     rim.lathe(rp, (x, y, RAD), axis='X')
-    for i in range(6):
-        a = i * math.pi / 3
-        rim.cyl(0.014, 0.03, (x + s * 0.105, y + 0.09 * math.cos(a), RAD + 0.09 * math.sin(a)), axis='X', segs=8)
+    for i in range(5):
+        a = i * 2 * math.pi / 5
+        rim.cyl(0.012, 0.03, (x + s * 0.09, y + 0.07 * math.cos(a), RAD + 0.07 * math.sin(a)), axis='X', segs=8)
 add(tire); add(rim)
 
 # ---------------------------------------------------------------- headlamp markers (empties, exported as nodes)
 markers = []
 for s, n in ((-1, "Headlamp_L"), (1, "Headlamp_R")):
     e = bpy.data.objects.new(n, None)
-    e.location = (s * 0.70, FRONT - 0.04, 0.99)
+    e.location = (s * 0.58, FRONT - 0.04, 0.94)
     bpy.context.scene.collection.objects.link(e)
     markers.append(e)
 
@@ -279,7 +281,7 @@ if "--preview" in sys.argv:
             "chrome": ((0.8, 0.8, 0.8, 1), 0.2, 1.0), "steel": ((0.5, 0.5, 0.5, 1), 0.4, 0.9),
             "taillight": ((0.5, 0.02, 0.02, 1), 0.2, 0.0), "indicator": ((0.9, 0.4, 0.0, 1), 0.2, 0.0),
             "headlamp_housing": ((0.08, 0.08, 0.08, 1), 0.3, 0.3), "arch_dark": ((0.01, 0.01, 0.01, 1), 0.9, 0.0),
-            "plate_blank": ((0.85, 0.85, 0.8, 1), 0.4, 0.0), "ground": ((0.12, 0.13, 0.1, 1), 0.9, 0.0)}
+            "trim_grey": ((0.12, 0.12, 0.12, 1), 0.5, 0.0), "bumper_grey": ((0.1, 0.1, 0.1, 1), 0.45, 0.0), "plate_blank": ((0.85, 0.85, 0.8, 1), 0.4, 0.0), "ground": ((0.12, 0.13, 0.1, 1), 0.9, 0.0)}
     for name, (c, r, m_) in cols.items():
         if name in bpy.data.materials:
             m = bpy.data.materials[name]; m.use_nodes = True; b = m.node_tree.nodes["Principled BSDF"]
@@ -297,9 +299,9 @@ if "--preview" in sys.argv:
     sun.rotation_euler = (math.radians(50), 0, math.radians(35)); sc.collection.objects.link(sun)
     cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); sc.collection.objects.link(cam); sc.camera = cam
     cam.data.lens = 40
-    for tag, loc in (("front", (-5.5, -8.0, 1.9)), ("rear", (6.0, 8.0, 2.2)), ("side", (9.5, 0.5, 1.5)), ("side_left", (-9.5, 0.5, 1.5))):
+    for tag, loc in (("front", (-3.6, -5.6, 1.3)), ("rear", (4.0, 5.6, 1.6)), ("side", (7.0, 0.3, 1.1)), ("side_left", (-7.0, 0.3, 1.1)), ("front_low", (-1.2, -5.0, 0.7))):
         cam.location = loc
-        d = Vector((0, 0, 1.1)) - Vector(loc)
+        d = Vector((0, 0, 0.95)) - Vector(loc)
         cam.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()
         sc.render.filepath = os.path.join(OUT, f"van_{tag}.png")
         bpy.ops.render.render(write_still=True)
