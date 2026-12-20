@@ -269,7 +269,7 @@ def rope_coil():
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
     me = bpy.data.meshes.new("rope"); bm.to_mesh(me); bm.free()
     o = bpy.data.objects.new("rope", me); bpy.context.collection.objects.link(o)
-    me.materials.append(mat("hessian_380")); me.materials.append(mat("hessian_230"))
+    me.materials.append(mat("rope_hemp")); me.materials.append(mat("rope_cord"))
     for p in me.polygons: p.use_smooth = True
     return [o]
 
