@@ -41,7 +41,6 @@ namespace TheWayBack.Interaction
         {
             var def = ItemCatalog.Get(itemId);
             int added = Backpack.Add(itemId, quantity);
-            if (pickupSound != null) Services.Get<AudioManager>()?.Play2D(pickupSound, 0.6f);
 
             if (added == 0 && def != null && def.Stacks)
             {
@@ -55,6 +54,11 @@ namespace TheWayBack.Interaction
             {
                 string name = def != null ? def.PromptName : displayName.ToLowerInvariant();
                 EventBus<HintRequested>.Raise(new HintRequested(added > 1 ? $"Took {added} x {name}." : $"Took the {name}."));
+            }
+            if (added > 0 || def == null || !def.Stacks)
+            {
+                var clip = pickupSound != null ? pickupSound : PickupSounds.Get(itemId, def);
+                Services.Get<AudioManager>()?.Play2D(clip, 0.7f, UnityEngine.Random.Range(0.94f, 1.06f));
             }
             var shown = visual;
             if (AnimationHook != null && AnimationHook(itemId, shown, () => { if (shown != null) shown.SetActive(false); })) return;

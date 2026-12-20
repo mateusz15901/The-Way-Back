@@ -45,6 +45,9 @@ namespace TheWayBack.Interaction
         /// </summary>
         public int BlanketCol = -1, BlanketRow = -1;
 
+        /// <summary>Pickup sound material: wood, stone, cloth, metal, bottle or tin. Empty = guessed from the id (see <see cref="PickupSounds"/>). Data only.</summary>
+        public string PickupSound = "";
+
         /// <summary>Effect when used, in percent of a full bar. Positive restores.</summary>
         public float Food, Water, Health;
         /// <summary>"Eat", "Drink", or null if the item cannot be used.</summary>
