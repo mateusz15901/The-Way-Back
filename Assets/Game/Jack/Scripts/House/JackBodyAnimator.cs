@@ -10,22 +10,22 @@ namespace TheWayOut.Jack.House
     /// Plays Jack's Mixamo body animations on his first-person body (the legs and torso the player sees when looking down):
     /// walk, run (sprint), sneak (crouched), and the injured walk and injured run for the limp after the shot. The clips are
     /// Humanoid animations in <c>Resources/TheWayOut/Animations</c> (imported by <c>JackAnimationImportRules</c>, avatar copied from
-    /// Jack's model). They are blended with a small playable graph; one shared cycle phase drives all of them so a change of gait never
-    /// restarts the stride, and the cycle speed follows the real speed of the player so the feet do not slide. When the player stops, the
-    /// cycle eases to its nearest "legs together" pose. <see cref="Attach"/> returns null (and the caller keeps its code-driven legs)
+    /// Jack's model). They are blended with a small playable graph; one shared cycle phase drives the moving gaits so a change of gait never
+    /// restarts the stride, and the cycle speed follows the real speed of the player so the feet do not slide. Standing still plays a
+    /// breathing idle; <see cref="SetSeated"/> plays the sitting idle (tied to the chair). While running, and while seated, the arms are
+    /// swung down and back (hands behind him) so they stay out of the first-person view. <see cref="Attach"/> returns null (and the caller keeps its code-driven legs)
     /// when the clips or the model's avatar are missing.
     /// </summary>
     public class JackBodyAnimator : MonoBehaviour
     {
-        private enum Gait { Walk, Run, Sneak, InjuredWalk, InjuredRun }
+        private enum Gait { Walk, Run, Sneak, InjuredWalk, InjuredRun, Idle, Seated }
+        private const int Moving = 5;     // the first five clips are the gaits that share one stride phase
 
-        private static readonly string[] ClipNames = { "JackWalking", "JackRunning", "JackSneaking", "JackInjuredWalk", "JackInjuredRun" };
+        private static readonly string[] ClipNames = { "JackWalking", "JackRunning", "JackSneaking", "JackInjuredWalk", "JackInjuredRun", "JackBreathingIdle", "JackSittingIdle" };
 
         /// <summary>Player speed (m/s) at which each clip plays at its authored speed; tune if feet slide.</summary>
         private static readonly float[] ReferenceSpeed = { 1.4f, 3.6f, 0.9f, 0.95f, 2.2f };
 
-        /// <summary>Cycle position (0..1) where the legs pass each other: the pose he settles into when he stops. A guess for Mixamo walks; tune by eye.</summary>
-        private const float RestPhase = 0.25f;
         private const float BlendPerSecond = 4f;
 
         private FirstPersonController _fpc;
@@ -35,7 +35,9 @@ namespace TheWayOut.Jack.House
         private AnimationMixerPlayable _mixer;
         private AnimationClipPlayable[] _clips;
         private float[] _length, _weight;
-        private float _phase;
+        private float _phase, _idlePhase, _seatPhase, _armBlend;
+        private bool _wasMoving, _seated, _tied;
+        private Animator _animator;
 
         /// <summary>
         /// Puts the animator on <paramref name="body"/> (Jack's model instance). <paramref name="limping"/> says whether to use the injured
@@ -65,7 +67,7 @@ namespace TheWayOut.Jack.House
             animator.enabled = true;
 
             var me = animator.gameObject.AddComponent<JackBodyAnimator>();
-            me._fpc = fpc; me._limping = limping; me._neck = neck;
+            me._fpc = fpc; me._limping = limping; me._neck = neck; me._animator = animator;
             me.Build(animator, clips);
             return me;
         }
@@ -107,6 +109,9 @@ namespace TheWayOut.Jack.House
 
         private void OnDestroy() { if (_graph.IsValid()) _graph.Destroy(); }
 
+        /// <summary>Plays the sitting idle (and puts the arms behind his back, tied) while true; the breathing idle / walking again when false.</summary>
+        public void SetSeated(bool seated) { _seated = seated; _tied = seated; }
+
         private Gait Pick()
         {
             bool limp = _limping != null && _limping();
@@ -122,7 +127,9 @@ namespace TheWayOut.Jack.House
             float speed = _fpc.IsGrounded ? v.magnitude : 0f;
             float dir = Vector3.Dot(v, _fpc.transform.forward) < -0.05f ? -1f : 1f;   // backing up plays the stride backwards
 
-            int target = (int)Pick();
+            bool moving = speed > (_wasMoving ? 0.15f : 0.3f);
+            _wasMoving = moving;
+            int target = _seated ? (int)Gait.Seated : !moving ? (int)Gait.Idle : (int)Pick();
             float step = BlendPerSecond * Time.deltaTime;
             float sum = 0f;
             for (int i = 0; i < _weight.Length; i++)
@@ -132,26 +139,18 @@ namespace TheWayOut.Jack.House
             }
             if (sum < 0.001f) { _weight[target] = 1f; sum = 1f; }
 
-            // Cycle rate: blend of the active clips' (speed / reference speed) / clip length.
-            float rate = 0f;
-            for (int i = 0; i < _weight.Length; i++) rate += (_weight[i] / sum) * (speed / ReferenceSpeed[i]) / _length[i];
-
-            if (speed > 0.15f)
-            {
-                _phase = Mathf.Repeat(_phase + dir * rate * Time.deltaTime, 1f);
-            }
-            else
-            {
-                // Standing: ease to the nearest legs-together pose (RestPhase or half a cycle later) instead of freezing mid-stride.
-                float a = Mathf.Repeat(RestPhase, 0.5f);
-                float local = Mathf.Repeat(_phase - a, 0.5f);
-                float delta = local < 0.25f ? -local : 0.5f - local;
-                _phase = Mathf.Repeat(_phase + Mathf.Clamp(delta, -0.6f * Time.deltaTime, 0.6f * Time.deltaTime), 1f);
-            }
+            // Stride rate: blend of the active gaits' (speed / reference speed) / clip length.
+            float moveW = 0f, rate = 0f;
+            for (int i = 0; i < Moving; i++) { moveW += _weight[i]; rate += _weight[i] * (speed / ReferenceSpeed[i]) / _length[i]; }
+            rate = moveW > 0.001f ? rate / moveW : 0f;
+            if (moving) _phase = Mathf.Repeat(_phase + dir * rate * Time.deltaTime, 1f);
+            _idlePhase = Mathf.Repeat(_idlePhase + Time.deltaTime / _length[(int)Gait.Idle], 1f);
+            _seatPhase = Mathf.Repeat(_seatPhase + Time.deltaTime / _length[(int)Gait.Seated], 1f);
 
             for (int i = 0; i < _clips.Length; i++)
             {
-                _clips[i].SetTime(_phase * _length[i]);
+                float ph = i < Moving ? _phase : i == (int)Gait.Idle ? _idlePhase : _seatPhase;
+                _clips[i].SetTime(ph * _length[i]);
                 _mixer.SetInputWeight(i, _weight[i] / sum);
             }
         }
@@ -159,6 +158,56 @@ namespace TheWayOut.Jack.House
         private void LateUpdate()
         {
             if (_neck != null) _neck.localScale = Vector3.zero;   // the animator may reset it; the camera must never be inside the head
+            KeepArmsOutOfView();
+        }
+
+        /// <summary>
+        /// Swings the arms down and back so the first-person view is not full of arm: fully while tied to the chair (hands together behind the
+        /// seat back), and in proportion to how much of the run gaits is playing.
+        /// </summary>
+        private void KeepArmsOutOfView()
+        {
+            if (_animator == null) return;
+            float run = _weight[(int)Gait.Run] + _weight[(int)Gait.InjuredRun];
+            float sum = 0f; foreach (var w in _weight) sum += w;
+            float want = _tied ? 1f : Mathf.Clamp01(run / Mathf.Max(0.001f, sum)) * 0.9f;
+            _armBlend = Mathf.MoveTowards(_armBlend, want, 3f * Time.deltaTime);
+            if (_armBlend < 0.01f) return;
+            Transform root = _animator.transform;
+            Vector3 fwd = root.forward, up = root.up, right = root.right;
+            float b = _armBlend;
+            // side: +1 = left arm (inward is towards +right)
+            for (int side = 1; side >= -1; side -= 2)
+            {
+                bool left = side > 0;
+                var upper = _animator.GetBoneTransform(left ? HumanBodyBones.LeftUpperArm : HumanBodyBones.RightUpperArm);
+                var lower = _animator.GetBoneTransform(left ? HumanBodyBones.LeftLowerArm : HumanBodyBones.RightLowerArm);
+                var hand = _animator.GetBoneTransform(left ? HumanBodyBones.LeftHand : HumanBodyBones.RightHand);
+                if (upper == null || lower == null || hand == null) continue;
+                Vector3 inward = right * side;
+                Vector3 upperDir, lowerDir;
+                if (_tied)
+                {
+                    upperDir = -up * 0.9f - fwd * 0.3f + inward * 0.2f;          // upper arm down and a little back
+                    lowerDir = -fwd * 0.55f + inward * 0.8f - up * 0.2f;         // forearm back and in: the wrists meet behind the seat back
+                }
+                else
+                {
+                    upperDir = -up * 0.85f - fwd * 0.5f + inward * 0.1f;         // arms hang down and trail behind, out of the picture
+                    lowerDir = -up * 0.6f - fwd * 0.7f;
+                }
+                Aim(upper, lower, upperDir, b);
+                Aim(lower, hand, lowerDir, b);
+            }
+        }
+
+        /// <summary>Turns <paramref name="bone"/> so the line to <paramref name="child"/> points along <paramref name="dir"/>, by <paramref name="weight"/>.</summary>
+        private static void Aim(Transform bone, Transform child, Vector3 dir, float weight)
+        {
+            Vector3 d = child.position - bone.position;
+            if (d.sqrMagnitude < 1e-8f || dir.sqrMagnitude < 1e-8f) return;
+            Quaternion q = Quaternion.FromToRotation(d.normalized, dir.normalized);
+            bone.rotation = Quaternion.Slerp(Quaternion.identity, q, weight) * bone.rotation;
         }
     }
 }

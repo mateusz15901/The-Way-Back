@@ -17,6 +17,7 @@ namespace TheWayOut.Jack.House
     public class ChairCaptive : MonoBehaviour
     {
         private const string Res = "TheWayOut/Escape/";
+        private const float SeatBodyZ = -0.12f;   // body root (under the pelvis) in chair space: just behind the eyes, over the seat
         private const float PressGain = 0.065f, Decay = 0.12f, ToppleAt = 1f;
 
         private FirstPersonController _fpc;
@@ -52,6 +53,8 @@ namespace TheWayOut.Jack.House
             var s = new GameObject("Sfx"); s.transform.SetParent(transform, false);
             _sfx = s.AddComponent<AudioSource>(); _sfx.spatialBlend = 0f; _sfx.playOnAwake = false;
             BuildChair();
+            // His own body sits in the chair: sitting idle, hands tied behind the seat back. The camera is at his eyes, looking out over his lap.
+            WoundedJack.Instance?.Sit(_chair, new Vector3(0f, 0f, SeatBodyZ));
             // A little light so the cellar is not pitch black.
             var lg = new GameObject("Cellar Glow");
             lg.transform.SetParent(transform, false);
@@ -290,21 +293,20 @@ namespace TheWayOut.Jack.House
             _chair.SetParent(transform, false);
             _chair.localPosition = Vector3.zero;
 
-            // Seat sits under Jack; he faces +Z in chair space. Seat 0.45 m high, back behind him.
-            Box("Seat", new Vector3(0f, 0.45f, -0.05f), new Vector3(0.46f, 0.05f, 0.46f), _wood);
-            Box("Back", new Vector3(0f, 0.85f, -0.3f), new Vector3(0.46f, 0.7f, 0.04f), _wood);
-            foreach (var (x, z) in new[] { (-0.2f, -0.25f), (0.2f, -0.25f), (-0.2f, 0.17f), (0.2f, 0.17f) })
+            // Seat under Jack; he faces +Z in chair space, so the back of the chair is behind him at -Z. Seat 0.45 m high, no arm rests:
+            // his hands are tied behind the back post.
+            const float sz = SeatBodyZ - 0.02f;                        // seat centre, under the pelvis
+            Box("Seat", new Vector3(0f, 0.45f, sz), new Vector3(0.46f, 0.05f, 0.46f), _wood);
+            Box("Back", new Vector3(0f, 0.85f, sz - 0.25f), new Vector3(0.46f, 0.7f, 0.04f), _wood);
+            foreach (var (x, z) in new[] { (-0.2f, sz - 0.2f), (0.2f, sz - 0.2f), (-0.2f, sz + 0.2f), (0.2f, sz + 0.2f) })
                 Box("Leg", new Vector3(x, 0.22f, z), new Vector3(0.05f, 0.44f, 0.05f), _wood);
-            Box("Arm L", new Vector3(-0.26f, 0.68f, -0.06f), new Vector3(0.05f, 0.04f, 0.4f), _wood);
-            Box("Arm R", new Vector3(0.26f, 0.68f, -0.06f), new Vector3(0.05f, 0.04f, 0.4f), _wood);
 
-            // Rope round each wrist (on the arms) and ankle (on the front legs). Flat rings, not parts of the chair.
-            foreach (var x in new[] { -0.26f, 0.26f })
-                Box("Wrist rope", new Vector3(x, 0.71f, 0.08f), new Vector3(0.09f, 0.03f, 0.09f), _rope, false, PrimitiveType.Cylinder);
+            // Rope round the wrists behind the back post and round each ankle (flat rings, not parts of the chair).
+            Box("Wrist rope", new Vector3(0f, 0.58f, sz - 0.31f), new Vector3(0.22f, 0.05f, 0.08f), _rope, false);
             foreach (var x in new[] { -0.2f, 0.2f })
-                Box("Ankle rope", new Vector3(x, 0.14f, 0.17f), new Vector3(0.09f, 0.04f, 0.09f), _rope, false, PrimitiveType.Cylinder);
+                Box("Ankle rope", new Vector3(x, 0.14f, sz + 0.2f), new Vector3(0.09f, 0.04f, 0.09f), _rope, false, PrimitiveType.Cylinder);
             // Rope across the lap.
-            Box("Lap rope", new Vector3(0f, 0.5f, 0.0f), new Vector3(0.5f, 0.025f, 0.05f), _rope, false);
+            Box("Lap rope", new Vector3(0f, 0.5f, SeatBodyZ + 0.12f), new Vector3(0.5f, 0.025f, 0.05f), _rope, false);
         }
 
         // ------------------------------------------------------------------ prompt
