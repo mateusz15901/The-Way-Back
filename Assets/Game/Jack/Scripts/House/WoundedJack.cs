@@ -18,6 +18,8 @@ namespace TheWayOut.Jack.House
         private const float LimpSpeedScale = 0.5f;
         private const float CrouchBodyBack = 0.5f;   // crouched, the camera is far below standing eye height: the body stands further back so its chest is not in the picture
         private float _crouchBlend;
+        private float _headDrop = 0.12f;      // how far the head bone is below the camera when standing still (measured at idle)
+        private bool _dropMeasured;
         private const float BodyBack = 0.28f;   // fallback when the head bone is not found
         private const float HeadBack = 0.14f;   // the head bone sits this far behind the camera   // body stands a little behind the camera so the chest never touches the lens
         private FirstPersonController _fpc;
@@ -182,11 +184,26 @@ namespace TheWayOut.Jack.House
                     Vector3 off = head.position - _cam.transform.position; off.y = 0f;
                     Vector3 want = -_fpc.transform.forward * Mathf.Lerp(HeadBack, CrouchBodyBack * 0.8f, _crouchBlend);
                     _legs.position -= off - want;
+                    // Height: the same head-to-camera distance in idle and while walking. The walk clips crouch the hips, so without this the whole
+                    // body (and the neck stump) sank towards the camera as soon as he moved. Not while crouched: there the camera is far lower.
+                    float stand = 1f - _crouchBlend;
+                    if (stand > 0.01f)
+                    {
+                        float drop = _cam.transform.position.y - head.position.y;
+                        if (!_dropMeasured && !_fpc.IsCrouching && _walkAmount < 0.02f && _anim.IsIdle) { _headDrop = drop; _dropMeasured = true; }
+                        _legs.position += Vector3.up * ((drop - _headDrop) * stand);
+                    }
                 }
                 if (_anim == null) AnimateLegs();
             }
             if (!Limping || _cam == null) return;
             var t = _cam.transform;
+            if (TheWayOut.Jack.Survival.FirstPersonArms.CameraFrozen)   // the book is open: the camera does not move at all
+            {
+                if (_haveRest) { var fp = t.localPosition; fp.y = _restY; t.localPosition = fp; }
+                t.localRotation = Quaternion.identity;
+                return;
+            }
             if (!_haveRest) { _restY = t.localPosition.y; _haveRest = true; }
             // Limp: weight drops onto the good leg, the head dips and rolls towards the bad side with each double step.
             float s = Mathf.Sin(_phase);

@@ -5,6 +5,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using TheWayBack.Core;
 using TheWayBack.Interaction;
+using TheWayBack.Player;
 
 namespace TheWayOut.Jack.Survival
 {
@@ -85,6 +86,7 @@ namespace TheWayOut.Jack.Survival
 
         private void OnDisable()
         {
+            SetCameraHeld(false);
             _toggle.Disable();
             EventBus<CinematicStateChanged>.Unsubscribe(OnCinematic);
             RecipeBook.Unlocked -= OnUnlocked;
@@ -255,8 +257,8 @@ namespace TheWayOut.Jack.Survival
         // ------------------------------------------------------------------ the book in Jack's hands
 
         // Camera space: the book lies tilted towards the player, spine running up the view, hands under the lower corners.
-        private static readonly Vector3 BookShown = new Vector3(0f, -0.01f, 0.43f), BookHidden = new Vector3(0f, -0.55f, 0.24f);
-        private static readonly Vector3 BookOut = new Vector3(0f, 0.5f, -0.87f), BookUp = new Vector3(0f, 0.87f, 0.5f);
+        private static readonly Vector3 BookShown = new Vector3(0f, 0.035f, 0.28f), BookHidden = new Vector3(0f, -0.55f, 0.24f);
+        private static readonly Vector3 BookOut = new Vector3(0f, 0.5f, -0.87f), BookUp = new Vector3(0f, 0.9f, 0.43f);
 
         // Opening, in order: the right hand drops to the trouser pocket and scratches at it, comes back up with the book, then the left hand
         // comes up and joins it. Everything is driven by _t (0..1, 1.2 s to open, 0.5 s to close, so closing just runs it backwards).
@@ -264,6 +266,21 @@ namespace TheWayOut.Jack.Survival
         private static readonly Vector3 PocketWristR = new Vector3(0.23f, -0.3f, 0.2f), PocketFingersR = new Vector3(0.05f, -0.75f, 0.65f), PocketBackR = new Vector3(0.8f, 0.2f, 0.3f);
         private static readonly Vector3 LowWristL = new Vector3(-0.22f, -0.5f, 0.2f), LowFingersL = new Vector3(0.2f, 0.6f, 0.8f), LowBackL = new Vector3(0f, 1f, -0.2f);
         private bool _bookPoseR;
+
+        private HeadBob _bob;
+        private float _bobIntensity = 1f;
+        private bool _held;
+
+        private void SetCameraHeld(bool hold)
+        {
+            if (hold == _held) return;
+            _held = hold;
+            FirstPersonArms.CameraFrozen = hold;
+            if (_bob == null) _bob = FindFirstObjectByType<HeadBob>();
+            if (_bob == null) return;
+            if (hold) { _bobIntensity = _bob.intensity; _bob.intensity = 0f; }
+            else _bob.intensity = _bobIntensity;
+        }
 
         private static float Smooth01(float t) { t = Mathf.Clamp01(t); return t * t * (3f - 2f * t); }
 
@@ -276,6 +293,9 @@ namespace TheWayOut.Jack.Survival
             if (_book != null) _book.SetActive(bookUp);
             if (_armR != null) _armR.SetActive(visible);
             if (_armL != null) _armL.SetActive(leftIn);
+            // While the book is open or still moving the camera is held perfectly still: no head bob, no limp dip/roll (look and movement are
+            // already blocked by the control lock), so the hands drawn against the camera cannot slide or glitch. Released when it is away.
+            SetCameraHeld(visible);
             if (!visible) { _bookPoseR = false; return; }
             FirstPersonArms.Mark();   // these arms are drawn, so Jack's own body arms step out of the picture
 
