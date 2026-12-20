@@ -18,6 +18,7 @@ namespace TheWayOut.Jack.House
     {
         private const string Res = "TheWayOut/Escape/";
         private const float SeatBodyZ = -0.27f;   // body root (under the pelvis) in chair space: just behind the eyes, over the seat
+        private const float EyeBack = 0.17f;      // camera set back from the chair origin so the view is from his head, not over his knees
         private const float PressGain = 0.065f, Decay = 0.12f, ToppleAt = 1f;
 
         private FirstPersonController _fpc;
@@ -65,7 +66,8 @@ namespace TheWayOut.Jack.House
             if (_fpc != null)
             {
                 // Jack sits ON the seat, facing the chair's forward direction (+Z); the back of the chair is behind him (-Z).
-                _fpc.Teleport(pos, yaw, 12f);
+                // Eyes sit just in front of the pelvis, not out over the knees: pull the camera back from the chair centre.
+                _fpc.Teleport(pos - Quaternion.Euler(0f, yaw, 0f) * Vector3.forward * EyeBack, yaw, 12f);
                 _fpc.SetCrouched(true);
                 _fpc.SetMovementEnabled(false);
                 _fpc.SetYawLimit(65f);
@@ -173,7 +175,9 @@ namespace TheWayOut.Jack.House
         {
             // Chair and eyes rotate together about the same edge, so the camera really goes down with the chair.
             if (_chair != null) { _chair.localPosition = TipAxis - r * TipAxis; _chair.localRotation = r; }
-            _pivPos = TipAxis + r * (_eyeRest - TipAxis);
+            // The player stands EyeBack behind the chair origin, so work in chair space and convert back.
+            var off = new Vector3(0f, 0f, -EyeBack);
+            _pivPos = TipAxis + r * ((_eyeRest + off) - TipAxis) - off;
             _pivRot = r * Quaternion.Euler(pitch, 0f, 0f);
         }
 
