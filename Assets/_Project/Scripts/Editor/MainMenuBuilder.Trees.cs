@@ -25,9 +25,9 @@ namespace TheWayBack.EditorTools
             return t != null ? t : AssetDatabase.LoadAssetAtPath<Texture2D>($"{TreeRoot}/Textures/{name}.png");
         }
 
-        private static Material TreeMaterial(string name, string colour, string normal, Color tint, bool cutout)
+        private static Material TreeMaterial(string genFolder, string name, string colour, string normal, Color tint, bool cutout)
         {
-            string path = $"{GenFolder}/{name}.mat";
+            string path = $"{genFolder}/{name}.mat";
             var m = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (m == null)
             {
@@ -60,10 +60,12 @@ namespace TheWayBack.EditorTools
         }
 
         /// <summary>Puts a model tree at every spot within reach of the road. Returns how many were placed.</summary>
-        private static int PlaceModelTrees(Transform parent, RoadPath road, List<(Vector3 position, Quaternion rotation, float scale, bool dead)> spots)
+        internal static int PlaceModelTrees(Transform parent, RoadPath road, List<(Vector3 position, Quaternion rotation, float scale, bool dead)> spots, string genFolder = null)
         {
-            _treeBark = TreeMaterial("M_MenuFirBark", "FirBark_BaseColor", "FirBark_Normal", new Color(0.62f, 0.6f, 0.58f), false);
-            _treeBranch = TreeMaterial("M_MenuFirBranch", "FirBranch_BaseColor", "FirBranch_Normal", new Color(0.55f, 0.62f, 0.55f), true);
+            genFolder = genFolder ?? GenFolder;
+            ProjectPaths.EnsureFolder(genFolder);
+            _treeBark = TreeMaterial(genFolder, "M_MenuFirBark", "FirBark_BaseColor", "FirBark_Normal", new Color(0.62f, 0.6f, 0.58f), false);
+            _treeBranch = TreeMaterial(genFolder, "M_MenuFirBranch", "FirBranch_BaseColor", "FirBranch_Normal", new Color(0.55f, 0.62f, 0.55f), true);
 
             string[] living = { "Spruce_A", "Spruce_B", "Spruce_C" };
             var rng = new System.Random(Seed + 31);
