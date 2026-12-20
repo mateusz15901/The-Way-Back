@@ -40,6 +40,9 @@ namespace TheWayBack.Player
         [SerializeField] private float minPitch = -80f;
         [SerializeField] private float maxPitch = 80f;
 
+        /// <summary>Crouch walking is a slow creep: this scales <c>crouchSpeed</c> (kept in code so scenes saved with the old value follow).</summary>
+        private const float CrouchSlowdown = 0.6f;
+
         private CharacterController _controller;
         private Vector3 _horizontalVelocity;
         private float _verticalVelocity;
@@ -134,7 +137,7 @@ namespace TheWayBack.Player
         private void HandleMovement(Vector2 move)
         {
             IsSprinting = input.SprintHeld && !IsCrouching && move.y > 0.1f;
-            float targetSpeed = IsCrouching ? crouchSpeed : IsSprinting ? sprintSpeed : walkSpeed;
+            float targetSpeed = IsCrouching ? crouchSpeed * CrouchSlowdown : IsSprinting ? sprintSpeed : walkSpeed;
             targetSpeed *= SpeedScale;
 
             Vector3 wishDirection = transform.right * move.x + transform.forward * move.y;

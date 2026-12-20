@@ -24,7 +24,7 @@ namespace TheWayOut.Jack.House
         private static readonly string[] ClipNames = { "JackWalking", "JackRunning", "JackSneaking", "JackInjuredWalk", "JackInjuredRun", "JackBreathingIdle", "JackSittingIdle" };
 
         /// <summary>Player speed (m/s) at which each clip plays at its authored speed; tune if feet slide.</summary>
-        private static readonly float[] ReferenceSpeed = { 1.4f, 3.6f, 0.9f, 0.95f, 2.2f };
+        private static readonly float[] ReferenceSpeed = { 1.4f, 3.6f, 1.8f, 0.95f, 2.2f };
 
         private const float BlendPerSecond = 4f;
 

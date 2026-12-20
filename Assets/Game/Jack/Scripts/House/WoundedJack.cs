@@ -16,6 +16,8 @@ namespace TheWayOut.Jack.House
         public static WoundedJack Instance { get; private set; }
 
         private const float LimpSpeedScale = 0.5f;
+        private const float CrouchBodyBack = 0.5f;   // crouched, the camera is far below standing eye height: the body stands further back so its chest is not in the picture
+        private float _crouchBlend;
         private const float BodyBack = 0.28f;   // body stands a little behind the camera so the chest never touches the lens
         private FirstPersonController _fpc;
         private Camera _cam;
@@ -168,7 +170,8 @@ namespace TheWayOut.Jack.House
             else if (_legs != null && _bodyOn)
             {
                 _legs.rotation = Quaternion.Euler(0f, _fpc.transform.eulerAngles.y, 0f);
-                _legs.position = _fpc.transform.position - _fpc.transform.forward * BodyBack;
+                _crouchBlend = Mathf.MoveTowards(_crouchBlend, _fpc.IsCrouching ? 1f : 0f, 4f * Time.deltaTime);
+                _legs.position = _fpc.transform.position - _fpc.transform.forward * Mathf.Lerp(BodyBack, CrouchBodyBack, _crouchBlend);
                 if (_anim == null) AnimateLegs();
             }
             if (!Limping || _cam == null) return;
