@@ -257,7 +257,7 @@ namespace TheWayOut.Jack.Survival
         // ------------------------------------------------------------------ the book in Jack's hands
 
         // Camera space: the book lies tilted towards the player, spine running up the view, hands under the lower corners.
-        private static readonly Vector3 BookShown = new Vector3(0f, -0.04f, 0.40f), BookHidden = new Vector3(0f, -0.55f, 0.24f);
+        private static readonly Vector3 BookShown = new Vector3(0f, 0.035f, 0.28f), BookHidden = new Vector3(0f, -0.55f, 0.24f);
         private static readonly Vector3 BookOut = new Vector3(0f, 0.5f, -0.87f), BookUp = new Vector3(0f, 0.9f, 0.43f);
 
         // Opening, in order: the right hand drops to the trouser pocket and scratches at it, comes back up with the book, then the left hand

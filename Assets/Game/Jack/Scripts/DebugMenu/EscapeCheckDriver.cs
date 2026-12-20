@@ -17,7 +17,7 @@ namespace TheWayOut.Jack.DebugMenu
 {
     /// <summary>
     /// Automated play-through of scene 07 for checking the escape sequence, movement and survival UI in batch mode.
-    /// Start: <c>Unity.exe -batchmode -projectPath ... -executeMethod TheWayOut.Jack.EditorTools.EscapeCheckDriver.StartCheck -escapecheck -logFile ...</c>
+    /// Start: <c>Unity.exe -batchmode -projectPath ... -executeMethod TheWayOut.Jack.DebugMenu.EscapeCheckDriver.StartCheck -escapecheck [-booklimp] -logFile ...</c>
     /// (no -nographics: screenshots need the GPU). Writes screenshots and <c>report.txt</c> to <c>EscapeShots/</c> next to Assets.
     /// Nothing here ships: this is an editor-only assembly.
     /// </summary>
@@ -205,6 +205,7 @@ namespace TheWayOut.Jack.DebugMenu
             yield return Wait(2.8f);
             yield return Shot("15_standing");
             yield return Wait(4f);
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-booklimp") >= 0) { yield return BookLimp(); Finish(); yield break; }
 
             // --- (skip the wall test on re-runs: it passed)
             // --- held items right against a wall (the old clipping case): watch and book, wall about 0.3 m ahead
@@ -265,6 +266,50 @@ namespace TheWayOut.Jack.DebugMenu
                 done++;
             }
             Finish();
+        }
+
+        private string Probe()
+        {
+            var cam = Camera.main; var wj = FindByName("TheWayOut.Jack.House.WoundedJack, TheWayOut.Jack");
+            var anim = Get(wj, "_anim"); var head = anim != null ? (anim.GetType().GetProperty("Head")?.GetValue(anim) as Transform) : null;
+            var legs = Get(wj, "_legs") as Transform;
+            return $"camY={cam.transform.position.y:F3} camLocal={cam.transform.localPosition:F3} camRoll={cam.transform.localEulerAngles.z:F1} headY={(head != null ? head.position.y : -9):F3} drop={(head != null ? cam.transform.position.y - head.position.y : -9):F3} legsY={(legs != null ? legs.position.y : -9):F3} frozen={Type.GetType("TheWayOut.Jack.Survival.FirstPersonArms, TheWayOut.Jack")?.GetField("CameraFrozen")?.GetValue(null)}";
+        }
+
+        private IEnumerator BookLimp()
+        {
+            var pk = FindAllByName("TheWayBack.Interaction.PickupItem, TheWayBack.Interaction");
+            Vector3 spot = _fpc.transform.position;
+            foreach (var q in pk) if (q.name.Contains("Kitchen")) { spot = q.transform.position + Vector3.up * 0.2f; break; }
+            _fpc.Teleport(spot + new Vector3(0.6f, 0.3f, 0.6f), 0f, 0f);
+            yield return Wait(1.5f);
+            yield return FaceOpen();
+            yield return Wait(1f);
+            _report.AppendLine("[bl] idle fwd " + Probe()); yield return Shot("L0_idle_fwd");
+            yield return LookTo(0f, 65f); yield return Wait(0.8f);
+            _report.AppendLine("[bl] idle down " + Probe()); yield return Shot("L1_idle_down");
+            Hold(Key.W);
+            for (int i = 0; i < 6; i++) { yield return Wait(0.35f); _report.AppendLine($"[bl] walk down {i} " + Probe()); if (i == 2 || i == 4) yield return Shot("L2_walk_down_" + i); }
+            Hold(); yield return Wait(1.2f);
+            _report.AppendLine("[bl] idle again " + Probe()); yield return Shot("L3_idle_down_again");
+            yield return LookTo(0f, 20f); Hold(Key.W);
+            for (int i = 0; i < 4; i++) { yield return Wait(0.4f); _report.AppendLine($"[bl] walk fwd {i} " + Probe()); if (i == 1 || i == 3) yield return Shot("L4_walk_fwd_" + i); }
+            Hold(); yield return Wait(1f); yield return FaceOpen(); yield return LookTo(0f, 0f); yield return Wait(0.5f);
+            var yaw0 = _fpc.Yaw; var pos0 = _fpc.transform.position;
+            Hold(Key.N); yield return null; yield return null; Hold();
+            for (int i = 0; i < 8; i++) { yield return Wait(0.2f); _report.AppendLine($"[bl] book open {i} " + Probe()); if (i == 2) yield return Shot("B1_opening"); }
+            yield return Wait(1.0f); yield return Shot("B2_open");
+            Hold(Key.W); yield return LookFor(300f, 100f, 10); yield return Wait(1f); Hold();
+            _report.AppendLine($"[bl] book try move/look: moved={(_fpc.transform.position - pos0).magnitude:F3} yawDelta={Mathf.DeltaAngle(yaw0, _fpc.Yaw):F2} " + Probe());
+            yield return Shot("B3_open_after_input");
+            yield return Tap(Key.N); yield return Wait(0.3f); yield return Shot("B4_closing"); yield return Wait(1.2f);
+            _report.AppendLine("[bl] book closed " + Probe());
+            var blanket = FindByName("TheWayOut.Jack.Survival.BlanketView, TheWayOut.Jack");
+            yield return Tap(Key.Space); yield return Wait(1.2f);
+            _report.AppendLine($"[bl] Space alone: blanket open={(blanket != null ? Get(blanket, "_open") : "no view")}"); yield return Shot("S1_space_alone");
+            yield return Tap(Key.Tab); yield return Wait(1.0f); yield return Shot("S2_tab");
+            yield return Tap(Key.Space); yield return Wait(2.0f);
+            _report.AppendLine($"[bl] Tab then Space: blanket open={(blanket != null ? Get(blanket, "_open") : "no view")}"); yield return Shot("S3_tab_space");
         }
 
         // Turn to the most open direction (longest free ray at chest height) so walking tests don't end in a wall.
