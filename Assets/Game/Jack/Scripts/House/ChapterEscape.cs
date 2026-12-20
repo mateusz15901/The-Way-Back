@@ -44,6 +44,8 @@ namespace TheWayOut.Jack.House
         private Vector3 _wakePos;
         private float _wakeYaw;
         private bool _haveWake;
+        private Vector3 _wakeCandidate;
+        private float _still;
         private AudioSource _voice, _sfx;
 
         /// <summary>From now on, reaching the trees ends the escape attempt.</summary>
@@ -78,8 +80,14 @@ namespace TheWayOut.Jack.House
                 _player = p.transform;
                 _fpc = p.GetComponent<FirstPersonController>();
             }
-            // Where Jack woke up the first time: the chair goes there.
-            if (!_haveWake) { _wakePos = _player.position; _wakeYaw = _player.eulerAngles.y; _haveWake = true; }
+            // Where Jack woke up the first time: the chair goes there. Taken once he has stood still for a moment
+            // (the player may still be placed at his spawn point on the first frames).
+            if (!_haveWake)
+            {
+                if ((_player.position - _wakeCandidate).sqrMagnitude > 0.0004f) { _wakeCandidate = _player.position; _still = 0f; }
+                else _still += Time.deltaTime;
+                if (_still > 0.6f) { _wakePos = _wakeCandidate; _wakeYaw = _player.eulerAngles.y; _haveWake = true; }
+            }
             if (!_armed) return;
             Vector3 pos = _player.position;
             if (DistanceToHouse(pos) < treeline || DistanceToTrack(pos) < trackHalfWidth) return;
@@ -124,6 +132,7 @@ namespace TheWayOut.Jack.House
 
             // One loud shot from behind him, then the leg goes.
             PlaySfx("sfx_gunshot", 1f);
+            if (_fpc != null) WoundedJack.Ensure(_fpc);   // from now on he breathes hard and sounds hurt
             yield return new WaitForSeconds(0.28f);
             if (_fpc != null) _fpc.SetCrouched(true);
             Speak(Res + "VO_07_Escape_Pain_jack", painLine, 2.8f);

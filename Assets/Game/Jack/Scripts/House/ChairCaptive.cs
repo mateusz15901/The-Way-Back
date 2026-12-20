@@ -28,6 +28,10 @@ namespace TheWayOut.Jack.House
         private AudioSource _sfx;
         private float _progress, _shake, _nextSound;
         private bool _active, _broken;
+        private bool _pivActive;
+        private Transform _piv;
+        private Vector3 _pivPos, _eyeRest;
+        private Quaternion _pivRot = Quaternion.identity;
         private CanvasGroup _hud;
         private Image _bar;
 
@@ -72,6 +76,7 @@ namespace TheWayOut.Jack.House
                 {
                     _nextSound = Time.time + 0.22f;
                     Play(Random.value < 0.5f ? "sfx_rope_rustle" : "sfx_chair_strain_0" + Random.Range(1, 4), 0.55f);
+                    if (Random.value < 0.35f) WoundedJack.Instance?.Strain(0.7f);
                 }
             }
             else _progress = Mathf.Max(0f, _progress - Decay * Time.deltaTime);
@@ -83,6 +88,7 @@ namespace TheWayOut.Jack.House
         private void LateUpdate()
         {
             if (!_active || _cam == null) return;
+            if (_pivActive) { _piv.localPosition = _pivPos; _piv.localRotation = _pivRot; return; }   // the fall / getting up
             if (_fpc != null && !_broken) _fpc.SetCrouched(true);   // keep eyes at seated height
             if (_broken) return;
             _shake = Mathf.MoveTowards(_shake, 0f, Time.deltaTime * 4f);
@@ -94,42 +100,76 @@ namespace TheWayOut.Jack.House
 
         // ------------------------------------------------------------------ the fall
 
+        private static readonly Vector3 TipAxis = new Vector3(-0.25f, 0f, 0f);   // the chair tips over its left feet
+
+        private void PoseFall(Quaternion r, float pitch)
+        {
+            // Chair and eyes rotate together about the same edge, so the camera really goes down with the chair.
+            if (_chair != null) { _chair.localPosition = TipAxis - r * TipAxis; _chair.localRotation = r; }
+            _pivPos = TipAxis + r * (_eyeRest - TipAxis);
+            _pivRot = r * Quaternion.Euler(pitch, 0f, 0f);
+        }
+
         private IEnumerator Topple()
         {
             if (_hud != null) Destroy(_hud.gameObject);
+            ControlLocks.Add(this);
+            _piv = _cam.transform;
+            while (_piv.parent != null && _piv.parent != _fpc.transform) _piv = _piv.parent;
+            _eyeRest = _piv.localPosition;
+            float pitch = _fpc.Pitch;
+            _cam.transform.localRotation = Quaternion.identity;
+            _pivActive = true;
             Play("sfx_chair_strain_02", 0.7f);
-            // Over she goes: camera rolls sideways and drops.
-            Quaternion from = _cam.transform.localRotation, to = Quaternion.Euler(0f, 0f, 78f);
-            for (float t = 0f; t < 0.4f; t += Time.deltaTime)
+            WoundedJack.Instance?.Strain(0.9f);
+            // Over she goes: camera rides the chair down onto its side.
+            const float fallTime = 0.55f, end = 90f;
+            for (float t = 0f; t < fallTime; t += Time.deltaTime)
             {
-                float k = t / 0.4f; k *= k;
-                _cam.transform.localRotation = Quaternion.Slerp(from, to, k);
-                if (_chair != null) _chair.localRotation = Quaternion.Euler(0f, 0f, 78f * k);
+                float k = t / fallTime; k *= k;
+                PoseFall(Quaternion.Euler(0f, 0f, end * k), pitch);
                 yield return null;
             }
+            PoseFall(Quaternion.Euler(0f, 0f, end), pitch);
             Play("sfx_chair_break", 1f);
             Play("sfx_body_fall", 0.8f);
             BreakChair();
-            yield return new WaitForSeconds(1.6f);
+            yield return new WaitForSeconds(1.4f);
 
-            // Up again: free of the chair, rope still on wrists and ankles.
-            for (float t = 0f; t < 1.4f; t += Time.deltaTime)
+            // On the floor: works the rope off his wrists.
+            var subs = Services.Get<ISubtitleDisplay>();
+            if (subs != null) { subs.Show("Jack", "Come on... get it off.", Color.white); StartCoroutine(HideLater(3.5f)); }
+            for (int i = 0; i < 4; i++)
             {
-                _cam.transform.localRotation = Quaternion.Slerp(to, Quaternion.identity, Mathf.SmoothStep(0f, 1f, t / 1.4f));
+                Play("sfx_rope_rustle", 0.6f);
+                if (i % 2 == 1) WoundedJack.Instance?.Strain(0.6f);
+                yield return new WaitForSeconds(0.55f);
+            }
+            foreach (var r in _ropes) if (r != null) Destroy(r.gameObject);   // the rope comes off and is gone
+            _ropes.Clear();
+            yield return new WaitForSeconds(0.5f);
+
+            // Up again, slowly: the leg takes his weight last.
+            Vector3 fromPos = _pivPos; Quaternion fromRot = _pivRot;
+            Quaternion toRot = Quaternion.Euler(pitch, 0f, 0f);
+            WoundedJack.Instance?.Strain(0.8f);
+            for (float t = 0f; t < 2.2f; t += Time.deltaTime)
+            {
+                float k = Mathf.SmoothStep(0f, 1f, t / 2.2f);
+                _pivPos = Vector3.Lerp(fromPos, _eyeRest + Vector3.up * (1.63f - _eyeRest.y), k);
+                _pivRot = Quaternion.Slerp(fromRot, toRot, k);
                 yield return null;
             }
-            _cam.transform.localRotation = Quaternion.identity;
-            if (_fpc != null)
-            {
-                _fpc.SetYawLimit(0f);
-                _fpc.SetCrouched(false);
-                _fpc.SetMovementEnabled(true);
-            }
-            foreach (var r in _ropes) if (r != null) r.SetParent(_cam.transform, true);   // the rope goes where he goes
+            _pivActive = false;
+            _fpc.SetYawLimit(0f);
+            _fpc.Teleport(_fpc.transform.position, _fpc.Yaw, pitch);   // clears the pivot rotation
+            _fpc.SetCrouched(false);
+            _fpc.SetMovementEnabled(true);
+            ControlLocks.Remove(this);
+            WoundedJack.Ensure(_fpc).SetFree();   // limp + legs
             var story = Services.Get<StoryState>();
             story?.SetFlag("ch01.freedFromChair");
-            var subs = Services.Get<ISubtitleDisplay>();
-            if (subs != null) { subs.Show("Jack", "The chair's gone. The rope's still on me.", Color.white); StartCoroutine(HideLater(4.5f)); }
+            if (subs != null) { subs.Show("Jack", "Right. The leg... I have to keep going.", Color.white); StartCoroutine(HideLater(4.5f)); }
         }
 
         private void BreakChair()

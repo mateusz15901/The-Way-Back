@@ -57,6 +57,8 @@ namespace TheWayBack.Player
         public bool IsSprinting { get; private set; }
         public Vector3 HorizontalVelocity => _horizontalVelocity;
         public float Yaw => _yaw;
+        /// <summary>Multiplies walk, sprint and crouch speed (1 = normal). Used for a limp.</summary>
+        public float SpeedScale { get; set; } = 1f;
         public float Pitch => _pitch;
         public float StandingHeight => standingHeight;
 
@@ -133,6 +135,7 @@ namespace TheWayBack.Player
         {
             IsSprinting = input.SprintHeld && !IsCrouching && move.y > 0.1f;
             float targetSpeed = IsCrouching ? crouchSpeed : IsSprinting ? sprintSpeed : walkSpeed;
+            targetSpeed *= SpeedScale;
 
             Vector3 wishDirection = transform.right * move.x + transform.forward * move.y;
             Vector3 targetVelocity = wishDirection * targetSpeed;
