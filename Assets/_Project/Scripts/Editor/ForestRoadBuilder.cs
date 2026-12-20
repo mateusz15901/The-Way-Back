@@ -218,7 +218,8 @@ namespace TheWayBack.EditorTools
             }
             forestRoot.gameObject.AddComponent<InstancedScatter>().SetBatches(batches);
 
-            if (site?.impactTree != null)
+            // With model trees (treeSpots given) the caller places the impact tree as a model too.
+            if (site?.impactTree != null && treeSpots == null)
             {
                 var tree = new ForestMeshBuilder(ScatterSlots);
                 Vector3 at = site.impactTree.Value;
