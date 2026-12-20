@@ -44,6 +44,15 @@ class Part:
         bmesh.ops.translate(self.bm, vec=Vector(loc), verts=res["verts"])
         return self
 
+    def ellipse_y(self, rx, rz, depth, loc, segs=28):
+        """A flat elliptical disc facing -Y (a lamp lens set into the nose)."""
+        r = bmesh.ops.create_cone(self.bm, cap_ends=True, cap_tris=False, segments=segs, radius1=1.0, radius2=1.0, depth=depth)
+        bmesh.ops.rotate(self.bm, cent=(0, 0, 0), matrix=Matrix.Rotation(math.pi / 2, 3, 'X'), verts=r["verts"])
+        for v in r["verts"]:
+            v.co.x *= rx; v.co.z *= rz
+        bmesh.ops.translate(self.bm, vec=Vector(loc), verts=r["verts"])
+        return self
+
     def poly_x(self, pts_yz, x0, x1):
         """Prism: a (y,z) outline extruded from x0 to x1."""
         a = [self.bm.verts.new((x0, y, z)) for y, z in pts_yz]
@@ -117,7 +126,7 @@ def add(p):
 # Small tall panel van (Kangoo-sized: about 4.0 m x 1.75 m x 1.85 m): short rounded nose, steep windscreen, tall box body.
 W = 0.87
 FRONT, REAR = -2.0, 2.0
-side = [(-1.93, 0.30), (FRONT, 0.45), (FRONT, 0.78), (-1.93, 0.92), (-1.55, 1.00), (-1.10, 1.07), (-0.35, 1.80), (-0.20, 1.84),
+side = [(-1.93, 0.30), (FRONT, 0.45), (FRONT, 0.97), (-1.93, 1.04), (-1.55, 1.05), (-1.10, 1.07), (-0.35, 1.80), (-0.20, 1.84),
         (1.80, 1.84), (1.95, 1.75), (REAR, 1.60), (REAR, 0.50), (1.92, 0.30)]
 body = Part("Body", "van_paint").poly_x(side, -W, W).bevel(0.11, 4)
 body_obj = add(body)
@@ -162,16 +171,16 @@ add(glass)
 trim = Part("Trim", "trim_black")
 grey = Part("Mouldings", "trim_grey")
 bumper = Part("Bumpers", "bumper_grey")
-bumper.box((1.78, 0.22, 0.46), (0, FRONT - 0.02, 0.56), bevel=(0.06, 3))       # wide front bumper
-bumper.box((1.78, 0.22, 0.40), (0, REAR + 0.02, 0.56), bevel=(0.06, 3))        # rear bumper
-trim.box((0.95, 0.05, 0.13), (0, FRONT - 0.13, 0.40))                          # lower grille opening
-trim.box((0.16, 0.05, 0.11), (-0.66, FRONT - 0.13, 0.44))                      # fog-lamp recesses (unlit)
-trim.box((0.16, 0.05, 0.11), (0.66, FRONT - 0.13, 0.44))
-trim.box((0.55, 0.03, 0.09), (0, FRONT - 0.005, 0.88))                          # slim upper grille between the lamps
+bumper.box((1.76, 0.14, 0.44), (0, FRONT, 0.56), bevel=(0.05, 3))       # wide front bumper
+bumper.box((1.76, 0.14, 0.40), (0, REAR, 0.56), bevel=(0.05, 3))        # rear bumper
+trim.box((0.95, 0.02, 0.12), (0, FRONT - 0.07, 0.40))                          # lower grille opening
+trim.box((0.16, 0.02, 0.10), (-0.66, FRONT - 0.07, 0.44))                      # fog-lamp recesses (unlit)
+trim.box((0.16, 0.02, 0.10), (0.66, FRONT - 0.07, 0.44))
+trim.box((0.30, 0.012, 0.06), (0, FRONT - 0.002, 0.90))                          # slim upper grille between the lamps
 trim.box((1.0, 0.02, 0.022), (0.05, -1.08, 1.07)); trim.box((0.7, 0.02, 0.022), (-0.55, -1.09, 1.08))   # wiper blades
 for s in (-1, 1):
-    grey.box((0.03, 2.10, 0.18), (s * (W + 0.008), 0.22, 0.72), bevel=(0.01, 2))    # door cladding strip
-    grey.box((0.03, 0.55, 0.16), (s * (W + 0.008), 1.62, 0.70), bevel=(0.01, 2))    # rear quarter cladding
+    grey.box((0.016, 2.10, 0.18), (s * (W + 0.008), 0.22, 0.72), bevel=(0.01, 2))    # door cladding strip
+    grey.box((0.016, 0.55, 0.16), (s * (W + 0.008), 1.62, 0.70), bevel=(0.01, 2))    # rear quarter cladding
     for y in (0.12, 1.22):                                                         # door seams (front door / slider / rear quarter)
         trim.box((0.012, 0.012, 0.95), (s * (W + 0.001), y, 1.12))
     trim.box((0.012, 0.012, 0.65), (s * (W + 0.001), -0.97, 0.80))                 # front door front edge
@@ -193,9 +202,9 @@ housing = Part("HeadlampHousing", "headlamp_housing")
 lens = Part("HeadlampLens", "headlamp_lens")
 ind = Part("Indicators", "indicator")
 for s in (-1, 1):
-    housing.box((0.52, 0.12, 0.21), (s * 0.60, FRONT + 0.03, 0.93), bevel=(0.07, 3))
-    lens.box((0.44, 0.03, 0.14), (s * 0.60, FRONT - 0.03, 0.94), bevel=(0.045, 3))
-    ind.box((0.15, 0.03, 0.075), (s * 0.69, FRONT - 0.032, 0.81), bevel=(0.02, 2))
+    housing.ellipse_y(0.285, 0.092, 0.012, (s * 0.60, FRONT - 0.002, 0.915))
+    lens.ellipse_y(0.265, 0.076, 0.02, (s * 0.60, FRONT - 0.006, 0.915))
+    ind.box((0.12, 0.012, 0.04), (s * 0.70, FRONT - 0.072, 0.73))
 add(housing); add(lens); add(ind)
 
 tail = Part("Taillights", "taillight")
@@ -204,8 +213,8 @@ for s in (-1, 1):
 add(tail)
 
 plate = Part("Plates", "plate_blank")
-plate.box((0.52, 0.012, 0.11), (0, FRONT - 0.135, 0.66))
-plate.box((0.52, 0.012, 0.11), (0, REAR + 0.135, 0.62))
+plate.box((0.52, 0.01, 0.11), (0, FRONT - 0.075, 0.62))
+plate.box((0.52, 0.01, 0.11), (0, REAR + 0.075, 0.62))
 add(plate)
 
 # ---------------------------------------------------------------- the Fold's hand-painted mark on both sides of the sliding door (logo only, no lettering)
@@ -253,7 +262,7 @@ add(tire); add(rim)
 markers = []
 for s, n in ((-1, "Headlamp_L"), (1, "Headlamp_R")):
     e = bpy.data.objects.new(n, None)
-    e.location = (s * 0.58, FRONT - 0.04, 0.94)
+    e.location = (s * 0.58, FRONT - 0.04, 0.915)
     bpy.context.scene.collection.objects.link(e)
     markers.append(e)
 

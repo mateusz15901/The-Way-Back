@@ -12,8 +12,8 @@ namespace TheWayOut.Jack.EditorTools
     /// </summary>
     public static partial class JackBasementHouseBuilder
     {
-        /// <summary>Local position (van space, +Z is forward) of the headlights; the model's front bumper is at about z = 2.13.</summary>
-        private static readonly Vector3 VanHeadlight = new Vector3(0.60f, 0.94f, 2.17f);
+        /// <summary>Local position (van space, +Z is forward) of the headlights; the model's front bumper is at about z = 2.07.</summary>
+        private static readonly Vector3 VanHeadlight = new Vector3(0.60f, 0.915f, 2.10f);
 
         /// <summary>Puts the van model under <paramref name="car"/>. Returns false (and warns) if the FBX can't be loaded, so the caller can fall back to bare lights.</summary>
         private static bool BuildVan(Transform car)
