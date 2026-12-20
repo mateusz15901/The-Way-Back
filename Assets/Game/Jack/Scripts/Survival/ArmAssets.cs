@@ -20,6 +20,7 @@ namespace TheWayOut.Jack.Survival
             if (prefab == null) { Debug.LogWarning("Missing model Resources/" + Folder + model); return null; }
             var go = Object.Instantiate(prefab, parent, false);
             go.name = model;
+            ViewModelLayer.Adopt(go, parent != null ? parent.GetComponentInParent<Camera>() : null);   // drawn over the world, never clipped by walls
             foreach (var r in go.GetComponentsInChildren<Renderer>(true))
             {
                 string n = r.name;

@@ -356,6 +356,7 @@ namespace TheWayOut.Jack.Survival
             _rigR = HandRig.Attach(_armR, "r"); _rigR?.SetPose("relaxed", true);
             if (_book == null) return false;
             BuildUi(cam);
+            ViewModelLayer.Adopt(_canvasGo, cam);   // the pages are drawn over the world too
             return true;
         }
 
