@@ -159,7 +159,20 @@ namespace TheWayOut.Jack.Survival
             _stage.Finish();
         }
 
-        /// <summary>The recipe Jack knows that is complete with what lies on the mat (the one using the most kinds if several are), or null.</summary>
+        /// <summary>True when every item lying on the mat is one of the recipe's ingredients, so extras (a bottle, a torch) block crafting.</summary>
+        private bool MatHasOnlyIngredientsOf(RecipeDefinition r)
+        {
+            for (int i = 0; i < Cells; i++)
+            {
+                if (_matId[i] == null || _matN[i] <= 0) continue;
+                bool found = false;
+                foreach (var ing in r.Ingredients) if (ing.Item == _matId[i]) { found = true; break; }
+                if (!found) return false;
+            }
+            return true;
+        }
+
+        /// <summary>The recipe Jack knows that is exactly what lies on the mat with what lies on the mat (the one using the most kinds if several are), or null.</summary>
         private RecipeDefinition FindReady()
         {
             RecipeDefinition best = null; int bestKinds = 0;
@@ -167,7 +180,8 @@ namespace TheWayOut.Jack.Survival
             {
                 if (r.Ingredients == null || r.Ingredients.Length == 0 || !RecipeBook.IsUnlocked(r)) continue;
                 bool ok = true;
-                foreach (var ing in r.Ingredients) if (OnMat(ing.Item) < ing.Count) { ok = false; break; }
+                foreach (var ing in r.Ingredients) if (OnMat(ing.Item) != ing.Count) { ok = false; break; }
+                if (ok) ok = MatHasOnlyIngredientsOf(r);
                 if (!ok || !RecipeBook.CanCraft(r)) continue;
                 if (r.Ingredients.Length > bestKinds) { best = r; bestKinds = r.Ingredients.Length; }
             }
@@ -377,7 +391,7 @@ namespace TheWayOut.Jack.Survival
                 var res = ItemCatalog.Get(_ready.ResultItem);
                 info = "I can make " + Article(res != null ? res.DisplayName : _ready.Name) + " with this.\nClick the gear.";
             }
-            else if (HasMatItems()) info = "Nothing I can make with these.\nClick one to take it back.";
+            else if (HasMatItems()) info = "Nothing I can make with exactly these.\nTake back anything extra, or add what is missing.";
             else info = "Lay things out here to see what I can make.";
             _info.text = info;
             Put(_info, _stage.LocalToScreen(BlanketLayout.InfoPos) + Vector2.down * 10f * k, 560 * k, 90 * k);
