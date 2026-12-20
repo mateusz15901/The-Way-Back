@@ -258,23 +258,50 @@ namespace TheWayOut.Jack.Survival
         private static readonly Vector3 BookShown = new Vector3(0f, -0.01f, 0.43f), BookHidden = new Vector3(0f, -0.55f, 0.24f);
         private static readonly Vector3 BookOut = new Vector3(0f, 0.5f, -0.87f), BookUp = new Vector3(0f, 0.87f, 0.5f);
 
+        // Opening, in order: the right hand drops to the trouser pocket and scratches at it, comes back up with the book, then the left hand
+        // comes up and joins it. Everything is driven by _t (0..1, 1.2 s to open, 0.5 s to close, so closing just runs it backwards).
+        private static readonly Vector3 RestWristR = new Vector3(0.22f, -0.5f, 0.1f);
+        private static readonly Vector3 PocketWristR = new Vector3(0.23f, -0.3f, 0.2f), PocketFingersR = new Vector3(0.05f, -0.75f, 0.65f), PocketBackR = new Vector3(0.8f, 0.2f, 0.3f);
+        private static readonly Vector3 LowWristL = new Vector3(-0.22f, -0.5f, 0.2f), LowFingersL = new Vector3(0.2f, 0.6f, 0.8f), LowBackL = new Vector3(0f, 1f, -0.2f);
+        private bool _bookPoseR;
+
+        private static float Smooth01(float t) { t = Mathf.Clamp01(t); return t * t * (3f - 2f * t); }
+
         private void Animate()
         {
-            _t = Mathf.MoveTowards(_t, _open ? 1f : 0f, Time.unscaledDeltaTime / 0.45f);
+            _t = Mathf.MoveTowards(_t, _open ? 1f : 0f, Time.unscaledDeltaTime / (_open ? 1.2f : 0.5f));
             bool visible = _t > 0f && _book != null;
-            if (_book != null) _book.SetActive(visible);
-            if (_armL != null) _armL.SetActive(visible);
+            bool bookUp = visible && _t > 0.25f;
+            bool leftIn = visible && _t > 0.5f;
+            if (_book != null) _book.SetActive(bookUp);
             if (_armR != null) _armR.SetActive(visible);
-            if (!visible) return;
+            if (_armL != null) _armL.SetActive(leftIn);
+            if (!visible) { _bookPoseR = false; return; }
+            FirstPersonArms.Mark();   // these arms are drawn, so Jack's own body arms step out of the picture
 
-            float e = _t * _t * (3f - 2f * _t);
-            Vector3 off = Vector3.Lerp(BookHidden - BookShown, Vector3.zero, e);
-            Place(_book, "PageCenter", "PageOut", "PageUp", BookShown + off, BookOut, BookUp);
+            float pocket = Smooth01(_t / 0.18f);                 // right hand goes down to the pocket
+            float rise = Smooth01((_t - 0.3f) / 0.35f);          // book comes up in the right hand
+            float left = Smooth01((_t - 0.55f) / 0.35f);         // left hand joins
+            Vector3 off = Vector3.Lerp(BookHidden - BookShown, Vector3.zero, rise);
+            Vector3 centre = BookShown + off;
+            if (bookUp) Place(_book, "PageCenter", "PageOut", "PageUp", BookShown + off, BookOut, BookUp);
+
             // Each hand holds a lower corner from behind: palm on the back cover, fingers flat behind it, thumb round the bottom
             // edge onto the front margin. Positions and finger angles are data: Resources/TheWayOut/Arms/hand_poses.json (grips + poses).
-            Vector3 centre = BookShown + off;
-            PlaceGrip(_armL, HandPoses.Grip("book_left"), centre, new Vector3(-0.235f, -0.105f, -0.06f), new Vector3(1f, 0.15f, -0.05f));
-            PlaceGrip(_armR, HandPoses.Grip("book_right"), centre, new Vector3(0.235f, -0.105f, -0.06f), new Vector3(-1f, 0.15f, -0.05f));
+            GripPose(HandPoses.Grip("book_right"), centre, new Vector3(0.235f, -0.105f, -0.06f), new Vector3(-1f, 0.15f, -0.05f), out var rw, out var rf, out var rb);
+            GripPose(HandPoses.Grip("book_left"), centre, new Vector3(-0.235f, -0.105f, -0.06f), new Vector3(1f, 0.15f, -0.05f), out var lw, out var lf, out var lb);
+
+            // right hand: rest -> pocket (scratching at it) -> book grip
+            Vector3 pw = Vector3.Lerp(RestWristR, PocketWristR, pocket);
+            float scratch = (_t > 0.1f && _t < 0.3f) ? Mathf.Sin((_t - 0.1f) * 75f) * 0.016f * Mathf.Sin((_t - 0.1f) / 0.2f * Mathf.PI) : 0f;
+            pw += new Vector3(0.004f, scratch, 0f);
+            Vector3 w = Vector3.Lerp(pw, rw, rise), f = Vector3.Slerp(PocketFingersR, rf, rise), b = Vector3.Slerp(PocketBackR, rb, rise);
+            ArmAssets.PlaceArm(_armR, w, f.normalized, b);
+            bool wantBook = rise > 0.5f;
+            if (wantBook != _bookPoseR) { _bookPoseR = wantBook; _rigR?.SetPose(wantBook ? "book_right" : "relaxed"); }
+
+            if (leftIn)
+                ArmAssets.PlaceArm(_armL, Vector3.Lerp(LowWristL, lw, left), Vector3.Slerp(LowFingersL, lf, left).normalized, Vector3.Slerp(LowBackL, lb, left));
             PlaceCanvas();
         }
 
@@ -293,14 +320,13 @@ namespace TheWayOut.Jack.Survival
             root.transform.localPosition = position - rot * c0;
         }
 
-        /// <summary>Puts a hand at a grip from hand_poses.json (book space); falls back to the given wrist/forward if the file has none.</summary>
-        private static void PlaceGrip(GameObject arm, GripDef g, Vector3 centre, Vector3 wrist, Vector3 forward)
+        /// <summary>A hand's grip from hand_poses.json (book space) as a camera-space wrist, finger direction and back-of-hand direction; falls back to the given wrist/forward if the file has none.</summary>
+        private static void GripPose(GripDef g, Vector3 centre, Vector3 wrist, Vector3 forward, out Vector3 w, out Vector3 f, out Vector3 b)
         {
-            if (arm == null) return;
-            Vector3 w = g != null ? HandPoses.V(g.wrist) : wrist, f = g != null ? HandPoses.V(g.forward) : forward;
-            Vector3 b = g != null ? HandPoses.V(g.back) : new Vector3(0f, 0f, -1f);
+            Vector3 w0 = g != null ? HandPoses.V(g.wrist) : wrist, f0 = g != null ? HandPoses.V(g.forward) : forward;
+            Vector3 b0 = g != null ? HandPoses.V(g.back) : new Vector3(0f, 0f, -1f);
             Vector3 Rel(Vector3 v) => Vector3.right * v.x + BookUp * v.y + BookOut * v.z;
-            ArmAssets.PlaceArm(arm, centre + Rel(w), Rel(f), Rel(b));
+            w = centre + Rel(w0); f = Rel(f0); b = Rel(b0);
         }
 
         private void PlaceCanvas()
@@ -327,7 +353,7 @@ namespace TheWayOut.Jack.Survival
             _armL = ArmAssets.Spawn("arm_left_hold", cam.transform);
             _armR = ArmAssets.Spawn("arm_right_hold", cam.transform);
             _rigL = HandRig.Attach(_armL, "l"); _rigL?.SetPose("book_left", true);
-            _rigR = HandRig.Attach(_armR, "r"); _rigR?.SetPose("book_right", true);
+            _rigR = HandRig.Attach(_armR, "r"); _rigR?.SetPose("relaxed", true);
             if (_book == null) return false;
             BuildUi(cam);
             return true;

@@ -65,6 +65,8 @@ namespace TheWayOut.Jack.Survival
 
         private void OnCinematic(CinematicStateChanged evt) => _inCinematic = evt.IsPlaying;
 
+        private void LateUpdate() { if (_arm != null && _arm.activeSelf) FirstPersonArms.Mark(); }
+
         private void Update()
         {
             bool blocked = ControlLocks.IsLocked || PauseState.IsPaused || _inCinematic || SurvivalStats.Instance == null;
