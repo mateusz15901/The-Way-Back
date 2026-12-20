@@ -174,6 +174,12 @@ namespace TheWayOut.Jack.EditorTools
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var mr = go.AddComponent<MeshRenderer>();
             mr.sharedMaterial = SoftParticleMaterial("M_HeadlightBeam", null, true);
+            // Soft particles: the cone fades out where it meets geometry instead of cutting a hard line through it (needs the depth texture, on in the PC pipeline asset).
+            mr.sharedMaterial.SetFloat("_SoftParticlesEnabled", 1f);
+            mr.sharedMaterial.SetFloat("_SoftParticlesNearFadeDistance", 0f);
+            mr.sharedMaterial.SetFloat("_SoftParticlesFarFadeDistance", 2.5f);
+            mr.sharedMaterial.EnableKeyword("_SOFTPARTICLES_ON");
+            EditorUtility.SetDirty(mr.sharedMaterial);
             mr.shadowCastingMode = ShadowCastingMode.Off;
             mr.receiveShadows = false;
             return mr;

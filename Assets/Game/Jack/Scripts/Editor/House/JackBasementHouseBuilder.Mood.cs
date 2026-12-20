@@ -119,9 +119,13 @@ namespace TheWayOut.Jack.EditorTools
                 l.range = 48f;
                 l.spotAngle = 55f;
                 l.innerSpotAngle = 22f;
-                l.shadows = s == 0 ? LightShadows.Soft : LightShadows.None;
+                l.shadows = LightShadows.Soft;   // both lamps cast shadows, so walls block the light
+                l.shadowStrength = 1f;
+                l.shadowNearPlane = 0.2f;
                 lights[s] = l;
-                beams.Add(BuildBeamCone(lg.transform, 30f, 11f));
+                var beam = BuildBeamCone(lg.transform, 30f, 11f);
+                beam.gameObject.AddComponent<HeadlightBeam>();   // stops the cone at walls
+                beams.Add(beam);
 
                 if (hasVan) continue;   // the van model has its own lamp lenses
                 var lens = GameObject.CreatePrimitive(PrimitiveType.Sphere);

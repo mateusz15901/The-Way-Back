@@ -65,6 +65,13 @@ from the opening drive.
 
 
 
+<b>3D MODELS</b> (sketchfab.com)
+
+Licensed CC-BY 4.0 (creativecommons.org/licenses/by/4.0):
+"Simple european Compact van" by MaG80
+sketchfab.com/3d-models/simple-european-compact-van-794dd0d59d7d4eae9a15a87802546619
+Modified: rescaled, doors separated, interior and cargo area added, grille texture removed
+
 <i>CC-BY assets, when added, are credited here with title, author, link,
 licence (creativecommons.org/licenses/by/4.0) and whether they were modified.</i>
 

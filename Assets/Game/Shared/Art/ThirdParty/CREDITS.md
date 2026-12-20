@@ -123,3 +123,9 @@ Textures: [Bark Brown 02](https://polyhaven.com/a/bark_brown_02), [Hessian 230](
 resized to 1024 px and repacked (BaseColor / Normal / MaskMS) in `Assets/Game/Jack/Resources/TheWayOut/Backpack/Tex`.
 
 The camo blanket texture (`Assets/Game/Jack/Resources/TheWayOut/Blanket/camo_albedo.png`) is cut from the product photo of a multicam quilted blanket that the project owner supplied as the reference and allowed us to use.
+
+## Sketchfab (CC-BY 4.0)
+
+| Model | Author | Link | Licence | What we changed | Used for |
+|---|---|---|---|---|---|
+| Simple european Compact van (`Assets/Game/Jack/Art/House/Source~/CompactVan_MaG80/YeoangV.fbx`) | MaG80 | https://sketchfab.com/3d-models/simple-european-compact-van-794dd0d59d7d4eae9a15a87802546619 | CC Attribution 4.0 | Rescaled to 4.1 m, four doors cut out with hinge pivots, rear window closed, lining, seats and cargo area added, stock-photo grille texture (it carried a stock-agency watermark) replaced by a flat material; build script `build_van_mag.py` | The van in the car visit (07) |

@@ -6,16 +6,16 @@ using static TheWayOut.Jack.EditorTools.HouseKit;
 namespace TheWayOut.Jack.EditorTools
 {
     /// <summary>
-    /// The unmarked panel van of the car visit (see <see cref="BuildCarVisit"/>): our own Blender model
-    /// (<c>Art/House/Source~/build_van.py</c> → <c>Art/House/Models/PanelVan.fbx</c>), a small Kangoo-sized panel van shape with no badge and no
-    /// lettering, and the Fold's hand-painted mark on both sliding doors.
+    /// The unmarked panel van of the car visit (see <see cref="BuildCarVisit"/>): the CC-BY "Simple european Compact van" by MaG80 reworked in Blender
+    /// (<c>Art/House/Source~/build_van_mag.py</c> → <c>Art/House/Models/PanelVan.fbx</c>), with no badge and no
+    /// lettering, and the Fold's hand-painted mark on both sides.
     /// Four openable doors are separate child nodes whose origin is on the hinge line (rotate around local Y, outwards):
     /// <c>Door_Cab_XPos</c>, <c>Door_Cab_XNeg</c>, <c>Door_Rear_XPos</c>, <c>Door_Rear_XNeg</c>. Nothing animates them yet.
     /// </summary>
     public static partial class JackBasementHouseBuilder
     {
-        /// <summary>Local position (van space, +Z is forward) of the headlights; the model's front bumper is at about z = 2.07.</summary>
-        private static readonly Vector3 VanHeadlight = new Vector3(0.55f, 0.90f, 2.10f);
+        /// <summary>Local position (van space, +Z is forward) of the headlights; the model's front bumper is at about z = 2.09.</summary>
+        private static readonly Vector3 VanHeadlight = new Vector3(0.58f, 0.98f, 2.0f);
 
         /// <summary>Puts the van model under <paramref name="car"/>. Returns false (and warns) if the FBX can't be loaded, so the caller can fall back to bare lights.</summary>
         private static bool BuildVan(Transform car)
@@ -32,6 +32,8 @@ namespace TheWayOut.Jack.EditorTools
                 ["arch_dark"] = Flat("VanArch", new Color(0.015f, 0.014f, 0.012f), 0.05f),
                 ["headlamp_housing"] = Flat("VanLampHousing", new Color(0.1f, 0.1f, 0.1f), 0.5f, 0.4f),
                 ["headlamp_lens"] = LensMaterial(),
+                ["headlamp_cover"] = Glass(),
+                ["steel"] = Flat("VanRim", new Color(0.55f, 0.55f, 0.56f), 0.6f, 0.8f),
                 ["indicator"] = Flat("VanIndicator", new Color(0.8f, 0.4f, 0.05f), 0.7f),
                 ["taillight"] = Flat("VanTaillight", new Color(0.45f, 0.03f, 0.03f), 0.7f),
                 ["plate_blank"] = Flat("VanPlate", new Color(0.8f, 0.8f, 0.74f), 0.3f),

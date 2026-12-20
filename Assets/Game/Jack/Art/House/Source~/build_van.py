@@ -73,6 +73,22 @@ class Part:
         self.keep_normals = True
         return self
 
+    def dome_xz(self, pts_xz, y_back, y_front, rings=4, shrink=0.028, push=0.009):
+        """A clear lamp cover: the (x, z) outline extruded from y_back to y_front, then stepped inwards and pushed forward ring by ring into a shallow dome."""
+        vs = [self.bm.verts.new((x, y_back, z)) for x, z in pts_xz]
+        f = self.bm.faces.new(vs)
+        res = bmesh.ops.extrude_face_region(self.bm, geom=[f])
+        nv = [v for v in res["geom"] if isinstance(v, bmesh.types.BMVert)]
+        bmesh.ops.translate(self.bm, vec=Vector((0, y_front - y_back, 0)), verts=nv)
+        top = [g for g in res["geom"] if isinstance(g, bmesh.types.BMFace)]
+        top = [t for t in top if abs(t.calc_center_median().y - y_front) < 1e-5][0]
+        for k in range(rings):
+            r = bmesh.ops.inset_region(self.bm, faces=[top], thickness=shrink, depth=0.0, use_even_offset=True)
+            top = r["faces"][0] if r.get("faces") else top
+            if not top.is_valid: break
+            bmesh.ops.translate(self.bm, vec=Vector((0, -push, 0)), verts=list(top.verts))
+        return self
+
     def poly_x(self, pts_yz, x0, x1):
         """Prism: a (y,z) outline extruded from x0 to x1."""
         a = [self.bm.verts.new((x0, y, z)) for y, z in pts_yz]
@@ -249,7 +265,7 @@ def add_child(p, parent):
 
 # ---------------------------------------------------------------- glass
 glass = Part("Glass", "van_glass")
-p0, p1 = Vector((-1.10, 1.07)), Vector((-0.35, 1.80))
+p0, p1 = Vector((-1.10, 1.12)), Vector((-0.35, 1.80))
 a_, b_ = p0.lerp(p1, 0.07), p0.lerp(p1, 0.95)
 quad = [(-0.74, a_.x, a_.y), (0.74, a_.x, a_.y), (0.74, b_.x, b_.y), (-0.74, b_.x, b_.y)]
 nrm = (Vector(quad[1]) - Vector(quad[0])).cross(Vector(quad[3]) - Vector(quad[0]))
@@ -304,41 +320,40 @@ mast = Part("Aerial", "trim_black").cyl(0.006, 0.45, (0.55, -0.40, 2.05), segs=6
 add(mast)
 
 # ---------------------------------------------------------------- lamps
-housing = Part("HeadlampHousing", "headlamp_housing")
-lens = Part("HeadlampLens", "headlamp_lens")
+# Each headlamp is a real recess in the nose: a dark pocket cut into the body, a chrome reflector bowl with a bulb and an amber indicator inside,
+# and a clear domed cover (slot headlamp_cover, transparent in Unity) closing it flush with the body.
+refl = Part("HeadlampReflectors", "chrome")
+bulbs = Part("HeadlampBulbs", "headlamp_lens")
 ind = Part("Indicators", "indicator")
+cover = Part("HeadlampCovers", "headlamp_cover")
+LAMP = [(0.17, 0.925), (0.27, 0.975), (0.45, 1.010), (0.66, 1.012), (0.78, 0.990), (0.80, 0.925), (0.76, 0.850),
+        (0.60, 0.822), (0.38, 0.826), (0.24, 0.855)]
 
-def lamp_path(sx, y_side, heights):
-    """Points along the nose face, round the rounded corner and back along the fender, with (z_bottom, z_top) from `heights(t)`."""
-    pts = [(0.14, FRONT), (0.45, FRONT), (W - BR, FRONT)]
-    cx, cy = W - BR, FRONT + BR
-    for k in range(1, 4):
-        a = -math.pi / 2 + k * (math.pi / 2) / 3
-        pts.append((cx + BR * math.cos(a), cy + BR * math.sin(a)))
-    pts += [(W, FRONT + BR + 0.06), (W, FRONT + y_side)]
-    n = len(pts)
-    out = []
-    for i, (x, y) in enumerate(pts):
-        zb, zt = heights(i / (n - 1))
-        out.append((sx * x, y, zb, zt))
-    return out
 
-def lens_h(t):    # teardrop: slim at the grille, deepest at the corner, tapering along the fender
-    prof = [(0.00, .90, .965), (0.25, .85, .995), (0.50, .80, 1.02), (0.70, .80, 1.02), (0.85, .83, 1.00), (1.00, .90, .96)]
-    for (t0, b0, u0), (t1, b1, u1) in zip(prof, prof[1:]):
-        if t <= t1:
-            k = (t - t0) / (t1 - t0); return b0 + (b1 - b0) * k, u0 + (u1 - u0) * k
-    return prof[-1][1], prof[-1][2]
+def lamp_pts(sx, grow=0.0):
+    cx = sum(p[0] for p in LAMP) / len(LAMP); cz = sum(p[1] for p in LAMP) / len(LAMP)
+    pts = [(sx * (cx + (x - cx) * (1 + grow)), cz + (z - cz) * (1 + grow * 1.6)) for x, z in LAMP]
+    return pts if sx > 0 else pts[::-1]
 
-def amber_h(t):
-    zb, zt = lens_h(t); return zb + 0.005, zb + 0.065
 
 for s in (-1, 1):
-    housing.ribbon([(x, y, zb - 0.012, zt + 0.012) for x, y, zb, zt in lamp_path(s, 0.36, lens_h)], push=0.003)
-    lens.ribbon(lamp_path(s, 0.34, lens_h), push=0.006)
-    path = [p for i, p in enumerate(lamp_path(s, 0.34, amber_h)) if i >= 3]
-    ind.ribbon(path, push=0.009)
-add(housing); add(lens); add(ind)
+    pocket = Part("lampPocket", "interior_dark")
+    vs = [pocket.bm.verts.new((x, FRONT + 0.14, z)) for x, z in lamp_pts(s)]
+    f = pocket.bm.faces.new(vs)
+    r_ = bmesh.ops.extrude_face_region(pocket.bm, geom=[f])
+    bmesh.ops.translate(pocket.bm, vec=Vector((0, -0.30, 0)), verts=[v for v in r_["geom"] if isinstance(v, bmesh.types.BMVert)])
+    po = pocket.build()
+    boolean(body_obj, po, 'DIFFERENCE')
+    bpy.data.objects.remove(po)
+    ax, az = s * 0.52, 0.92                       # main reflector
+    refl.lathe([(0.0, -0.06), (0.05, -0.055), (0.09, -0.035), (0.115, -0.005), (0.125, 0.0), (0.13, 0.0), (0.13, -0.03), (0.10, -0.07), (0.0, -0.09)],
+               (ax, FRONT + 0.075, az), axis='Y', segs=28)
+    bulbs.cyl(0.028, 0.05, (ax, FRONT + 0.055, az), axis='Y', segs=12)
+    refl.lathe([(0.0, -0.04), (0.03, -0.035), (0.05, -0.012), (0.055, 0.0), (0.06, 0.0), (0.06, -0.02), (0.0, -0.05)],
+               (s * 0.72, FRONT + 0.085, 0.915), axis='Y', segs=20)
+    ind.cyl(0.03, 0.03, (s * 0.72, FRONT + 0.06, 0.915), axis='Y', segs=12)
+    cover.dome_xz(lamp_pts(s, -0.02), FRONT + 0.05, FRONT - 0.004, rings=0)
+add(refl); add(bulbs); add(ind); add(cover)
 
 tail = Part("Taillights", "taillight")
 for s in (-1, 1):
@@ -395,9 +410,92 @@ add(tire); add(rim)
 markers = []
 for s, n in ((-1, "Headlamp_L"), (1, "Headlamp_R")):
     e = bpy.data.objects.new(n, None)
-    e.location = (s * 0.55, FRONT - 0.04, 0.89)
+    e.location = (s * 0.52, FRONT - 0.04, 0.92)
     bpy.context.scene.collection.objects.link(e)
     markers.append(e)
+
+# ---------------------------------------------------------------- cargo area: hollowed out and dressed as a captor's workshop (seen through the rear doors)
+CAV = box_cutter("cavity", -0.74, 0.74, 0.56, REAR + 0.2, 0.55, 1.66)
+boolean(body_obj, CAV, 'DIFFERENCE'); bpy.data.objects.remove(CAV)
+bmc = bmesh.new(); bmc.from_mesh(body_obj.data)
+for f in bmc.faces: f.smooth = True
+for e in bmc.edges: e.smooth = len(e.link_faces) == 2 and e.calc_face_angle(0) < math.radians(35)
+bmc.to_mesh(body_obj.data); bmc.free()
+
+metal = Part("CargoMetal", "metal_dark")
+strap = Part("CargoStraps", "strap")
+sheet = Part("CargoSheeting", "plastic_sheet")
+stain = Part("CargoStains", "stain")
+rope = Part("CargoRope", "rope")
+floor = Part("CargoFloor", "cargo_floor")
+bulb = Part("CargoLamp", "bulb")
+floor.box((1.48, 1.40, 0.02), (0, 1.28, 0.555))                                            # ply floor
+for i in range(14):
+    metal.box((1.48, 0.012, 0.008), (0, 0.60 + i * 0.10, 0.567))                          # ribs / battens
+# bulkhead behind the seats, with a small grille in it
+metal.box((1.48, 0.03, 1.10), (0, 0.575, 1.10))
+metal.box((0.30, 0.01, 0.14), (0, 0.595, 1.35))
+# plastic sheeting stapled over the walls and part of the roof, slightly loose and wrinkled
+for sx in (-1, 1):
+    sheet.box((0.012, 1.30, 1.00), (sx * 0.735, 1.30, 1.10))
+    sheet.box((0.012, 0.50, 0.70), (sx * 0.728, 1.80, 1.00))
+sheet.box((1.20, 1.30, 0.010), (0, 1.30, 1.655))
+sheet.box((1.30, 0.70, 0.010), (0, 1.55, 0.568))                                          # sheet on the floor under the chair
+# dark stains on the floor sheet (no splatter, just the marks of use)
+stain.box((0.34, 0.30, 0.004), (0.05, 1.28, 0.576)); stain.box((0.20, 0.16, 0.004), (-0.28, 1.55, 0.576)); stain.box((0.12, 0.30, 0.004), (0.42, 1.65, 0.576))
+# steel chair bolted to the floor, facing the rear doors
+cy = 1.35
+metal.box((0.44, 0.44, 0.04), (0, cy, 0.92))                                                # seat
+metal.box((0.44, 0.04, 0.55), (0, cy - 0.20, 1.20))                                         # back, facing the doors
+for lx in (-0.19, 0.19):
+    for ly in (-0.19, 0.19):
+        metal.box((0.04, 0.04, 0.36), (lx, cy + ly, 0.74))                                    # legs
+    metal.box((0.04, 0.38, 0.04), (lx, cy, 0.84))                                             # arms rails
+    metal.box((0.05, 0.05, 0.14), (lx, cy + 0.19, 0.60)) if False else None
+metal.box((0.50, 0.50, 0.02), (0, cy, 0.575))                                                # floor plate it is bolted to
+for bx in (-0.22, 0.22):
+    for by in (-0.22, 0.22):
+        metal.cyl(0.015, 0.012, (bx, cy + by, 0.592), segs=6)
+# straps: across the chest, wrists on the arms, ankles at the legs
+strap.box((0.46, 0.02, 0.07), (0, cy - 0.17, 1.22))
+for lx in (-0.19, 0.19):
+    strap.box((0.06, 0.10, 0.012), (lx, cy + 0.02, 0.866))
+    strap.box((0.06, 0.06, 0.012), (lx, cy + 0.20, 0.50)) if False else None
+    strap.box((0.07, 0.04, 0.05), (lx, cy + 0.19, 0.64))
+# chains hanging from the roof rail with a hook, and a ring bolted to the floor with a short chain
+metal.box((1.20, 0.05, 0.04), (0, 1.00, 1.62))                                              # roof rail
+for i in range(9):
+    metal.torus(0.022, 0.006, (-0.35, 1.00, 1.58 - i * 0.038)) if False else None
+for i in range(9):
+    l = Part("tmp", "metal_dark")
+for i in range(9):
+    metal.box((0.012, 0.012, 0.046), (-0.40, 1.00 + (0.0 if i % 2 else 0.0), 1.57 - i * 0.04)) if False else None
+for i in range(9):
+    o_ = 0.012 if i % 2 else -0.012
+    metal.cyl(0.011, 0.040, (-0.40 + o_, 1.00, 1.56 - i * 0.034), axis='Z', segs=6)           # chain links
+metal.torus(0.03, 0.006, (-0.20, 1.00, 1.58)) if False else None
+metal.box((0.03, 0.03, 0.10), (-0.40, 1.00, 1.20))
+metal.torus(0.04, 0.007, (0.0, 1.78, 0.60)) if False else None
+# workbench along the left wall with tools; bucket, jerrycan, rope
+metal.box((0.30, 0.90, 0.04), (-0.58, 1.55, 0.95))                                          # bench top
+for by in (1.15, 1.95 - 0.1):
+    metal.box((0.04, 0.04, 0.38), (-0.70, by, 0.74))
+    metal.box((0.04, 0.04, 0.38), (-0.46, by, 0.74))
+metal.box((0.05, 0.28, 0.025), (-0.60, 1.30, 0.985))                                        # tools: hammer, pliers, saw blade
+metal.box((0.07, 0.07, 0.03), (-0.60, 1.18, 0.985)); metal.box((0.025, 0.20, 0.012), (-0.52, 1.62, 0.975))
+metal.box((0.05, 0.26, 0.02), (-0.62, 1.72, 0.985))
+metal.cyl(0.11, 0.26, (0.52, 1.00, 0.70), segs=14, r2=0.095)                                 # bucket
+metal.box((0.30, 0.12, 0.34), (0.52, 1.80, 0.74))                                            # jerrycan
+rope.torus(0.07, 0.016, (-0.58, 1.05, 0.26)) if False else None
+rope.cyl(0.08, 0.10, (0.50, 1.45, 0.62), segs=16, r2=0.08)                                   # rope coil on the floor
+rope.cyl(0.035, 0.10, (0.50, 1.45, 0.62), segs=12)
+# a caged work lamp on the roof lighting the chair
+metal.box((0.26, 0.09, 0.03), (0, 1.30, 1.64))
+bulb.cyl(0.035, 0.09, (0, 1.30, 1.60), segs=10)
+for k in (-1, 1):
+    metal.box((0.012, 0.012, 0.10), (k * 0.10, 1.30, 1.60))
+for p_ in (floor, metal, strap, sheet, stain, rope, bulb):
+    add(p_)
 
 # ---------------------------------------------------------------- export
 bpy.ops.object.select_all(action='DESELECT')
@@ -423,7 +521,7 @@ if "--preview" in sys.argv:
             "chrome": ((0.8, 0.8, 0.8, 1), 0.2, 1.0), "steel": ((0.5, 0.5, 0.5, 1), 0.4, 0.9),
             "taillight": ((0.5, 0.02, 0.02, 1), 0.2, 0.0), "indicator": ((0.9, 0.4, 0.0, 1), 0.2, 0.0),
             "headlamp_housing": ((0.08, 0.08, 0.08, 1), 0.3, 0.3), "arch_dark": ((0.01, 0.01, 0.01, 1), 0.9, 0.0),
-            "interior_dark": ((0.02, 0.02, 0.02, 1), 0.9, 0.0), "trim_grey": ((0.12, 0.12, 0.12, 1), 0.5, 0.0), "bumper_grey": ((0.1, 0.1, 0.1, 1), 0.45, 0.0), "plate_blank": ((0.85, 0.85, 0.8, 1), 0.4, 0.0), "ground": ((0.12, 0.13, 0.1, 1), 0.9, 0.0)}
+            "headlamp_cover": ((0.7, 0.8, 0.9, 1), 0.05, 0.0), "metal_dark": ((0.07, 0.07, 0.07, 1), 0.4, 0.8), "strap": ((0.12, 0.12, 0.1, 1), 0.7, 0.0), "plastic_sheet": ((0.7, 0.75, 0.7, 1), 0.3, 0.0), "stain": ((0.08, 0.02, 0.015, 1), 0.3, 0.0), "rope": ((0.5, 0.4, 0.25, 1), 0.8, 0.0), "cargo_floor": ((0.22, 0.17, 0.12, 1), 0.7, 0.0), "bulb": ((1, 0.9, 0.6, 1), 0.1, 0.0), "interior_dark": ((0.02, 0.02, 0.02, 1), 0.9, 0.0), "trim_grey": ((0.12, 0.12, 0.12, 1), 0.5, 0.0), "bumper_grey": ((0.1, 0.1, 0.1, 1), 0.45, 0.0), "plate_blank": ((0.85, 0.85, 0.8, 1), 0.4, 0.0), "ground": ((0.12, 0.13, 0.1, 1), 0.9, 0.0)}
     for name, (c, r, m_) in cols.items():
         if name in bpy.data.materials:
             m = bpy.data.materials[name]; m.use_nodes = True; b = m.node_tree.nodes["Principled BSDF"]
