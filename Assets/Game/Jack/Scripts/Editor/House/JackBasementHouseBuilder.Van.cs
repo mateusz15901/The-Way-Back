@@ -36,7 +36,7 @@ namespace TheWayOut.Jack.EditorTools
                 ["headlamp_cover"] = Glass(),
                 ["steel"] = Flat("VanRim", new Color(0.55f, 0.55f, 0.56f), 0.6f, 0.8f),
                 ["indicator"] = Flat("VanIndicator", new Color(0.8f, 0.4f, 0.05f), 0.7f),
-                ["taillight"] = Flat("VanTaillight", new Color(0.32f, 0.02f, 0.02f), 0.55f),
+                ["taillight"] = Glow("VanTaillight", new Color(0.32f, 0.02f, 0.02f), new Color(1.1f, 0.04f, 0.03f)),   // lit tail lamps: soft red glow
                 ["plate_blank"] = Flat("VanPlate", new Color(0.8f, 0.8f, 0.74f), 0.3f),
                 ["fold_mark"] = AlphaClip(Decal("VanFoldMark", "Assets/Game/Shared/Art/TheFold/TheFold_Mark_Painted", new Color(0.8f, 0.8f, 0.8f))),
             };
