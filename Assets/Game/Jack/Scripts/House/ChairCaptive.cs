@@ -78,22 +78,43 @@ namespace TheWayOut.Jack.House
 
         private static float OpenYaw(Vector3 pos, float yaw, Transform ignore)
         {
+            // Obstacles = colliders AND renderer bounds (some props, like the big dark slab next to the bed, have no collider).
+            var renderers = Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None);
+            Vector3 eye = pos + Vector3.up * 1.0f;
             float Free(float y)
             {
                 var dir = Quaternion.Euler(0f, y, 0f) * Vector3.forward;
+                var ray = new Ray(eye, dir);
                 float best = 8f;
-                foreach (var h in Physics.RaycastAll(pos + Vector3.up * 1.0f, dir, 8f, ~0, QueryTriggerInteraction.Ignore))
+                foreach (var h in Physics.RaycastAll(ray, 8f, ~0, QueryTriggerInteraction.Ignore))
                     if (ignore == null || !h.collider.transform.IsChildOf(ignore)) best = Mathf.Min(best, h.distance);
+                // a wider probe too: the player is not a thin line
+                foreach (float side in new[] { -0.35f, 0.35f })
+                {
+                    var r2 = new Ray(eye + Quaternion.Euler(0f, y, 0f) * Vector3.right * side, dir);
+                    foreach (var h in Physics.RaycastAll(r2, 8f, ~0, QueryTriggerInteraction.Ignore))
+                        if (ignore == null || !h.collider.transform.IsChildOf(ignore)) best = Mathf.Min(best, h.distance);
+                }
+                foreach (var r in renderers)
+                {
+                    if (r == null || !r.enabled || r is ParticleSystemRenderer || r is LineRenderer) continue;
+                    if (ignore != null && r.transform.IsChildOf(ignore)) continue;
+                    var bnd = r.bounds;
+                    if (bnd.Contains(eye)) continue;                          // room shell / floor around us: not an obstacle in front
+                    if (bnd.size.y < 0.4f) continue;                          // flat things on the floor
+                    if (bnd.IntersectRay(ray, out float d) && d < best) best = d;
+                }
                 return best;
             }
-            if (Free(yaw) >= 2.5f) return yaw;
-            float bestYaw = yaw, bestD = Free(yaw);
-            for (int i = 1; i < 12; i++)
+            float here = Free(yaw);
+            float bestYaw = yaw, bestD = here;
+            for (int i = 1; i < 16; i++)
             {
-                float y = yaw + i * 30f, d = Free(y);
-                if (d > bestD + 0.5f) { bestD = d; bestYaw = y; }
+                float y = yaw + i * 22.5f, d = Free(y);
+                if (d > bestD + 0.3f) { bestD = d; bestYaw = y; }
             }
-            return bestYaw;
+            Debug.Log($"[ChairCaptive] free distance ahead: original {here:0.0} m, chosen {bestD:0.0} m (yaw {bestYaw:0})");
+            return here >= 3f ? yaw : bestYaw;
         }
 
         /// <summary>The player can start struggling.</summary>
