@@ -135,3 +135,21 @@ The camo blanket texture (`Assets/Game/Jack/Resources/TheWayOut/Blanket/camo_alb
 | `Surfaces/rough_linen` | Rough Linen | https://polyhaven.com/a/rough_linen | CC0 | 1k, desaturated to neutral grey, mask packed | Mattress ticking |
 
 **Resolution upgrade (2026-12-20):** beige_wall_001, brown_planks_04, dark_wooden_planks, decrepit_wallpaper, old_wood_floor, plastered_wall_03, worn_cracked_plaster, concrete_block_wall, concrete_floor_damaged_01, dirty_concrete, brick_wall_005, dirty_carpet and old_linoleum_flooring_01 were 1k and are now the 2k originals from the same Poly Haven assets (same names, same packing, same UVs, so no material or lightmap changes).
+
+## AmbientCG (CC0)
+
+Files under `ThirdParty/AmbientCG/` come from **AmbientCG** (https://ambientcg.com) and are **CC0 1.0** (public domain, no
+attribution needed, so they are not in the in-game credits). Same layout and packing as the Poly Haven sets
+(NAME_BaseColor / NAME_Normal (OpenGL) / NAME_MaskMS: R metalness, G occlusion, A smoothness = 1 - roughness), 2k.
+
+| Folder | AmbientCG asset | Link | Licence | What we changed | Used for |
+|---|---|---|---|---|---|
+| `Surfaces/metal_063` | Metal063 | https://ambientcg.com/view?id=Metal063 | CC0 | Mask packed, 2k | `M_Metal` (frames, trolley, IV stand, fixtures) |
+| `Surfaces/plastic_006` | Plastic006 | https://ambientcg.com/view?id=Plastic006 | CC0 | Mask packed, 2k | `M_Plastic` (casings, handsets, keyboards) |
+| `Surfaces/paper_001` | Paper001 | https://ambientcg.com/view?id=Paper001 | CC0 | Mask packed, 2k | `M_Paper` (notepads, papers, signs, white trim) |
+| `Surfaces/tiles_107` | Tiles107 | https://ambientcg.com/view?id=Tiles107 | CC0 | Mask packed (AO from the set), 2k | `M_FloorTiles` (hospital and police room floors; replaces the brown terracotta `floor_tiles_08`, which stays in the folder, unused) |
+
+## Height maps
+
+`NAME_Height.png` next to a set is that set's own displacement map (grey, white = high; Poly Haven or AmbientCG, both CC0, converted to 8-bit
+grey), used for parallax relief in URP Lit. Depths are listed in `ThirdPartyArt.HeightScale`.

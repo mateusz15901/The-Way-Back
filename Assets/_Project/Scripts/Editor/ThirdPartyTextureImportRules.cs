@@ -11,11 +11,11 @@ namespace TheWayBack.EditorTools
     public class ThirdPartyTextureImportRules : AssetPostprocessor
     {
         // Bump when the rules change so the textures are reimported with them.
-        public override uint GetVersion() => 1;
+        public override uint GetVersion() => 3;
 
         private void OnPreprocessTexture()
         {
-            if (!assetPath.StartsWith(ThirdPartyArt.Root + "/")) return;
+            if (!assetPath.StartsWith(ThirdPartyArt.Root + "/") && !assetPath.StartsWith(ThirdPartyArt.AmbientRoot + "/")) return;
             var importer = (TextureImporter)assetImporter;
             string file = System.IO.Path.GetFileNameWithoutExtension(assetPath);
             bool foliage = assetPath.Contains("/Foliage/");
@@ -29,6 +29,11 @@ namespace TheWayBack.EditorTools
             if (file.EndsWith("_Normal"))
             {
                 importer.textureType = TextureImporterType.NormalMap;
+            }
+            else if (file.EndsWith("_Height"))
+            {
+                importer.textureType = TextureImporterType.Default;
+                importer.sRGBTexture = false;   // height is data, not colour
             }
             else if (file.EndsWith("_MaskMS"))
             {

@@ -86,6 +86,8 @@ namespace TheWayOut.Jack.EditorTools
             if (baseMap == null) Debug.LogWarning($"[JackHouse] No colour texture for surface '{set}' ({folder}_BaseColor). Is Git LFS set up (git lfs pull)?");
             var m = Lit(name, baseMap, baseMap != null ? color : color * 0.5f, smoothness, LoadTexture(folder + "_Normal"), LoadTexture(folder + "_MaskMS"), tiling: tiling);
             m.SetFloat("_BumpScale", bump);
+            TheWayBack.EditorTools.ThirdPartyArt.ApplyHeight(m, $"{PolyRoot}/Surfaces/{set}", set, tiling); // parallax relief if the set has a _Height map
+            EditorUtility.SetDirty(m);
             return m;
         }
 
