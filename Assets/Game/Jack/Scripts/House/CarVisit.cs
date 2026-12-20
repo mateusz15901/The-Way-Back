@@ -36,6 +36,9 @@ namespace TheWayOut.Jack.House
 
         private bool _started;
 
+        /// <summary>Raised once, when the car has driven up and stopped in front of the house.</summary>
+        public event System.Action Arrived;
+
         private void Awake()
         {
             if (car != null) car.gameObject.SetActive(false);
@@ -99,6 +102,7 @@ namespace TheWayOut.Jack.House
                     yield return null;
                 }
             }
+            Arrived?.Invoke();
             if (oneShots != null && stopSound != null) oneShots.PlayOneShot(stopSound);
             if (engine != null) engine.pitch = 0.9f;
 
