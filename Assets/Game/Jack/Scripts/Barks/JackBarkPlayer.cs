@@ -25,12 +25,12 @@ namespace TheWayOut.Jack.Barks
         private AudioSource voice;
         [SerializeField, Min(0f), Tooltip("Silence kept between any two barks.")]
         private float minGapSeconds = 2.5f;
-        [SerializeField, Range(0f, 1f), Tooltip("Barks are hushed: Jack is a captive who doesn't know who is near. 1 = as recorded.")]
-        private float volume = 0.3f;
-        [SerializeField, Range(1000f, 22000f), Tooltip("Low-pass cutoff (Hz) that takes the edge off recorded shouts so they read as muffled/whispered.")]
-        private float lowPassHz = 3200f;
+        [SerializeField, Range(0f, 1f), Tooltip("Bark level before the Voice slider. 1 = as recorded. (Renamed from 'volume' so old scenes drop their baked-in 0.3.)")]
+        private float barkVolume = 1f;
+        [SerializeField, Range(1000f, 22000f), Tooltip("Low-pass cutoff (Hz): a light take-off of harsh highs only, so speech stays clear.")]
+        private float lowPassCutoffHz = 9000f;
         [SerializeField, Range(0.85f, 1f), Tooltip("Slightly lower pitch makes a shout sound less strained.")]
-        private float pitch = 0.95f;
+        private float pitch = 0.97f;
 
         private class SetState
         {
@@ -62,7 +62,7 @@ namespace TheWayOut.Jack.Barks
             voice.pitch = pitch;
             var lowPass = voice.GetComponent<AudioLowPassFilter>();   // not '??': Unity's destroyed/missing objects are not C# null
             if (lowPass == null) lowPass = voice.gameObject.AddComponent<AudioLowPassFilter>();
-            lowPass.cutoffFrequency = lowPassHz;
+            lowPass.cutoffFrequency = lowPassCutoffHz;
         }
 
         private void OnDestroy() => Services.Unregister(this);
@@ -155,7 +155,7 @@ namespace TheWayOut.Jack.Barks
             if (line.voiceClip != null)
             {
                 voice.clip = line.voiceClip;
-                voice.volume = volume * TheWayBack.Settings.GameSettings.VoiceVolume; // Voice slider in Settings
+                voice.volume = barkVolume * TheWayBack.Settings.GameSettings.VoiceVolume; // Voice slider in Settings
                 voice.Play();
             }
 
