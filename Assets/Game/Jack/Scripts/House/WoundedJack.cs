@@ -16,6 +16,7 @@ namespace TheWayOut.Jack.House
         public static WoundedJack Instance { get; private set; }
 
         private const float LimpSpeedScale = 0.5f;
+        private const float BodyBack = 0.14f;   // body stands a little behind the camera so the chest never touches the lens
         private FirstPersonController _fpc;
         private Camera _cam;
         private bool _free;
@@ -130,7 +131,7 @@ namespace TheWayOut.Jack.House
             {
                 Vector3 fwd = _fpc.transform.forward;
                 _legs.rotation = Quaternion.Euler(0f, _fpc.transform.eulerAngles.y, 0f);
-                _legs.position = _fpc.transform.position - fwd * 0.07f;
+                _legs.position = _fpc.transform.position - fwd * BodyBack;
                 // The bad leg swings short, the good one normally.
                 Swing(_legL, _legLRest, Mathf.Sin(_phase) * 14f * _walkAmount);
                 Swing(_legR, _legRRest, -Mathf.Sin(_phase) * 30f * _walkAmount);
@@ -164,16 +165,20 @@ namespace TheWayOut.Jack.House
                 for (int i = 0; i < arr.Length; i++) arr[i] = m;
                 r.sharedMaterials = arr;
             }
-            // Only legs and feet show: the spine and everything above it (torso, arms, head) is scaled to nothing.
-            bool cut = false;
+            // The whole body stays (chest, belly, legs, feet, so looking down never shows a hole); only the neck and head are
+            // scaled to nothing so the camera never ends up inside the head.
+            Transform neck = null, head = null;
             foreach (var t in go.GetComponentsInChildren<Transform>(true))
             {
                 string n = t.name.ToLowerInvariant();
-                if (!cut && (n == "spine_01" || n == "spine01" || n == "spine")) { t.localScale = Vector3.zero; cut = true; }
+                if (neck == null && n.StartsWith("neck")) neck = t;
+                else if (head == null && n == "head") head = t;
                 else if (n == "thigh_l") _legL = t;
                 else if (n == "thigh_r") _legR = t;
             }
-            if (!cut) Debug.LogWarning("[WoundedJack] no spine bone found in the body model; the whole body will show.");
+            var cut = neck != null ? neck : head;
+            if (cut != null) cut.localScale = Vector3.zero;
+            else Debug.LogWarning("[WoundedJack] no neck/head bone found in the body model; the head will show.");
             if (_legL != null) _legLRest = _legL.localRotation;
             if (_legR != null) _legRRest = _legR.localRotation;
             float standing = _fpc.StandingHeight - 0.12f;   // eye height

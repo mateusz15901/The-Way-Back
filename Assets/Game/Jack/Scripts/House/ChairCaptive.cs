@@ -28,6 +28,7 @@ namespace TheWayOut.Jack.House
         private AudioSource _sfx;
         private float _progress, _shake, _nextSound;
         private bool _active, _broken;
+        private Light _glow;
         private bool _pivActive;
         private Transform _piv;
         private Vector3 _pivPos, _eyeRest;
@@ -43,6 +44,13 @@ namespace TheWayOut.Jack.House
             var s = new GameObject("Sfx"); s.transform.SetParent(transform, false);
             _sfx = s.AddComponent<AudioSource>(); _sfx.spatialBlend = 0f; _sfx.playOnAwake = false;
             BuildChair();
+            // The cellar is pitch black; a little light from the stairwell so the player can see the room he is tied up in.
+            var lg = new GameObject("Cellar Glow");
+            lg.transform.SetParent(transform, false);
+            lg.transform.localPosition = new Vector3(0.3f, 2.1f, 1.2f);
+            var l = lg.AddComponent<Light>();
+            l.type = LightType.Point; l.range = 7f; l.intensity = 1.6f; l.color = new Color(1f, 0.82f, 0.6f); l.shadows = LightShadows.None;
+            _glow = l;
             if (_fpc != null)
             {
                 _fpc.Teleport(pos, yaw, 15f);
@@ -161,6 +169,7 @@ namespace TheWayOut.Jack.House
                 yield return null;
             }
             _pivActive = false;
+            if (_glow != null) Destroy(_glow.gameObject);
             _fpc.SetYawLimit(0f);
             _fpc.Teleport(_fpc.transform.position, _fpc.Yaw, pitch);   // clears the pivot rotation
             _fpc.SetCrouched(false);
