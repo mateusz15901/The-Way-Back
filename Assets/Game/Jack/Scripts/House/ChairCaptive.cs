@@ -1,0 +1,242 @@
+using System.Collections;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
+using TheWayBack.Core;
+using TheWayBack.Narrative;
+using TheWayBack.Player;
+
+namespace TheWayOut.Jack.House
+{
+    /// <summary>
+    /// Jack wakes tied to a wooden chair in the cellar (arms and legs bound). The player mashes E to struggle; the chair
+    /// strains, and when the struggle is enough it tips over and breaks. Jack's arms and legs are free of the chair, but
+    /// the rope stays on his wrists and ankles. Built from primitives at runtime (greybox); clips load from
+    /// <c>Resources/TheWayOut/Escape</c>. Created by <see cref="ChapterEscape"/>.
+    /// </summary>
+    public class ChairCaptive : MonoBehaviour
+    {
+        private const string Res = "TheWayOut/Escape/";
+        private const float PressGain = 0.065f, Decay = 0.12f, ToppleAt = 1f;
+
+        private FirstPersonController _fpc;
+        private Camera _cam;
+        private Transform _chair;
+        private readonly System.Collections.Generic.List<Transform> _parts = new System.Collections.Generic.List<Transform>();
+        private readonly System.Collections.Generic.List<Transform> _ropes = new System.Collections.Generic.List<Transform>();
+        private Material _wood, _rope;
+        private AudioSource _sfx;
+        private float _progress, _shake, _nextSound;
+        private bool _active, _broken;
+        private CanvasGroup _hud;
+        private Image _bar;
+
+        /// <summary>Builds the chair at the spot where Jack woke the first time and puts him in it.</summary>
+        public void Setup(Vector3 pos, float yaw, FirstPersonController fpc)
+        {
+            _fpc = fpc;
+            transform.SetPositionAndRotation(pos, Quaternion.Euler(0f, yaw, 0f));
+            var s = new GameObject("Sfx"); s.transform.SetParent(transform, false);
+            _sfx = s.AddComponent<AudioSource>(); _sfx.spatialBlend = 0f; _sfx.playOnAwake = false;
+            BuildChair();
+            if (_fpc != null)
+            {
+                _fpc.Teleport(pos, yaw, 15f);
+                _fpc.SetCrouched(true);
+                _fpc.SetMovementEnabled(false);
+                _fpc.SetYawLimit(65f);
+            }
+            _cam = Camera.main;
+        }
+
+        /// <summary>The player can start struggling.</summary>
+        public void Begin()
+        {
+            _active = true;
+            BuildHud();
+            var subs = Services.Get<ISubtitleDisplay>();
+            if (subs != null) { subs.Show("Jack", "My leg... I can't move my arms. They've tied me down.", Color.white); StartCoroutine(HideLater(5f)); }
+        }
+
+        private IEnumerator HideLater(float s) { yield return new WaitForSeconds(s); Services.Get<ISubtitleDisplay>()?.Hide(); }
+
+        private void Update()
+        {
+            if (!_active || _broken) return;
+            var kb = Keyboard.current;
+            if (kb != null && kb.eKey.wasPressedThisFrame)
+            {
+                _progress = Mathf.Min(1f, _progress + PressGain);
+                _shake = 1f;
+                if (Time.time >= _nextSound)
+                {
+                    _nextSound = Time.time + 0.22f;
+                    Play(Random.value < 0.5f ? "sfx_rope_rustle" : "sfx_chair_strain_0" + Random.Range(1, 4), 0.55f);
+                }
+            }
+            else _progress = Mathf.Max(0f, _progress - Decay * Time.deltaTime);
+
+            if (_bar != null) _bar.fillAmount = _progress;
+            if (_progress >= ToppleAt) { _broken = true; StartCoroutine(Topple()); }
+        }
+
+        private void LateUpdate()
+        {
+            if (!_active || _cam == null) return;
+            if (_fpc != null && !_broken) _fpc.SetCrouched(true);   // keep eyes at seated height
+            if (_broken) return;
+            _shake = Mathf.MoveTowards(_shake, 0f, Time.deltaTime * 4f);
+            float k = 0.5f + _progress * 3f;
+            float roll = Mathf.Sin(Time.time * 38f) * _shake * k;
+            _cam.transform.localRotation = Quaternion.Euler(0f, 0f, roll);
+            if (_chair != null) _chair.localRotation = Quaternion.Euler(0f, 0f, roll * 0.8f);
+        }
+
+        // ------------------------------------------------------------------ the fall
+
+        private IEnumerator Topple()
+        {
+            if (_hud != null) Destroy(_hud.gameObject);
+            Play("sfx_chair_strain_02", 0.7f);
+            // Over she goes: camera rolls sideways and drops.
+            Quaternion from = _cam.transform.localRotation, to = Quaternion.Euler(0f, 0f, 78f);
+            for (float t = 0f; t < 0.4f; t += Time.deltaTime)
+            {
+                float k = t / 0.4f; k *= k;
+                _cam.transform.localRotation = Quaternion.Slerp(from, to, k);
+                if (_chair != null) _chair.localRotation = Quaternion.Euler(0f, 0f, 78f * k);
+                yield return null;
+            }
+            Play("sfx_chair_break", 1f);
+            Play("sfx_body_fall", 0.8f);
+            BreakChair();
+            yield return new WaitForSeconds(1.6f);
+
+            // Up again: free of the chair, rope still on wrists and ankles.
+            for (float t = 0f; t < 1.4f; t += Time.deltaTime)
+            {
+                _cam.transform.localRotation = Quaternion.Slerp(to, Quaternion.identity, Mathf.SmoothStep(0f, 1f, t / 1.4f));
+                yield return null;
+            }
+            _cam.transform.localRotation = Quaternion.identity;
+            if (_fpc != null)
+            {
+                _fpc.SetYawLimit(0f);
+                _fpc.SetCrouched(false);
+                _fpc.SetMovementEnabled(true);
+            }
+            foreach (var r in _ropes) if (r != null) r.SetParent(_cam.transform, true);   // the rope goes where he goes
+            var story = Services.Get<StoryState>();
+            story?.SetFlag("ch01.freedFromChair");
+            var subs = Services.Get<ISubtitleDisplay>();
+            if (subs != null) { subs.Show("Jack", "The chair's gone. The rope's still on me.", Color.white); StartCoroutine(HideLater(4.5f)); }
+        }
+
+        private void BreakChair()
+        {
+            foreach (var p in _parts)
+            {
+                if (p == null) continue;
+                p.SetParent(null, true);
+                var rb = p.gameObject.AddComponent<Rigidbody>();
+                rb.mass = 1.5f;
+                rb.AddExplosionForce(2.2f, transform.position + Vector3.up * 0.3f, 1.5f, 0.4f, ForceMode.Impulse);
+                Destroy(p.gameObject, 45f);
+            }
+            _parts.Clear();
+        }
+
+        private void Play(string clip, float vol)
+        {
+            var c = Resources.Load<AudioClip>(Res + clip);
+            if (c != null && _sfx != null) _sfx.PlayOneShot(c, vol * TheWayBack.Settings.GameSettings.SfxVolume);
+        }
+
+        // ------------------------------------------------------------------ the chair (greybox)
+
+        private Transform Box(string name, Vector3 local, Vector3 size, Material m, bool part = true, PrimitiveType type = PrimitiveType.Cube)
+        {
+            var go = GameObject.CreatePrimitive(type);
+            go.name = name;
+            Destroy(go.GetComponent<Collider>());
+            if (part) go.AddComponent<BoxCollider>();
+            var t = go.transform;
+            t.SetParent(_chair, false);
+            t.localPosition = local; t.localScale = size;
+            go.GetComponent<Renderer>().sharedMaterial = m;
+            if (part) _parts.Add(t); else _ropes.Add(t);
+            return t;
+        }
+
+        private Material Mat(Color c)
+        {
+            var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            var m = new Material(shader) { color = c };
+            if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
+            if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.1f);
+            return m;
+        }
+
+        private void BuildChair()
+        {
+            _wood = Mat(new Color(0.22f, 0.15f, 0.09f));
+            _rope = Mat(new Color(0.42f, 0.33f, 0.2f));
+            _chair = new GameObject("Chair").transform;
+            _chair.SetParent(transform, false);
+            _chair.localPosition = Vector3.zero;
+
+            // Seat sits under Jack; he faces +Z in chair space. Seat 0.45 m high, back behind him.
+            Box("Seat", new Vector3(0f, 0.45f, -0.05f), new Vector3(0.46f, 0.05f, 0.46f), _wood);
+            Box("Back", new Vector3(0f, 0.85f, -0.3f), new Vector3(0.46f, 0.7f, 0.04f), _wood);
+            foreach (var (x, z) in new[] { (-0.2f, -0.25f), (0.2f, -0.25f), (-0.2f, 0.17f), (0.2f, 0.17f) })
+                Box("Leg", new Vector3(x, 0.22f, z), new Vector3(0.05f, 0.44f, 0.05f), _wood);
+            Box("Arm L", new Vector3(-0.26f, 0.68f, -0.06f), new Vector3(0.05f, 0.04f, 0.4f), _wood);
+            Box("Arm R", new Vector3(0.26f, 0.68f, -0.06f), new Vector3(0.05f, 0.04f, 0.4f), _wood);
+
+            // Rope round each wrist (on the arms) and ankle (on the front legs). Flat rings, not parts of the chair.
+            foreach (var x in new[] { -0.26f, 0.26f })
+                Box("Wrist rope", new Vector3(x, 0.71f, 0.08f), new Vector3(0.09f, 0.03f, 0.09f), _rope, false, PrimitiveType.Cylinder);
+            foreach (var x in new[] { -0.2f, 0.2f })
+                Box("Ankle rope", new Vector3(x, 0.14f, 0.17f), new Vector3(0.09f, 0.04f, 0.09f), _rope, false, PrimitiveType.Cylinder);
+            // Rope across the lap.
+            Box("Lap rope", new Vector3(0f, 0.5f, 0.0f), new Vector3(0.5f, 0.025f, 0.05f), _rope, false);
+        }
+
+        // ------------------------------------------------------------------ prompt
+
+        private void BuildHud()
+        {
+            var go = new GameObject("Struggle HUD", typeof(Canvas), typeof(CanvasGroup));
+            go.transform.SetParent(transform, false);
+            go.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
+            _hud = go.GetComponent<CanvasGroup>();
+            _hud.blocksRaycasts = false;
+
+            var label = new GameObject("Label", typeof(RectTransform), typeof(Text));
+            label.transform.SetParent(go.transform, false);
+            var lr = (RectTransform)label.transform;
+            lr.anchorMin = lr.anchorMax = new Vector2(0.5f, 0.18f); lr.sizeDelta = new Vector2(700f, 50f);
+            var text = label.GetComponent<Text>();
+            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            text.text = "Mash  [E]  to struggle";
+            text.fontSize = 30; text.alignment = TextAnchor.MiddleCenter; text.color = new Color(0.9f, 0.9f, 0.88f);
+
+            var back = new GameObject("Bar Back", typeof(RectTransform), typeof(Image));
+            back.transform.SetParent(go.transform, false);
+            var br = (RectTransform)back.transform;
+            br.anchorMin = br.anchorMax = new Vector2(0.5f, 0.13f); br.sizeDelta = new Vector2(360f, 8f);
+            back.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.55f);
+
+            var fill = new GameObject("Bar", typeof(RectTransform), typeof(Image));
+            fill.transform.SetParent(back.transform, false);
+            var fr = (RectTransform)fill.transform;
+            fr.anchorMin = Vector2.zero; fr.anchorMax = Vector2.one; fr.offsetMin = fr.offsetMax = Vector2.zero;
+            _bar = fill.GetComponent<Image>();
+            _bar.color = new Color(0.8f, 0.78f, 0.7f);
+            _bar.type = Image.Type.Filled; _bar.fillMethod = Image.FillMethod.Horizontal; _bar.fillAmount = 0f;
+            // A filled Image needs a sprite to fill; use a white 1x1.
+            var tex = Texture2D.whiteTexture;
+            _bar.sprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f));
+        }
+    }
+}
