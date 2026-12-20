@@ -17,7 +17,7 @@ namespace TheWayOut.Jack.House
     public class ChairCaptive : MonoBehaviour
     {
         private const string Res = "TheWayOut/Escape/";
-        private const float SeatBodyZ = -0.12f;   // body root (under the pelvis) in chair space: just behind the eyes, over the seat
+        private const float SeatBodyZ = -0.27f;   // body root (under the pelvis) in chair space: just behind the eyes, over the seat
         private const float PressGain = 0.065f, Decay = 0.12f, ToppleAt = 1f;
 
         private FirstPersonController _fpc;

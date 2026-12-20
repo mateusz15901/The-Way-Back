@@ -18,7 +18,8 @@ namespace TheWayOut.Jack.House
         private const float LimpSpeedScale = 0.5f;
         private const float CrouchBodyBack = 0.5f;   // crouched, the camera is far below standing eye height: the body stands further back so its chest is not in the picture
         private float _crouchBlend;
-        private const float BodyBack = 0.28f;   // body stands a little behind the camera so the chest never touches the lens
+        private const float BodyBack = 0.28f;   // fallback when the head bone is not found
+        private const float HeadBack = 0.14f;   // the head bone sits this far behind the camera   // body stands a little behind the camera so the chest never touches the lens
         private FirstPersonController _fpc;
         private Camera _cam;
         private bool _wounded, _free, _bodyOn;
@@ -171,7 +172,17 @@ namespace TheWayOut.Jack.House
             {
                 _legs.rotation = Quaternion.Euler(0f, _fpc.transform.eulerAngles.y, 0f);
                 _crouchBlend = Mathf.MoveTowards(_crouchBlend, _fpc.IsCrouching ? 1f : 0f, 4f * Time.deltaTime);
-                _legs.position = _fpc.transform.position - _fpc.transform.forward * Mathf.Lerp(BodyBack, CrouchBodyBack, _crouchBlend);
+                float back = Mathf.Lerp(BodyBack, CrouchBodyBack, _crouchBlend);
+                _legs.position = _fpc.transform.position - _fpc.transform.forward * back;
+                // Line the body up by its head: the head bone sits a little behind the camera (more when crouched), whatever the clip does with the
+                // torso, so the camera is on the head and the chest never fills the view.
+                var head = _anim != null ? _anim.Head : null;
+                if (head != null && _cam != null)
+                {
+                    Vector3 off = head.position - _cam.transform.position; off.y = 0f;
+                    Vector3 want = -_fpc.transform.forward * Mathf.Lerp(HeadBack, CrouchBodyBack * 0.8f, _crouchBlend);
+                    _legs.position -= off - want;
+                }
                 if (_anim == null) AnimateLegs();
             }
             if (!Limping || _cam == null) return;
@@ -179,8 +190,8 @@ namespace TheWayOut.Jack.House
             if (!_haveRest) { _restY = t.localPosition.y; _haveRest = true; }
             // Limp: weight drops onto the good leg, the head dips and rolls towards the bad side with each double step.
             float s = Mathf.Sin(_phase);
-            float dip = (s > 0f ? s * 0.07f : s * 0.02f) * _walkAmount;
-            float roll = s * 2.2f * _walkAmount;
+            float dip = (s > 0f ? s * 0.03f : s * 0.01f) * _walkAmount;
+            float roll = s * 0.9f * _walkAmount;
             var lp = t.localPosition; lp.y = _restY - Mathf.Abs(dip); t.localPosition = lp;
             t.localRotation = Quaternion.Euler(0f, 0f, roll);
         }

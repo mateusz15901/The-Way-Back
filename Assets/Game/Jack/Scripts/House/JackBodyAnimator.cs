@@ -33,6 +33,11 @@ namespace TheWayOut.Jack.House
         private Transform _neck;
         private PlayableGraph _graph;
         private AnimationMixerPlayable _mixer;
+        private AnimationLayerMixerPlayable _layers;
+        private AnimationClipPlayable _upperClip;   // breathing idle, played on the upper body only while limping so the torso stays steady
+        private const float LimpStrength = 0.6f;    // share of the injured clip in the legs; the rest is the normal stride, so the limp is gentle
+        /// <summary>The head bone, for lining the body up under the camera.</summary>
+        public Transform Head { get; private set; }
         private AnimationClipPlayable[] _clips;
         private float[] _length, _weight;
         private float _phase, _idlePhase, _seatPhase, _armBlend;
@@ -89,7 +94,24 @@ namespace TheWayOut.Jack.House
             _graph.SetTimeUpdateMode(DirectorUpdateMode.GameTime);
             var output = AnimationPlayableOutput.Create(_graph, "Jack Body", animator);
             _mixer = AnimationMixerPlayable.Create(_graph, clips.Length);
-            output.SetSourcePlayable(_mixer);
+            _layers = AnimationLayerMixerPlayable.Create(_graph, 2);
+            output.SetSourcePlayable(_layers);
+            _graph.Connect(_mixer, 0, _layers, 0);
+            _layers.SetInputWeight(0, 1f);
+            _upperClip = AnimationClipPlayable.Create(_graph, clips[(int)Gait.Idle]);
+            _upperClip.SetSpeed(0.0);
+            _graph.Connect(_upperClip, 0, _layers, 1);
+            _layers.SetInputWeight(1, 0f);
+            var mask = new AvatarMask();
+            foreach (AvatarMaskBodyPart part in System.Enum.GetValues(typeof(AvatarMaskBodyPart)))
+            {
+                if (part == AvatarMaskBodyPart.LastBodyPart) continue;
+                bool upper = part == AvatarMaskBodyPart.Body || part == AvatarMaskBodyPart.Head || part == AvatarMaskBodyPart.LeftArm || part == AvatarMaskBodyPart.RightArm
+                          || part == AvatarMaskBodyPart.LeftFingers || part == AvatarMaskBodyPart.RightFingers;
+                mask.SetHumanoidBodyPartActive(part, upper);
+            }
+            _layers.SetLayerMaskFromAvatarMask(1, mask);
+            Head = animator.GetBoneTransform(HumanBodyBones.Head);
             _clips = new AnimationClipPlayable[clips.Length];
             _length = new float[clips.Length]; _weight = new float[clips.Length];
             for (int i = 0; i < clips.Length; i++)
@@ -129,15 +151,28 @@ namespace TheWayOut.Jack.House
 
             bool moving = speed > (_wasMoving ? 0.15f : 0.3f);
             _wasMoving = moving;
-            int target = _seated ? (int)Gait.Seated : !moving ? (int)Gait.Idle : (int)Pick();
+            Gait gait = _seated ? Gait.Seated : !moving ? Gait.Idle : Pick();
+            var want = new float[_weight.Length];
+            want[(int)gait] = 1f;
+            bool limp = !_seated && moving && _limping != null && _limping() && !_fpc.IsCrouching;
+            if (limp)
+            {
+                // Gentle limp: mostly the normal stride with the injured clip mixed in.
+                int injured = gait == Gait.Run ? (int)Gait.InjuredRun : (int)Gait.InjuredWalk;
+                want[(int)gait] = 1f - LimpStrength; want[injured] = LimpStrength;
+            }
             float step = BlendPerSecond * Time.deltaTime;
             float sum = 0f;
             for (int i = 0; i < _weight.Length; i++)
             {
-                _weight[i] = Mathf.MoveTowards(_weight[i], i == target ? 1f : 0f, step);
+                _weight[i] = Mathf.MoveTowards(_weight[i], want[i], step);
                 sum += _weight[i];
             }
-            if (sum < 0.001f) { _weight[target] = 1f; sum = 1f; }
+            if (sum < 0.001f) { _weight[(int)gait] = 1f; sum = 1f; }
+            // Upper body: while any injured clip is playing, the torso, head and arms come from the steady breathing idle instead.
+            float limpAmount = Mathf.Clamp01((_weight[(int)Gait.InjuredWalk] + _weight[(int)Gait.InjuredRun]) / sum / LimpStrength);
+            _layers.SetInputWeight(1, limpAmount);
+            _upperClip.SetTime(_idlePhase * _length[(int)Gait.Idle]);
 
             // Stride rate: blend of the active gaits' (speed / reference speed) / clip length.
             float moveW = 0f, rate = 0f;
