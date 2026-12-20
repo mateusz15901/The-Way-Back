@@ -15,6 +15,7 @@ namespace TheWayOut.Jack.House
         [Tooltip("Degrees of wheel turn per degree per second of the van's own turning.")]
         [SerializeField] private float steerPerYawRate = 0.6f;
 
+        private Transform _ref;     // what moves: the parent if there is one (the body may be tilted by a suspension), else this
         private Transform[] _wheels;
         private bool[] _front;
         private float[] _spin;
@@ -24,6 +25,7 @@ namespace TheWayOut.Jack.House
 
         private void Awake()
         {
+            _ref = transform.parent != null ? transform.parent : transform;
             var list = new System.Collections.Generic.List<Transform>();
             var front = new System.Collections.Generic.List<bool>();
             foreach (var t in GetComponentsInChildren<Transform>(true))
@@ -35,8 +37,9 @@ namespace TheWayOut.Jack.House
 
         private void OnEnable()
         {
-            _lastPos = transform.position;
-            _lastYaw = transform.eulerAngles.y;
+            _ref = transform.parent != null ? transform.parent : transform;
+            _lastPos = _ref.position;
+            _lastYaw = _ref.eulerAngles.y;
             _steer = 0f;
         }
 
@@ -45,11 +48,11 @@ namespace TheWayOut.Jack.House
             float dt = Time.deltaTime;
             if (dt <= 0f || _wheels == null) return;
 
-            Vector3 delta = transform.position - _lastPos;
-            float signed = Vector3.Dot(delta, transform.forward);       // negative when reversing
-            _lastPos = transform.position;
+            Vector3 delta = _ref.position - _lastPos;
+            float signed = Vector3.Dot(delta, _ref.forward);       // negative when reversing
+            _lastPos = _ref.position;
 
-            float yaw = transform.eulerAngles.y;
+            float yaw = _ref.eulerAngles.y;
             float yawRate = Mathf.DeltaAngle(_lastYaw, yaw) / dt;
             _lastYaw = yaw;
             float target = Mathf.Clamp(yawRate * steerPerYawRate, -maxSteer, maxSteer);
