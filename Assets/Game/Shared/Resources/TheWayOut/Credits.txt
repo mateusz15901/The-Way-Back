@@ -19,4 +19,11 @@ Modified: 6 s section, looped, high-passed
 
 
 
+"Simple european Compact van" by MaG80
+https://sketchfab.com/3d-models/simple-european-compact-van-794dd0d59d7d4eae9a15a87802546619
+Licensed under CC BY 4.0 (creativecommons.org/licenses/by/4.0)
+Modified: rescaled, doors separated, interior and cargo area added, grille texture removed
+
+
+
 Thank you for playing.

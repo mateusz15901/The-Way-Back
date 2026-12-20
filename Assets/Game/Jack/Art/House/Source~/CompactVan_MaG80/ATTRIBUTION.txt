@@ -1,0 +1,4 @@
+"Simple european Compact van" by MaG80
+https://sketchfab.com/3d-models/simple-european-compact-van-794dd0d59d7d4eae9a15a87802546619
+Licensed under CC Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/)
+Original FBX as downloaded (YeoangV.fbx). The textures/ folder of the download was not kept: its only texture (grill_0.jpeg) carries a stock-agency watermark.
