@@ -23,6 +23,8 @@ namespace TheWayBack.EditorTools
     public static class ThirdPartyArt
     {
         public const string Root = "Assets/Game/Shared/Art/ThirdParty/PolyHaven";
+        /// <summary>AmbientCG (CC0) sets, same layout as <see cref="Root"/>; a Surface with <c>ambient</c> set reads from here.</summary>
+        public const string AmbientRoot = "Assets/Game/Shared/Art/ThirdParty/AmbientCG";
         public const string WorldUvFolder = ProjectPaths.Root + "/Art/Generated/WorldUV";
 
         /// <summary>One material and the texture set it gets.</summary>
@@ -35,6 +37,8 @@ namespace TheWayBack.EditorTools
             public Color tint = Color.white;
             public float normalScale = 1f;
             public bool foliage;
+            /// <summary>True: the set lives under <see cref="AmbientRoot"/> instead of <see cref="Root"/>.</summary>
+            public bool ambient;
         }
 
         private static readonly Surface[] Surfaces =
@@ -50,7 +54,7 @@ namespace TheWayBack.EditorTools
             new Surface { material = "M_Fern", set = "Foliage/FernFrond", foliage = true },
             new Surface { material = "M_GrassBlades", set = "Foliage/GrassTuft", foliage = true, tint = new Color(0.85f, 0.85f, 0.8f) },
             // Interiors (greybox cubes get world UVs: 1 unit = 1 m).
-            new Surface { material = "M_FloorTiles", set = "Surfaces/floor_tiles_08", tiling = 0.5f, tint = new Color(0.95f, 0.96f, 0.95f) },
+            new Surface { material = "M_FloorTiles", set = "Surfaces/tiles_107", ambient = true, tiling = 0.5f, tint = new Color(0.86f, 0.89f, 0.9f) },
             new Surface { material = "M_HospitalWall", set = "Surfaces/white_plaster_02", tiling = 0.4f, tint = new Color(0.92f, 0.97f, 0.95f) },
             new Surface { material = "M_Concrete", set = "Surfaces/concrete_floor_worn_001", tiling = 0.4f },
             new Surface { material = "M_Wallpaper", set = "Surfaces/beige_wall_001", tiling = 0.5f },
@@ -63,6 +67,10 @@ namespace TheWayBack.EditorTools
             new Surface { material = "M_Uniform_Police", set = "Surfaces/terlenka", tiling = 6f, tint = new Color(0.1f, 0.115f, 0.16f) },
             new Surface { material = "M_Uniform_Medical", set = "Surfaces/stretch_poplin", tiling = 6f, tint = new Color(0.32f, 0.52f, 0.42f) },
             new Surface { material = "M_Uniform_Paramedic", set = "Surfaces/stretch_poplin", tiling = 6f, tint = new Color(0.13f, 0.4f, 0.2f) },
+            // AmbientCG (CC0): the generic props that were flat colour.
+            new Surface { material = "M_Metal", set = "Surfaces/metal_063", ambient = true, tiling = 1f },
+            new Surface { material = "M_Plastic", set = "Surfaces/plastic_006", ambient = true, tiling = 2f },
+            new Surface { material = "M_Paper", set = "Surfaces/paper_001", ambient = true, tiling = 3f },
             new Surface { material = "M_Mattress", set = "Surfaces/rough_linen", tiling = 2f, tint = new Color(0.72f, 0.65f, 0.55f) },
             new Surface { material = "M_Bedding", set = "Surfaces/cotton_jersey", tiling = 1.5f, tint = new Color(1.25f, 1.25f, 1.3f) },
         };
@@ -83,7 +91,7 @@ namespace TheWayBack.EditorTools
             {
                 var material = PlaceholderArtGenerator.Load(s.material);
                 if (material == null) continue;
-                string folder = $"{Root}/{s.set}";
+                string folder = $"{(s.ambient ? AmbientRoot : Root)}/{s.set}";
                 string name = System.IO.Path.GetFileName(s.set);
                 var baseMap = LoadTexture($"{folder}/{name}_BaseColor");
                 if (baseMap == null) continue;

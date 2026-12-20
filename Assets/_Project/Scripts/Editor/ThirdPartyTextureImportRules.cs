@@ -11,11 +11,11 @@ namespace TheWayBack.EditorTools
     public class ThirdPartyTextureImportRules : AssetPostprocessor
     {
         // Bump when the rules change so the textures are reimported with them.
-        public override uint GetVersion() => 1;
+        public override uint GetVersion() => 2;
 
         private void OnPreprocessTexture()
         {
-            if (!assetPath.StartsWith(ThirdPartyArt.Root + "/")) return;
+            if (!assetPath.StartsWith(ThirdPartyArt.Root + "/") && !assetPath.StartsWith(ThirdPartyArt.AmbientRoot + "/")) return;
             var importer = (TextureImporter)assetImporter;
             string file = System.IO.Path.GetFileNameWithoutExtension(assetPath);
             bool foliage = assetPath.Contains("/Foliage/");
