@@ -46,7 +46,9 @@ namespace TheWayOut.Jack.Survival
         {
             public GameObject Arm;
             public HandRig Rig;
-            public Transform Sleeve;
+            public Transform Sleeve;      // forearm sleeve (elbow to just behind the bare wrist)
+            public Transform Upper;       // upper arm (shoulder to elbow)
+            public Transform Elbow;       // round joint where the two meet
             public float Sign;
         }
 
@@ -86,15 +88,22 @@ namespace TheWayOut.Jack.Survival
             var h = new Hand { Arm = arm, Sign = sign };
             h.Rig = HandRig.Attach(arm, rigSide);
             h.Rig?.SetPose("relaxed", true);
-            var cyl = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            Destroy(cyl.GetComponent<Collider>());
-            cyl.name = "Sleeve";
-            cyl.transform.SetParent(_cam.transform, false);
-            var r = cyl.GetComponent<Renderer>();
-            r.sharedMaterial = ArmAssets.ClothMat(); r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            h.Sleeve = cyl.transform;
+            h.Sleeve = Limb("Sleeve", PrimitiveType.Cylinder);
+            h.Upper = Limb("Upper Arm", PrimitiveType.Cylinder);
+            h.Elbow = Limb("Elbow", PrimitiveType.Sphere);
             Show(h, false);
             return h;
+        }
+
+        private Transform Limb(string name, PrimitiveType type)
+        {
+            var g = GameObject.CreatePrimitive(type);
+            Destroy(g.GetComponent<Collider>());
+            g.name = name;
+            g.transform.SetParent(_cam.transform, false);
+            var r = g.GetComponent<Renderer>();
+            r.sharedMaterial = ArmAssets.ClothMat(); r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false;
+            return g.transform;
         }
 
         private static void Dispose(Hand h)
@@ -102,6 +111,8 @@ namespace TheWayOut.Jack.Survival
             if (h == null) return;
             if (h.Arm != null) Destroy(h.Arm);
             if (h.Sleeve != null) Destroy(h.Sleeve.gameObject);
+            if (h.Upper != null) Destroy(h.Upper.gameObject);
+            if (h.Elbow != null) Destroy(h.Elbow.gameObject);
         }
 
         private static void Show(Hand h, bool on)
@@ -109,21 +120,54 @@ namespace TheWayOut.Jack.Survival
             if (h == null) return;
             if (h.Arm != null) h.Arm.SetActive(on);
             if (h.Sleeve != null) h.Sleeve.gameObject.SetActive(on);
+            if (h.Upper != null) h.Upper.gameObject.SetActive(on);
+            if (h.Elbow != null) h.Elbow.gameObject.SetActive(on);
         }
 
-        /// <summary>Puts a hand in camera space: wrist, the way the fingers point, the way the back of the hand faces; the sleeve runs on to the shoulder.</summary>
+        // The arm is a real two-bone chain with fixed lengths, hung from a shoulder that sits beside and below the eyes, a little behind them.
+        // The elbow is solved so it bends down and out like a real one. Nothing stretches: a target beyond reach pulls the shoulder along (the body leans in).
+        private const float UpperLen = 0.30f, ForeLen = 0.27f;       // shoulder to elbow, elbow to wrist (the bare forearm mesh is the last 0.2 m of it)
+        private const float BareForearm = 0.2f;
+        private static Vector3 Shoulder(float sign) => new Vector3(0.2f * sign, -0.24f, -0.1f);
+        private static Vector3 RestWrist(float sign) => new Vector3(0.2f * sign, -0.5f, 0.1f);   // arm hanging at his side, below the view
+
+        /// <summary>
+        /// Puts a hand in camera space: wrist, the way the fingers point, the way the back of the hand faces. The sleeve is laid from the shoulder
+        /// through a solved elbow to the wrist, so the arm always grows out of the body.
+        /// </summary>
         private void Place(Hand h, Vector3 wrist, Vector3 fingers, Vector3 back)
         {
-            ArmAssets.PlaceArm(h.Arm, wrist, fingers.normalized, back);
-            Vector3 shoulder = new Vector3(0.2f * h.Sign, -0.25f, 0f);
-            Vector3 dir = (wrist - shoulder).normalized;
-            Vector3 a = wrist - fingers.normalized * 0.2f, b = shoulder - dir * 0.3f;
+            Vector3 shoulder = Shoulder(h.Sign);
+            Vector3 toW = wrist - shoulder;
+            float d = toW.magnitude;
+            float max = (UpperLen + ForeLen) * 0.985f;
+            if (d > max) { shoulder += toW / d * (d - max); toW = wrist - shoulder; d = max; }   // out of reach: the shoulder follows, the arm keeps its length
+            d = Mathf.Max(d, 0.14f);
+            Vector3 dir = toW.sqrMagnitude > 1e-6f ? toW.normalized : Vector3.forward;
+            float a = (UpperLen * UpperLen - ForeLen * ForeLen + d * d) / (2f * d);
+            float hgt = Mathf.Sqrt(Mathf.Max(0f, UpperLen * UpperLen - a * a));
+            Vector3 pole = new Vector3(0.55f * h.Sign, -1f, -0.5f);                              // elbow points down, out and back
+            Vector3 perp = Vector3.ProjectOnPlane(pole, dir);
+            perp = perp.sqrMagnitude > 1e-6f ? perp.normalized : Vector3.down;
+            Vector3 elbow = shoulder + dir * a + perp * hgt;
+            Vector3 fore = (wrist - elbow).normalized;
+
+            ArmAssets.PlaceArm(h.Arm, wrist, Vector3.Slerp(fingers.normalized, fore, 0.5f).normalized, back);
+
+            Segment(h.Upper, shoulder - (elbow - shoulder).normalized * 0.06f, elbow, 0.125f);
+            Segment(h.Sleeve, elbow, wrist - fore * BareForearm, 0.104f);
+            h.Elbow.localPosition = elbow;
+            h.Elbow.localScale = Vector3.one * 0.118f;
+        }
+
+        private static void Segment(Transform t, Vector3 a, Vector3 b, float diameter)
+        {
             Vector3 d = b - a;
             float len = d.magnitude;
             if (len < 0.001f) return;
-            h.Sleeve.localPosition = (a + b) * 0.5f;
-            h.Sleeve.localRotation = Quaternion.FromToRotation(Vector3.up, d / len);
-            h.Sleeve.localScale = new Vector3(0.104f, len * 0.5f, 0.104f);
+            t.localPosition = (a + b) * 0.5f;
+            t.localRotation = Quaternion.FromToRotation(Vector3.up, d / len);
+            t.localScale = new Vector3(diameter, len * 0.5f, diameter);
         }
 
         private static float Smooth(float t) { t = Mathf.Clamp01(t); return t * t * (3f - 2f * t); }
@@ -256,7 +300,28 @@ namespace TheWayOut.Jack.Survival
             _busy = false;
         }
 
-        // ------------------------------------------------------------------ pickup: reach, grab, lift off, pocket
+        // ------------------------------------------------------------------ pickup: step in, reach, grab, lift off, pocket
+
+        /// <summary>
+        /// If the item is further than an arm can reach, Jack steps up to it first (through his CharacterController, so walls still stop him)
+        /// instead of the arm stretching out to it.
+        /// </summary>
+        private IEnumerator StepToward(Vector3 target, float seconds)
+        {
+            var fpc = FindFirstObjectByType<FirstPersonController>();
+            var cc = fpc != null ? fpc.GetComponent<CharacterController>() : null;
+            if (cc == null || !cc.enabled) yield break;
+            Vector3 flat = target - _cam.transform.position; flat.y = 0f;
+            const float Comfortable = 0.7f, Stop = 0.55f;
+            if (flat.magnitude <= Comfortable) yield break;
+            Vector3 move = flat.normalized * Mathf.Min(flat.magnitude - Stop, 1.6f);
+            for (float t = 0f; t < seconds; t += Time.unscaledDeltaTime)
+            {
+                float k = Smooth((t + Time.unscaledDeltaTime) / seconds) - Smooth(t / seconds);
+                cc.Move(move * k);
+                yield return null;
+            }
+        }
 
         private bool StartPickup(string itemId, GameObject visual, Action done)
         {
@@ -270,6 +335,7 @@ namespace TheWayOut.Jack.Survival
             _busy = true;
             Lock();
             var hand = _right;
+            yield return StepToward(CentreOf(visual), 0.35f);
             yield return Dip(CentreOf(visual), 0.35f);
             Show(hand, true);
             hand.Rig?.SetPose("relaxed", true);
@@ -281,14 +347,15 @@ namespace TheWayOut.Jack.Survival
 
             Vector3 p = ct.InverseTransformPoint(centreW);
             if (p.z < 0.3f) p.z = 0.3f;
-            Vector3 shoulder = new Vector3(0.2f, -0.25f, 0f);
+            Vector3 shoulder = Shoulder(1f);
             Vector3 reachDir = (p - shoulder).normalized;
             const float Palm = 0.09f;                                       // wrist to the middle of the closed hand
             Vector3 upCam = ct.InverseTransformDirection(Vector3.up);
             Vector3 lifted = p + upCam * 0.06f;                              // up and off whatever it hangs or lies on
             Vector3 pulled = new Vector3(0.06f, -0.1f, 0.34f);              // brought in close
-            Vector3 pocket = new Vector3(0.22f, -0.42f, 0.12f);             // down towards the pocket, out of the view
-            Vector3 start = shoulder + reachDir * 0.2f + new Vector3(0.1f, -0.15f, 0f);
+            Vector3 pocket = RestWrist(1f) + new Vector3(0f, 0.05f, 0.05f);  // back down at his side, out of the view
+            Vector3 start = pocket;                                          // the hand comes up from his side, not out of thin air
+            Vector3 restFingers = new Vector3(0.1f, -0.5f, 0.85f).normalized;
 
             const float reach = 0.45f, close = 0.15f, lift = 0.22f, pull = 0.3f, tuck = 0.4f;
             float total = reach + close + lift + pull + tuck;
@@ -298,12 +365,18 @@ namespace TheWayOut.Jack.Survival
                 if (visual == null) break;
                 float u = t;
                 Vector3 hold;      // the middle of the closed hand
-                if (u < reach) hold = Vector3.Lerp(start, p, Smooth(u / reach));
+                if (u < reach)
+                {
+                    float k = Smooth(u / reach);
+                    hold = Vector3.Lerp(start, p, k) + Vector3.up * (0.05f * Mathf.Sin(k * Mathf.PI));   // a slight arc, the hand rises then settles on the item
+                }
                 else if (u < reach + close) { hold = p; if (hand.Rig != null) hand.Rig.SetPose("grip_torch"); }
                 else if (u < reach + close + lift) hold = Vector3.Lerp(p, lifted, Smooth((u - reach - close) / lift));
                 else if (u < reach + close + lift + pull) hold = Vector3.Lerp(lifted, pulled, Smooth((u - reach - close - lift) / pull));
                 else hold = Vector3.Lerp(pulled, pocket, Smooth((u - reach - close - lift - pull) / tuck));
-                Vector3 fingers = Vector3.Slerp(reachDir, new Vector3(-0.3f, 0.35f, 0.88f).normalized, Smooth((u - reach - close) / (lift + pull)));
+                Vector3 fingers = u < reach
+                    ? Vector3.Slerp(restFingers, reachDir, Smooth(u / reach))
+                    : Vector3.Slerp(reachDir, new Vector3(-0.3f, 0.35f, 0.88f).normalized, Smooth((u - reach - close) / (lift + pull)));
                 Place(hand, hold - fingers * Palm, fingers, Vector3.up);
                 if (u >= reach + close)
                 {
