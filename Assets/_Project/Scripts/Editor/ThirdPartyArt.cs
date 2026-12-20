@@ -58,6 +58,12 @@ namespace TheWayBack.EditorTools
             new Surface { material = "M_WoodDark", set = "Surfaces/dark_wooden_planks", tiling = 0.6f },
             new Surface { material = "M_Fabric", set = "Surfaces/poly_wool_herringbone", tiling = 2f, tint = new Color(0.75f, 0.78f, 0.82f) },
             new Surface { material = "M_CarInterior", set = "Surfaces/poly_wool_herringbone", tiling = 3f, tint = new Color(0.32f, 0.32f, 0.34f) },
+            new Surface { material = "M_Grass", set = "Surfaces/grass_ground", tiling = 0.5f, tint = new Color(0.8f, 0.85f, 0.75f) },
+            // Uniform cloth: neutral grey weave, so the tint is the uniform colour (the plain materials were flat colour + a sine pattern).
+            new Surface { material = "M_Uniform_Police", set = "Surfaces/terlenka", tiling = 6f, tint = new Color(0.1f, 0.115f, 0.16f) },
+            new Surface { material = "M_Uniform_Medical", set = "Surfaces/stretch_poplin", tiling = 6f, tint = new Color(0.32f, 0.52f, 0.42f) },
+            new Surface { material = "M_Uniform_Paramedic", set = "Surfaces/stretch_poplin", tiling = 6f, tint = new Color(0.13f, 0.4f, 0.2f) },
+            new Surface { material = "M_Mattress", set = "Surfaces/rough_linen", tiling = 2f, tint = new Color(0.72f, 0.65f, 0.55f) },
             new Surface { material = "M_Bedding", set = "Surfaces/cotton_jersey", tiling = 1.5f, tint = new Color(1.25f, 1.25f, 1.3f) },
         };
 
