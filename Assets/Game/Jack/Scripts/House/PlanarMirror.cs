@@ -232,7 +232,7 @@ namespace TheWayOut.Jack.House
             foreach (var c in GetComponentsInChildren<Collider>(true)) Destroy(c);
         }
 
-        private static Material PickMaterial(string rendererName, Material[] mats)
+        public static Material PickMaterial(string rendererName, Material[] mats)
         {
             if (mats == null || mats.Length < 5) return null;
             if (rendererName.Contains("body")) return mats[0];

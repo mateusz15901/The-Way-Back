@@ -23,21 +23,25 @@ namespace TheWayOut.Jack.House
         private AudioClip[] _breaths, _grunts;
         private float _nextBreath, _phase, _walkAmount, _restY;
         private bool _haveRest, _lastStepBad;
+        private GameObject _bodyPrefab;
+        private Material[] _bodyMats;
         private Transform _legs, _legL, _legR;
+        private Quaternion _legLRest, _legRRest;
 
         /// <summary>Creates (once) and returns the wounded state for this player.</summary>
-        public static WoundedJack Ensure(FirstPersonController fpc)
+        public static WoundedJack Ensure(FirstPersonController fpc, GameObject bodyPrefab = null, Material[] bodyMaterials = null)
         {
             if (Instance != null) return Instance;
             var go = new GameObject("Wounded Jack");
             Instance = go.AddComponent<WoundedJack>();
-            Instance.Init(fpc);
+            Instance.Init(fpc, bodyPrefab, bodyMaterials);
             return Instance;
         }
 
-        private void Init(FirstPersonController fpc)
+        private void Init(FirstPersonController fpc, GameObject bodyPrefab, Material[] bodyMaterials)
         {
             _fpc = fpc;
+            _bodyPrefab = bodyPrefab; _bodyMats = bodyMaterials;
             _cam = Camera.main;
             _src = gameObject.AddComponent<AudioSource>(); _src.spatialBlend = 0f; _src.playOnAwake = false;
             _breaths = new[] { Breath(1.5f, 0.55f, 11), Breath(1.2f, 0.7f, 12), Breath(1.8f, 0.45f, 13), Hiss(0.9f, 14) };
@@ -51,7 +55,7 @@ namespace TheWayOut.Jack.House
         {
             _free = true;
             if (_fpc != null) _fpc.SpeedScale = LimpSpeedScale;
-            if (_legs == null && _fpc != null) BuildLegs();
+            if (_legs == null && _fpc != null && _bodyPrefab != null) BuildLegs();
         }
 
         /// <summary>A grunt of effort/pain, for example while struggling against the rope.</summary>
@@ -63,6 +67,7 @@ namespace TheWayOut.Jack.House
 
         private void OnDestroy()
         {
+            if (_legs != null) Destroy(_legs.gameObject);
             if (Instance == this) Instance = null;
             if (_fpc != null) _fpc.SpeedScale = 1f;
         }
@@ -121,64 +126,58 @@ namespace TheWayOut.Jack.House
             var lp = t.localPosition; lp.y = _restY - Mathf.Abs(dip); t.localPosition = lp;
             t.localRotation = Quaternion.Euler(0f, 0f, roll);
 
-            if (_legL != null)
+            if (_legs != null)
             {
-                _legL.localRotation = Quaternion.Euler(Mathf.Sin(_phase) * 14f * _walkAmount, 0f, 0f);    // bad leg: short swing
-                _legR.localRotation = Quaternion.Euler(-Mathf.Sin(_phase) * 30f * _walkAmount, 0f, 0f);
+                Vector3 fwd = _fpc.transform.forward;
+                _legs.rotation = Quaternion.Euler(0f, _fpc.transform.eulerAngles.y, 0f);
+                _legs.position = _fpc.transform.position - fwd * 0.07f;
+                // The bad leg swings short, the good one normally.
+                Swing(_legL, _legLRest, Mathf.Sin(_phase) * 14f * _walkAmount);
+                Swing(_legR, _legRRest, -Mathf.Sin(_phase) * 30f * _walkAmount);
             }
         }
 
-        // ------------------------------------------------------------------ the legs the player sees when looking down
+        private void Swing(Transform bone, Quaternion rest, float degrees)
+        {
+            if (bone == null) return;
+            bone.localRotation = rest;
+            bone.rotation = Quaternion.AngleAxis(degrees, _legs.right) * bone.rotation;
+        }
+
+        // ------------------------------------------------------------------ Jack's own legs, from his character model
 
         private void BuildLegs()
         {
-            var jeans = Mat(new Color(0.12f, 0.15f, 0.22f));
-            var shoe = Mat(new Color(0.09f, 0.07f, 0.06f));
-            var dressing = Mat(new Color(0.8f, 0.78f, 0.72f));
-            var stain = Mat(new Color(0.35f, 0.04f, 0.04f));
-            _legs = new GameObject("Jack Legs").transform;
-            _legs.SetParent(_fpc.transform, false);
-            _legs.localPosition = new Vector3(0f, 0f, 0.1f);
-            _legL = Leg("Leg L", -0.11f, jeans, shoe, dressing, stain, true);
-            _legR = Leg("Leg R", 0.11f, jeans, shoe, dressing, stain, false);
-            Part("Hips", _legs, PrimitiveType.Cube, new Vector3(0f, 0.93f, -0.02f), new Vector3(0.36f, 0.22f, 0.24f), jeans);
-        }
-
-        private Transform Leg(string name, float x, Material jeans, Material shoe, Material dressing, Material stain, bool hurt)
-        {
-            var hip = new GameObject(name).transform;      // pivots at the hip
-            hip.SetParent(_legs, false);
-            hip.localPosition = new Vector3(x, 0.9f, 0f);
-            Part("Thigh", hip, PrimitiveType.Cylinder, new Vector3(0f, -0.2f, 0f), new Vector3(0.17f, 0.22f, 0.17f), jeans);
-            Part("Shin", hip, PrimitiveType.Cylinder, new Vector3(0f, -0.62f, 0f), new Vector3(0.13f, 0.22f, 0.13f), jeans);
-            Part("Shoe", hip, PrimitiveType.Cube, new Vector3(0f, -0.86f, 0.06f), new Vector3(0.12f, 0.08f, 0.3f), shoe);
-            if (hurt)
+            var go = Instantiate(_bodyPrefab);
+            go.name = "Jack Legs (model)";
+            _legs = go.transform;
+            foreach (var c in go.GetComponentsInChildren<Collider>(true)) Destroy(c);
+            foreach (var a in go.GetComponentsInChildren<Animator>(true)) a.enabled = false;
+            foreach (var r in go.GetComponentsInChildren<Renderer>(true))
             {
-                Part("Dressing", hip, PrimitiveType.Cylinder, new Vector3(0f, -0.24f, 0f), new Vector3(0.185f, 0.09f, 0.185f), dressing);
-                Part("Stain", hip, PrimitiveType.Cube, new Vector3(0.03f, -0.24f, 0.09f), new Vector3(0.05f, 0.06f, 0.012f), stain);
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                if (r is SkinnedMeshRenderer sk) sk.updateWhenOffscreen = true;
+                var m = MirrorBody.PickMaterial(r.name.ToLowerInvariant(), _bodyMats);
+                if (m == null) continue;
+                int n = r is SkinnedMeshRenderer s2 && s2.sharedMesh != null ? s2.sharedMesh.subMeshCount : 1;
+                var arr = new Material[Mathf.Max(1, n)];
+                for (int i = 0; i < arr.Length; i++) arr[i] = m;
+                r.sharedMaterials = arr;
             }
-            return hip;
-        }
-
-        private static void Part(string name, Transform parent, PrimitiveType type, Vector3 pos, Vector3 scale, Material m)
-        {
-            var go = GameObject.CreatePrimitive(type);
-            go.name = name;
-            Destroy(go.GetComponent<Collider>());
-            go.transform.SetParent(parent, false);
-            go.transform.localPosition = pos; go.transform.localScale = scale;
-            var r = go.GetComponent<Renderer>();
-            r.sharedMaterial = m;
-            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-        }
-
-        private static Material Mat(Color c)
-        {
-            var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
-            var m = new Material(shader) { color = c };
-            if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
-            if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.05f);
-            return m;
+            // Only legs and feet show: the spine and everything above it (torso, arms, head) is scaled to nothing.
+            bool cut = false;
+            foreach (var t in go.GetComponentsInChildren<Transform>(true))
+            {
+                string n = t.name.ToLowerInvariant();
+                if (!cut && (n == "spine_01" || n == "spine01" || n == "spine")) { t.localScale = Vector3.zero; cut = true; }
+                else if (n == "thigh_l") _legL = t;
+                else if (n == "thigh_r") _legR = t;
+            }
+            if (!cut) Debug.LogWarning("[WoundedJack] no spine bone found in the body model; the whole body will show.");
+            if (_legL != null) _legLRest = _legL.localRotation;
+            if (_legR != null) _legRRest = _legR.localRotation;
+            float standing = _fpc.StandingHeight - 0.12f;   // eye height
+            go.transform.localScale = Vector3.one * Mathf.Clamp(standing / 1.64f, 0.6f, 1.15f);
         }
 
         // ------------------------------------------------------------------ synthesised pain sounds

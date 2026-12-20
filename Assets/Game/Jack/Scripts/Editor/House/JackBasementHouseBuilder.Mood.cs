@@ -189,6 +189,17 @@ namespace TheWayOut.Jack.EditorTools
             var escape = Group(parent, "Chapter Escape (into the trees)", Vector3.zero).AddComponent<ChapterEscape>();
             var rectSo = new SerializedObject(escape);
             rectSo.FindProperty("house").rectValue = _houseRect;
+            if (_player != null)   // the chair stands where Jack woke up: in the cellar
+            {
+                rectSo.FindProperty("hasWake").boolValue = true;
+                rectSo.FindProperty("wakePosition").vector3Value = _player.transform.position;
+                rectSo.FindProperty("wakeYaw").floatValue = _player.transform.eulerAngles.y;
+            }
+            rectSo.FindProperty("bodyPrefab").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Art/Models/Characters/Jack/Jack.fbx");
+            var bodyMats = MirrorBodyMaterials();
+            var matsProp = rectSo.FindProperty("bodyMaterials");
+            matsProp.arraySize = bodyMats.Length;
+            for (int i = 0; i < bodyMats.Length; i++) matsProp.GetArrayElementAtIndex(i).objectReferenceValue = bodyMats[i];
             rectSo.ApplyModifiedPropertiesWithoutUndo();
             var track = new System.Collections.Generic.List<Vector3>();
             for (float z = _houseRect.yMin; z > -110f; z -= 4f) track.Add(new Vector3(TrackX(z), 0f, z));

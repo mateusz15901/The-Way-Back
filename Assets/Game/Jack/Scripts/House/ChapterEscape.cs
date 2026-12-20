@@ -31,6 +31,12 @@ namespace TheWayOut.Jack.House
         [Header("What happens")]
         [SerializeField] private SegmentController segment;
         [SerializeField] private CarVisit car;
+        [Header("Where Jack woke up (the cellar) and his body model")]
+        [SerializeField] private bool hasWake;
+        [SerializeField] private Vector3 wakePosition;
+        [SerializeField] private float wakeYaw;
+        [SerializeField] private GameObject bodyPrefab;
+        [SerializeField] private Material[] bodyMaterials;
         [SerializeField] private float fadeSeconds = 0.9f;
         [SerializeField] private string setFlag = "ch01.escaped";
         [SerializeField] private string shotFlag = "ch01.shotInLeg";
@@ -82,6 +88,7 @@ namespace TheWayOut.Jack.House
             }
             // Where Jack woke up the first time: the chair goes there. Taken once he has stood still for a moment
             // (the player may still be placed at his spawn point on the first frames).
+            if (!_haveWake && hasWake) { _wakePos = wakePosition; _wakeYaw = wakeYaw; _haveWake = true; }
             if (!_haveWake)
             {
                 if ((_player.position - _wakeCandidate).sqrMagnitude > 0.0004f) { _wakeCandidate = _player.position; _still = 0f; }
@@ -132,17 +139,38 @@ namespace TheWayOut.Jack.House
 
             // One loud shot from behind him, then the leg goes.
             PlaySfx("sfx_gunshot", 1f);
-            if (_fpc != null) WoundedJack.Ensure(_fpc);   // from now on he breathes hard and sounds hurt
-            yield return new WaitForSeconds(0.28f);
-            if (_fpc != null) _fpc.SetCrouched(true);
+            if (_fpc != null) WoundedJack.Ensure(_fpc, bodyPrefab, bodyMaterials);   // from now on he breathes hard and sounds hurt
+            yield return new WaitForSeconds(0.2f);
             Speak(Res + "VO_07_Escape_Pain_jack", painLine, 2.8f);
             var flash = MakeFlash();
-            yield return new WaitForSeconds(0.35f);
-            PlaySfx("sfx_body_fall", 0.9f);
-            for (float t = 0f; t < 1.2f; t += Time.deltaTime) { flash.alpha = Mathf.Lerp(0.5f, 0f, t / 1.2f); yield return null; }
 
+            // The leg goes: he falls forward and the screen goes black just before his face hits the ground.
             var fader = Services.Get<ScreenFader>();
-            if (fader != null) yield return fader.FadeToBlack(fadeSeconds);
+            Coroutine fade = null;
+            Transform piv = null;
+            if (_fpc != null)
+            {
+                piv = Camera.main != null ? Camera.main.transform : null;
+                while (piv != null && piv.parent != null && piv.parent != _fpc.transform) piv = piv.parent;
+            }
+            Vector3 p0 = piv != null ? piv.localPosition : Vector3.zero;
+            Quaternion r0 = piv != null ? piv.localRotation : Quaternion.identity;
+            const float fall = 1.0f;
+            for (float t = 0f; t < fall; t += Time.deltaTime)
+            {
+                float k = t / fall; k *= k;   // slow at first, then faster as he drops
+                if (piv != null)
+                {
+                    piv.localPosition = p0 + new Vector3(0f, -(p0.y - 0.22f) * k, 0.65f * k);
+                    piv.localRotation = r0 * Quaternion.Euler(78f * k, 0f, 8f * k);
+                }
+                flash.alpha = Mathf.Lerp(0.5f, 0f, t / 1.2f);
+                if (fade == null && t > fall * 0.72f && fader != null) fade = StartCoroutine(fader.FadeToBlack(0.3f));
+                yield return null;
+            }
+            PlaySfx("sfx_body_fall", 0.9f);
+            if (fade != null) yield return fade;
+            else if (fader != null) yield return fader.FadeToBlack(0.2f);
             else yield return new WaitForSeconds(fadeSeconds);
             Destroy(flash.gameObject);
             if (car != null) car.Halt(0.1f);
