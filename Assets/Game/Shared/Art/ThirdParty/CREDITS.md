@@ -129,3 +129,9 @@ The camo blanket texture (`Assets/Game/Jack/Resources/TheWayOut/Blanket/camo_alb
 | Model | Author | Link | Licence | What we changed | Used for |
 |---|---|---|---|---|---|
 | Simple european Compact van (`Assets/Game/Jack/Art/House/Source~/CompactVan_MaG80/YeoangV.fbx`) | MaG80 | https://sketchfab.com/3d-models/simple-european-compact-van-794dd0d59d7d4eae9a15a87802546619 | CC Attribution 4.0 | Rescaled to 4.1 m, four doors cut out with hinge pivots, rear window closed, lining, seats and cargo area added, stock-photo grille texture (it carried a stock-agency watermark) replaced by a flat material; build script `build_van_mag.py` | The van in the car visit (07) |
+| `Surfaces/grass_ground` | Grass Ground | https://polyhaven.com/a/grass_ground | CC0 | 2k, mask packed | Lawn / verge ground (01, 02) |
+| `Surfaces/terlenka` | Terlenka | https://polyhaven.com/a/terlenka | CC0 | 1k, desaturated to neutral grey so the material tint sets the colour, mask packed | Police uniforms |
+| `Surfaces/stretch_poplin` | Stretch Poplin | https://polyhaven.com/a/stretch_poplin | CC0 | 1k, desaturated to neutral grey, mask packed | Medical and paramedic uniforms |
+| `Surfaces/rough_linen` | Rough Linen | https://polyhaven.com/a/rough_linen | CC0 | 1k, desaturated to neutral grey, mask packed | Mattress ticking |
+
+**Resolution upgrade (2026-12-20):** beige_wall_001, brown_planks_04, dark_wooden_planks, decrepit_wallpaper, old_wood_floor, plastered_wall_03, worn_cracked_plaster, concrete_block_wall, concrete_floor_damaged_01, dirty_concrete, brick_wall_005, dirty_carpet and old_linoleum_flooring_01 were 1k and are now the 2k originals from the same Poly Haven assets (same names, same packing, same UVs, so no material or lightmap changes).
