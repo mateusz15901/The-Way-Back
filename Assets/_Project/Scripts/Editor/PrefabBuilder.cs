@@ -56,6 +56,7 @@ namespace TheWayBack.EditorTools
             PersonProp("PH_Person_Doctor", "Doctor", CharacterModels.Pose.Standing, "M_Bedding", rebuild);
             PersonProp("PH_Person_Police", "PoliceOfficer", CharacterModels.Pose.Standing, "M_Uniform_Police", rebuild);
             PersonProp("PH_Person_Anchor", "NewsAnchor", CharacterModels.Pose.Standing, "M_Uniform_Police", rebuild);
+            PersonProp("PH_Person_Anchor_Seated", "NewsAnchor", CharacterModels.Pose.Seated, "M_Uniform_Police", rebuild);
             PersonProp("PH_Person_Hale_Seated", "DetectiveHale", CharacterModels.Pose.Seated, "M_Uniform_Police", rebuild);
             PersonProp("PH_Person_Moreno_Seated", "DetectiveMoreno", CharacterModels.Pose.Seated, "M_Uniform_Police", rebuild);
             PersonProp("PH_Person_Seated", null, CharacterModels.Pose.Seated, "M_Uniform_Police", rebuild);

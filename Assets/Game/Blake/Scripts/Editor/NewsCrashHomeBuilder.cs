@@ -403,10 +403,7 @@ namespace TheWayOut.Blake.EditorTools
         {
             var studio = Group(broadcast, "Studio", StudioOrigin).transform;
             Box(studio, "Floor", new Vector3(0f, -0.05f, 1f), new Vector3(10f, 0.1f, 8f), M("M_Plastic"));
-            Box(studio, "Backdrop", new Vector3(0f, 2.25f, 3f), new Vector3(9f, 4.5f, 0.2f), M("M_NewsBackdrop"));
-            Box(studio, "Wall Screen", new Vector3(1.6f, 1.9f, 2.85f), new Vector3(2.4f, 1.35f, 0.05f), M("M_Screen"), collider: false);
-            Prop("PH_NewsDesk", studio, new Vector3(0f, 0f, 0.6f));
-            Prop("PH_Person_Anchor", studio, new Vector3(-0.3f, -0.05f, 1.25f), 180f).name = "Anchor";
+            var set = NewsStudioSet.Build(studio);
             SpotLight(studio, "Key", new Vector3(-1.5f, 3f, -1.5f), new Vector3(35f, 30f, 0f), new Color(1f, 0.96f, 0.9f), 8f, 10f, 45f);
             PointLight(studio, "Fill", new Vector3(1.8f, 2f, -1f), new Color(0.8f, 0.85f, 1f), 1.2f, 8f, LightShadows.None);
             PointLight(studio, "Rim", new Vector3(0f, 2.8f, 2.5f), new Color(0.6f, 0.75f, 1f), 1.2f, 4f, LightShadows.None);
@@ -421,12 +418,13 @@ namespace TheWayOut.Blake.EditorTools
             camera.backgroundColor = Color.black;
             camera.depth = -10f;
 
+            NewsStudioSet.Animate(set, camGo.transform);
             BroadcastGraphics(camera);
             return camera;
         }
 
-        private static readonly Vector3 AnchorShotPosition = new Vector3(-0.15f, 1.3f, -2.4f);
-        private static readonly Vector3 AnchorShotRotation = new Vector3(3f, 0f, 0f);
+        private static readonly Vector3 AnchorShotPosition = new Vector3(0f, 1.22f, -2.2f);
+        private static readonly Vector3 AnchorShotRotation = new Vector3(0f, 0f, 0f);
 
         /// <summary>Lower third, channel bug and ticker, drawn into the broadcast picture (not on the player's screen).</summary>
         private static void BroadcastGraphics(Camera feedCamera)
