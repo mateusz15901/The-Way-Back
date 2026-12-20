@@ -4,7 +4,7 @@ using UnityEngine;
 namespace TheWayOut.Jack.House
 {
     /// <summary>
-    /// A car comes up the track to the house at night, sits with its headlights on the front of the house and its engine
+    /// A van comes up the track to the house at night, sits with its headlights on the front of the house and its engine
     /// running, then reverses away. Nobody gets out. Started once by <see cref="Begin"/> (scene 07 wires it to taking the
     /// front door key). The car is only ever seen as two headlights in the fog; what Jack hears is the engine and his own heart.
     /// </summary>

@@ -103,13 +103,14 @@ namespace TheWayOut.Jack.EditorTools
                 path[i] = new Vector3(x, Ground(x, z) + 0.05f, z);
             }
 
-            var car = Group(visitGo.transform, "Car (lights only)", path[0]).transform;
+            var car = Group(visitGo.transform, "Van", path[0]).transform;
+            bool hasVan = BuildVan(car);   // unmarked panel van; falls back to bare lights if the model is missing
             var lights = new Light[2];
             var beams = new System.Collections.Generic.List<Object>();
             for (int s = 0; s < 2; s++)
             {
                 var lg = Group(car, s == 0 ? "Headlight L" : "Headlight R", Vector3.zero);
-                lg.transform.localPosition = new Vector3(s == 0 ? -0.75f : 0.75f, 0.7f, 2.1f);
+                lg.transform.localPosition = hasVan ? new Vector3(s == 0 ? -VanHeadlight.x : VanHeadlight.x, VanHeadlight.y, VanHeadlight.z) : new Vector3(s == 0 ? -0.75f : 0.75f, 0.7f, 2.1f);
                 lg.transform.localRotation = Quaternion.Euler(4f, 0f, 0f);
                 var l = lg.AddComponent<Light>();
                 l.type = LightType.Spot;
@@ -122,6 +123,7 @@ namespace TheWayOut.Jack.EditorTools
                 lights[s] = l;
                 beams.Add(BuildBeamCone(lg.transform, 30f, 11f));
 
+                if (hasVan) continue;   // the van model has its own lamp lenses
                 var lens = GameObject.CreatePrimitive(PrimitiveType.Sphere);
                 lens.name = "Lens";
                 Object.DestroyImmediate(lens.GetComponent<Collider>());
