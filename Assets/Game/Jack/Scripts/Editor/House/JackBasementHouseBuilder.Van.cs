@@ -40,9 +40,14 @@ namespace TheWayOut.Jack.EditorTools
                 ["fold_mark"] = AlphaClip(Decal("VanFoldMark", "Assets/Game/Shared/Art/TheFold/TheFold_Mark_Painted", new Color(0.8f, 0.8f, 0.8f))),
             };
             var van = Own("PanelVan", car, "Van", car.position, 0f, 1f, overrides);
-            if (van == null) return false;
+            if (van == null)
+            {
+                Debug.LogError("[JackHouse] The van model PanelVan.fbx could not be loaded, so the car visit is only two lights. If the file is a few hundred bytes of text, Git LFS has not downloaded it: run 'git lfs pull', let Unity import, then Rebuild Placeholder Prefabs and Scenes again.");
+                return false;
+            }
             foreach (var r in van.GetComponentsInChildren<Renderer>(true))
                 if (r.name.StartsWith("FoldMark")) r.shadowCastingMode = ShadowCastingMode.Off;
+            Debug.Log($"[JackHouse] Van placed with {van.GetComponentsInChildren<Renderer>(true).Length} parts.");
             return true;
         }
     }
