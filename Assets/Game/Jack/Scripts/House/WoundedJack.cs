@@ -54,6 +54,28 @@ namespace TheWayOut.Jack.House
             if (_bodyPrefab != null) BuildLegs();
         }
 
+        private Transform _seat;
+        private Vector3 _seatLocal;
+
+        /// <summary>
+        /// Seats the body on <paramref name="chair"/> (sitting idle, arms behind his back). <paramref name="rootLocal"/> is where the body's root
+        /// (the pelvis projected on the floor) is in the chair's space; the body then follows the chair, also when it tips over.
+        /// </summary>
+        public void Sit(Transform chair, Vector3 rootLocal)
+        {
+            _seat = chair; _seatLocal = rootLocal;
+            ShowBody(_anim != null);      // the code-driven fallback has no sitting pose: no body rather than a standing one in the chair
+            _anim?.SetSeated(true);
+        }
+
+        /// <summary>Back to standing (breathing idle and walking).</summary>
+        public void Stand()
+        {
+            _seat = null;
+            _anim?.SetSeated(false);
+            if (_legs != null) ShowBody(true);
+        }
+
         /// <summary>Shows or hides the body (hidden while he is tied to the chair).</summary>
         public void ShowBody(bool on)
         {
@@ -74,6 +96,7 @@ namespace TheWayOut.Jack.House
         public void SetFree()
         {
             _free = true;
+            Stand();
             if (_fpc != null) _fpc.SpeedScale = LimpSpeedScale;
             ShowBody(true);
         }
@@ -137,7 +160,12 @@ namespace TheWayOut.Jack.House
         private void LateUpdate()
         {
             if (_fpc == null) return;
-            if (_legs != null && _bodyOn)
+            if (_legs != null && _bodyOn && _seat != null)
+            {
+                _legs.rotation = _seat.rotation;
+                _legs.position = _seat.TransformPoint(_seatLocal);
+            }
+            else if (_legs != null && _bodyOn)
             {
                 _legs.rotation = Quaternion.Euler(0f, _fpc.transform.eulerAngles.y, 0f);
                 _legs.position = _fpc.transform.position - _fpc.transform.forward * BodyBack;
