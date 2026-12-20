@@ -85,6 +85,7 @@ namespace TheWayOut.Jack.House
                 if (p == null) return;
                 _player = p.transform;
                 _fpc = p.GetComponent<FirstPersonController>();
+                if (_fpc != null && bodyPrefab != null) WoundedJack.Ensure(_fpc, bodyPrefab, bodyMaterials);   // Jack's body, visible when looking down
             }
             // Where Jack woke up the first time: the chair goes there. Taken once he has stood still for a moment
             // (the player may still be placed at his spawn point on the first frames).
@@ -139,7 +140,7 @@ namespace TheWayOut.Jack.House
 
             // One loud shot from behind him, then the leg goes.
             PlaySfx("sfx_gunshot", 1f);
-            if (_fpc != null) WoundedJack.Ensure(_fpc, bodyPrefab, bodyMaterials);   // from now on he breathes hard and sounds hurt
+            if (_fpc != null) WoundedJack.Ensure(_fpc, bodyPrefab, bodyMaterials).Wound();   // from now on he breathes hard and sounds hurt
             yield return new WaitForSeconds(0.2f);
             Speak(Res + "VO_07_Escape_Pain_jack", painLine, 2.8f);
             var flash = MakeFlash();

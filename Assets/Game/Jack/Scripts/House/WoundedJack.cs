@@ -16,20 +16,23 @@ namespace TheWayOut.Jack.House
         public static WoundedJack Instance { get; private set; }
 
         private const float LimpSpeedScale = 0.5f;
-        private const float BodyBack = 0.14f;   // body stands a little behind the camera so the chest never touches the lens
+        private const float BodyBack = 0.05f;   // body stands a little behind the camera so the chest never touches the lens
         private FirstPersonController _fpc;
         private Camera _cam;
-        private bool _free;
+        private bool _wounded, _free, _bodyOn;
         private AudioSource _src;
         private AudioClip[] _breaths, _grunts;
-        private float _nextBreath, _phase, _walkAmount, _restY;
+        private float _nextBreath = float.MaxValue, _phase, _walkAmount, _restY;
         private bool _haveRest, _lastStepBad;
         private GameObject _bodyPrefab;
         private Material[] _bodyMats;
-        private Transform _legs, _legL, _legR;
-        private Quaternion _legLRest, _legRRest;
+        private Transform _legs, _thighL, _thighR, _calfL, _calfR;
+        private Quaternion _thighLRest, _thighRRest, _calfLRest, _calfRRest;
 
-        /// <summary>Creates (once) and returns the wounded state for this player.</summary>
+        /// <summary>
+        /// Creates (once) the player's body and the wounded state. The body is Jack's own character model, drawn in first
+        /// person: looking down shows chest, belly, legs and shoes (neck and head are hidden). It walks with the player.
+        /// </summary>
         public static WoundedJack Ensure(FirstPersonController fpc, GameObject bodyPrefab = null, Material[] bodyMaterials = null)
         {
             if (Instance != null) return Instance;
@@ -47,16 +50,31 @@ namespace TheWayOut.Jack.House
             _src = gameObject.AddComponent<AudioSource>(); _src.spatialBlend = 0f; _src.playOnAwake = false;
             _breaths = new[] { Breath(1.5f, 0.55f, 11), Breath(1.2f, 0.7f, 12), Breath(1.8f, 0.45f, 13), Hiss(0.9f, 14) };
             _grunts = new[] { Grunt(0.45f, 130f, 21), Grunt(0.35f, 115f, 22), Grunt(0.6f, 105f, 23) };
+            if (_bodyPrefab != null) BuildLegs();
+        }
+
+        /// <summary>Shows or hides the body (hidden while he is tied to the chair).</summary>
+        public void ShowBody(bool on)
+        {
+            _bodyOn = on;
+            if (_legs != null) _legs.gameObject.SetActive(on);
+        }
+
+        /// <summary>The leg is hit: pain breathing, a rougher voice, and from now on a limp (once he is free).</summary>
+        public void Wound()
+        {
+            if (_wounded) return;
+            _wounded = true;
             _nextBreath = Time.time + 1.5f;
             RoughVoice();
         }
 
-        /// <summary>He is out of the chair: legs appear, the limp starts.</summary>
+        /// <summary>He is out of the chair: the body is back and the limp starts.</summary>
         public void SetFree()
         {
             _free = true;
             if (_fpc != null) _fpc.SpeedScale = LimpSpeedScale;
-            if (_legs == null && _fpc != null && _bodyPrefab != null) BuildLegs();
+            ShowBody(true);
         }
 
         /// <summary>A grunt of effort/pain, for example while struggling against the rope.</summary>
@@ -89,11 +107,17 @@ namespace TheWayOut.Jack.House
             foreach (var f in bark.GetComponentsInChildren<AudioLowPassFilter>(true)) f.cutoffFrequency = 4500f;
         }
 
+        private bool Limping => _wounded && _free;
+
         private void Update()
         {
-            if (_src == null) return;
-            float speed = _fpc != null ? _fpc.HorizontalVelocity.magnitude : 0f;
-            _walkAmount = Mathf.MoveTowards(_walkAmount, Mathf.Clamp01(speed / 1.0f), Time.deltaTime * 4f);
+            if (_src == null || _fpc == null) return;
+            float speed = _fpc.HorizontalVelocity.magnitude;
+            _walkAmount = Mathf.MoveTowards(_walkAmount, Mathf.Clamp01(speed / (Limping ? 1.0f : 1.9f)), Time.deltaTime * 4f);
+
+            float before = _phase;
+            if (speed > 0.1f) _phase += Time.deltaTime * speed * 4.0f;   // one full cycle = two steps
+            if (!_wounded) return;
 
             if (Time.time >= _nextBreath)
             {
@@ -101,23 +125,24 @@ namespace TheWayOut.Jack.House
                 Play(_breaths[Random.Range(0, _breaths.Length)], moving ? 0.6f : 0.4f, Random.Range(0.92f, 1.04f));
                 _nextBreath = Time.time + (moving ? Random.Range(1.5f, 2.6f) : Random.Range(3.2f, 5.5f));
             }
-
-            if (_free && speed > 0.3f)
+            // Every step on the bad leg: sometimes a grunt.
+            if (_free && speed > 0.3f && Mathf.Floor(_phase / Mathf.PI) > Mathf.Floor(before / Mathf.PI))
             {
-                float before = _phase;
-                _phase += Time.deltaTime * speed * 2.6f;
-                // Every step on the bad leg: a hiss or a grunt.
-                if (Mathf.Floor(_phase / Mathf.PI) > Mathf.Floor(before / Mathf.PI))
-                {
-                    _lastStepBad = !_lastStepBad;
-                    if (_lastStepBad && Random.value < 0.5f) Strain(0.5f);
-                }
+                _lastStepBad = !_lastStepBad;
+                if (_lastStepBad && Random.value < 0.5f) Strain(0.5f);
             }
         }
 
         private void LateUpdate()
         {
-            if (!_free || _cam == null) return;
+            if (_fpc == null) return;
+            if (_legs != null && _bodyOn)
+            {
+                _legs.rotation = Quaternion.Euler(0f, _fpc.transform.eulerAngles.y, 0f);
+                _legs.position = _fpc.transform.position - _fpc.transform.forward * BodyBack;
+                AnimateLegs();
+            }
+            if (!Limping || _cam == null) return;
             var t = _cam.transform;
             if (!_haveRest) { _restY = t.localPosition.y; _haveRest = true; }
             // Limp: weight drops onto the good leg, the head dips and rolls towards the bad side with each double step.
@@ -126,31 +151,44 @@ namespace TheWayOut.Jack.House
             float roll = s * 2.2f * _walkAmount;
             var lp = t.localPosition; lp.y = _restY - Mathf.Abs(dip); t.localPosition = lp;
             t.localRotation = Quaternion.Euler(0f, 0f, roll);
-
-            if (_legs != null)
-            {
-                Vector3 fwd = _fpc.transform.forward;
-                _legs.rotation = Quaternion.Euler(0f, _fpc.transform.eulerAngles.y, 0f);
-                _legs.position = _fpc.transform.position - fwd * BodyBack;
-                // The bad leg swings short, the good one normally.
-                Swing(_legL, _legLRest, Mathf.Sin(_phase) * 14f * _walkAmount);
-                Swing(_legR, _legRRest, -Mathf.Sin(_phase) * 30f * _walkAmount);
-            }
         }
 
-        private void Swing(Transform bone, Quaternion rest, float degrees)
+        // ------------------------------------------------------------------ walking legs
+
+        private const float StanceForward = -20f;   // thighs a little forward so the shoes appear ahead of the camera when looking down
+
+        private void AnimateLegs()
         {
-            if (bone == null) return;
-            bone.localRotation = rest;
-            bone.rotation = Quaternion.AngleAxis(degrees, _legs.right) * bone.rotation;
+            float w = _walkAmount;
+            float sL = Mathf.Sin(_phase), sR = Mathf.Sin(_phase + Mathf.PI);   // legs in opposite phase
+            bool limp = Limping;
+            // Left leg is the wounded one: short, stiff steps and a knee that stays bent.
+            float ampL = (limp ? 11f : 28f) * w, ampR = 28f * w;
+            float thighL = StanceForward + sL * ampL;
+            float thighR = StanceForward + sR * ampR;
+            // Knee bends while the leg swings forward (negative swing = forward): lifts the foot.
+            float kneeL = 6f + Mathf.Max(0f, -sL) * (limp ? 18f : 42f) * w + (limp ? 20f : 0f);
+            float kneeR = 6f + Mathf.Max(0f, -sR) * 42f * w;
+            Pose(_thighL, _thighLRest, thighL, _calfL, _calfLRest, kneeL);
+            Pose(_thighR, _thighRRest, thighR, _calfR, _calfRRest, kneeR);
         }
 
-        // ------------------------------------------------------------------ Jack's own legs, from his character model
+        private void Pose(Transform thigh, Quaternion thighRest, float thighDeg, Transform calf, Quaternion calfRest, float kneeDeg)
+        {
+            if (thigh == null) return;
+            thigh.localRotation = thighRest;
+            thigh.rotation = Quaternion.AngleAxis(thighDeg, _legs.right) * thigh.rotation;   // positive = foot goes back
+            if (calf == null) return;
+            calf.localRotation = calfRest;
+            calf.rotation = Quaternion.AngleAxis(kneeDeg, _legs.right) * calf.rotation;       // positive = knee bends, foot back
+        }
+
+        // ------------------------------------------------------------------ Jack's own body, from his character model
 
         private void BuildLegs()
         {
             var go = Instantiate(_bodyPrefab);
-            go.name = "Jack Legs (model)";
+            go.name = "Jack Body (first person)";
             _legs = go.transform;
             foreach (var c in go.GetComponentsInChildren<Collider>(true)) Destroy(c);
             foreach (var a in go.GetComponentsInChildren<Animator>(true)) a.enabled = false;
@@ -173,16 +211,22 @@ namespace TheWayOut.Jack.House
                 string n = t.name.ToLowerInvariant();
                 if (neck == null && n.StartsWith("neck")) neck = t;
                 else if (head == null && n == "head") head = t;
-                else if (n == "thigh_l") _legL = t;
-                else if (n == "thigh_r") _legR = t;
+                else if (n == "thigh_l") _thighL = t;
+                else if (n == "thigh_r") _thighR = t;
+                else if (n == "calf_l" || n == "lowerleg_l" || n == "shin_l") _calfL = t;
+                else if (n == "calf_r" || n == "lowerleg_r" || n == "shin_r") _calfR = t;
             }
             var cut = neck != null ? neck : head;
             if (cut != null) cut.localScale = Vector3.zero;
             else Debug.LogWarning("[WoundedJack] no neck/head bone found in the body model; the head will show.");
-            if (_legL != null) _legLRest = _legL.localRotation;
-            if (_legR != null) _legRRest = _legR.localRotation;
-            float standing = _fpc.StandingHeight - 0.12f;   // eye height
-            go.transform.localScale = Vector3.one * Mathf.Clamp(standing / 1.64f, 0.6f, 1.15f);
+            if (_thighL == null || _thighR == null) Debug.LogWarning("[WoundedJack] thigh bones not found; legs will not animate.");
+            if (_thighL != null) _thighLRest = _thighL.localRotation;
+            if (_thighR != null) _thighRRest = _thighR.localRotation;
+            if (_calfL != null) _calfLRest = _calfL.localRotation;
+            if (_calfR != null) _calfRRest = _calfR.localRotation;
+            float eye = _fpc.StandingHeight - 0.12f;
+            go.transform.localScale = Vector3.one * Mathf.Clamp(eye / 1.64f, 0.6f, 1.15f);
+            _bodyOn = true;
         }
 
         // ------------------------------------------------------------------ synthesised pain sounds

@@ -59,6 +59,7 @@ namespace TheWayOut.Jack.House
                 _fpc.SetYawLimit(65f);
             }
             _cam = Camera.main;
+            WoundedJack.Instance?.ShowBody(false);   // seated and tied: no walking legs
         }
 
         /// <summary>The player can start struggling.</summary>
