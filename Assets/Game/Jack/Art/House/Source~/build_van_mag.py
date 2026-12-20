@@ -369,11 +369,11 @@ stain = Part("CargoStains", "stain")
 rope = Part("CargoRope", "rope")
 floor = Part("CargoFloor", "cargo_floor")
 bulb = Part("CargoLamp", "bulb")
-floor.box((1.48, 1.30, 0.02), (0, 1.22, 0.555))                                            # ply floor
-for i in range(14):
-    metal.box((1.48, 0.012, 0.008), (0, 0.60 + i * 0.10, 0.567))                          # ribs / battens
+floor.box((1.36, 1.10, 0.02), (0, 1.14, 0.555))                                            # ply floor
+for i in range(11):
+    metal.box((1.36, 0.012, 0.008), (0, 0.60 + i * 0.10, 0.567))                          # ribs / battens
 # bulkhead behind the seats, with a small grille in it
-metal.box((1.48, 0.03, 1.10), (0, 0.575, 1.10))
+metal.box((1.36, 0.03, 1.00), (0, 0.575, 1.08))
 metal.box((0.30, 0.01, 0.14), (0, 0.595, 1.35))
 # (no plastic sheeting on the walls or roof: it poked through the body panels)
 # dark stains on the floor sheet (no splatter, just the marks of use)
@@ -412,18 +412,18 @@ metal.torus(0.03, 0.006, (-0.20, 1.00, 1.58)) if False else None
 metal.box((0.03, 0.03, 0.10), (-0.40, 1.00, 1.20))
 metal.torus(0.04, 0.007, (0.0, 1.78, 0.60)) if False else None
 # workbench along the left wall with tools; bucket, jerrycan, rope
-metal.box((0.30, 0.90, 0.04), (-0.58, 1.55, 0.95))                                          # bench top
-for by in (1.15, 1.95 - 0.1):
+metal.box((0.30, 0.66, 0.04), (-0.58, 1.48, 0.95))                                          # bench top
+for by in (1.20, 1.74):
     metal.box((0.04, 0.04, 0.38), (-0.70, by, 0.74))
     metal.box((0.04, 0.04, 0.38), (-0.46, by, 0.74))
 metal.box((0.05, 0.28, 0.025), (-0.60, 1.30, 0.985))                                        # tools: hammer, pliers, saw blade
 metal.box((0.07, 0.07, 0.03), (-0.60, 1.18, 0.985)); metal.box((0.025, 0.20, 0.012), (-0.52, 1.62, 0.975))
-metal.box((0.05, 0.26, 0.02), (-0.62, 1.72, 0.985))
+metal.box((0.05, 0.22, 0.02), (-0.62, 1.68, 0.985))
 metal.cyl(0.11, 0.26, (0.52, 1.00, 0.70), segs=14, r2=0.095)                                 # bucket
 metal.box((0.30, 0.12, 0.34), (0.52, 1.80, 0.74))                                            # jerrycan
 rope.torus(0.07, 0.016, (-0.58, 1.05, 0.26)) if False else None
-rope.cyl(0.08, 0.10, (0.50, 1.45, 0.62), segs=16, r2=0.08)                                   # rope coil on the floor
-rope.cyl(0.035, 0.10, (0.50, 1.45, 0.62), segs=12)
+rope.cyl(0.08, 0.10, (0.34, 1.45, 0.62), segs=16, r2=0.08)                                   # rope coil on the floor
+rope.cyl(0.035, 0.10, (0.34, 1.45, 0.62), segs=12)
 # a caged work lamp on the roof lighting the chair
 metal.box((0.26, 0.09, 0.03), (0, 1.30, 1.64))
 bulb.cyl(0.035, 0.09, (0, 1.30, 1.60), segs=10)
