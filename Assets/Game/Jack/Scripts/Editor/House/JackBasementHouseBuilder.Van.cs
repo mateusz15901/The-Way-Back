@@ -48,6 +48,7 @@ namespace TheWayOut.Jack.EditorTools
             }
             foreach (var r in van.GetComponentsInChildren<Renderer>(true))
                 if (r.name.StartsWith("FoldMark")) r.shadowCastingMode = ShadowCastingMode.Off;
+            van.AddComponent<VehicleSuspension>();   // follows the terrain: tilts and lifts the body so all four wheels sit on the ground
             van.AddComponent<VehicleWheels>();   // wheels spin with the movement and the front ones turn a little in bends
             Debug.Log($"[JackHouse] Van placed with {van.GetComponentsInChildren<Renderer>(true).Length} parts.");
             return true;

@@ -365,7 +365,6 @@ for s, tag in ((1, "XPos"), (-1, "XNeg")):
 
 metal = Part("CargoMetal", "metal_dark")
 strap = Part("CargoStraps", "strap")
-sheet = Part("CargoSheeting", "plastic_sheet")
 stain = Part("CargoStains", "stain")
 rope = Part("CargoRope", "rope")
 floor = Part("CargoFloor", "cargo_floor")
@@ -376,12 +375,7 @@ for i in range(14):
 # bulkhead behind the seats, with a small grille in it
 metal.box((1.48, 0.03, 1.10), (0, 0.575, 1.10))
 metal.box((0.30, 0.01, 0.14), (0, 0.595, 1.35))
-# plastic sheeting stapled over the walls and part of the roof, slightly loose and wrinkled
-for sx in (-1, 1):
-    sheet.box((0.012, 1.00, 0.90), (sx * 0.735, 1.20, 1.10))
-    sheet.box((0.012, 0.30, 0.60), (sx * 0.728, 1.62, 1.00))
-sheet.box((1.00, 1.00, 0.010), (0, 1.20, 1.58))
-sheet.box((1.30, 0.60, 0.010), (0, 1.50, 0.568))                                          # sheet on the floor under the chair
+# (no plastic sheeting on the walls or roof: it poked through the body panels)
 # dark stains on the floor sheet (no splatter, just the marks of use)
 stain.box((0.34, 0.30, 0.004), (0.05, 1.28, 0.576)); stain.box((0.20, 0.16, 0.004), (-0.28, 1.55, 0.576)); stain.box((0.12, 0.30, 0.004), (0.42, 1.65, 0.576))
 # steel chair bolted to the floor, facing the rear doors
@@ -435,7 +429,7 @@ metal.box((0.26, 0.09, 0.03), (0, 1.30, 1.64))
 bulb.cyl(0.035, 0.09, (0, 1.30, 1.60), segs=10)
 for k in (-1, 1):
     metal.box((0.012, 0.012, 0.10), (k * 0.10, 1.30, 1.60))
-for p_ in (floor, metal, strap, sheet, stain, rope, bulb):
+for p_ in (floor, metal, strap, stain, rope, bulb):
     for v_ in p_.bm.verts: v_.co.x *= 0.80      # the cargo area of this van is narrower than the first one we built
     add(p_)
 
