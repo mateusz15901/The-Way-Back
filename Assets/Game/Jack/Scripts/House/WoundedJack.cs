@@ -7,7 +7,7 @@ namespace TheWayOut.Jack.House
     /// <summary>
     /// Jack after the shot in the leg (the wound is already dressed). Gives him a limp (slower, dip and sway with each step),
     /// strained breathing and grunts of pain (synthesised at runtime), a duller, rougher voice for his spoken reactions, and
-    /// a pair of legs the player sees when looking down. Created by <see cref="ChapterEscape"/>; <see cref="SetFree"/> is
+    /// a body the player sees when looking down (animated by <see cref="JackBodyAnimator"/>). Created by <see cref="ChapterEscape"/>; <see cref="SetFree"/> is
     /// called when he is out of the chair.
     /// </summary>
     public class WoundedJack : MonoBehaviour
@@ -16,7 +16,7 @@ namespace TheWayOut.Jack.House
         public static WoundedJack Instance { get; private set; }
 
         private const float LimpSpeedScale = 0.5f;
-        private const float BodyBack = 0.24f;   // body stands a little behind the camera so the chest never touches the lens
+        private const float BodyBack = 0.28f;   // body stands a little behind the camera so the chest never touches the lens
         private FirstPersonController _fpc;
         private Camera _cam;
         private bool _wounded, _free, _bodyOn;
@@ -26,6 +26,7 @@ namespace TheWayOut.Jack.House
         private bool _haveRest, _lastStepBad;
         private GameObject _bodyPrefab;
         private Material[] _bodyMats;
+        private JackBodyAnimator _anim;      // Mixamo walk / run / sneak / injured clips; null = the code-driven legs below
         private Transform _legs, _thighL, _thighR, _calfL, _calfR;
         private Quaternion _thighLRest, _thighRRest, _calfLRest, _calfRRest;
 
@@ -140,7 +141,7 @@ namespace TheWayOut.Jack.House
             {
                 _legs.rotation = Quaternion.Euler(0f, _fpc.transform.eulerAngles.y, 0f);
                 _legs.position = _fpc.transform.position - _fpc.transform.forward * BodyBack;
-                AnimateLegs();
+                if (_anim == null) AnimateLegs();
             }
             if (!Limping || _cam == null) return;
             var t = _cam.transform;
@@ -153,7 +154,7 @@ namespace TheWayOut.Jack.House
             t.localRotation = Quaternion.Euler(0f, 0f, roll);
         }
 
-        // ------------------------------------------------------------------ walking legs
+        // ------------------------------------------------------------------ code-driven legs (fallback when the animation clips are missing)
 
         private const float StanceForward = -30f;   // thighs a little forward so the shoes appear ahead of the camera when looking down
 
@@ -226,6 +227,7 @@ namespace TheWayOut.Jack.House
             if (_calfR != null) _calfRRest = _calfR.localRotation;
             float eye = _fpc.StandingHeight - 0.12f;
             go.transform.localScale = Vector3.one * Mathf.Clamp(eye / 1.64f, 0.6f, 1.15f);
+            _anim = JackBodyAnimator.Attach(go, _fpc, () => Limping, cut);
             _bodyOn = true;
         }
 
