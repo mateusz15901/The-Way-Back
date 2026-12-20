@@ -165,7 +165,7 @@ namespace TheWayOut.Jack.House
                     piv.localRotation = r0 * Quaternion.Euler(78f * k, 0f, 8f * k);
                 }
                 flash.alpha = Mathf.Lerp(0.5f, 0f, t / 1.2f);
-                if (fade == null && t > fall * 0.72f && fader != null) fade = StartCoroutine(fader.FadeToBlack(0.3f));
+                if (fade == null && t > fall * 0.72f && fader != null) fade = fader.FadeToBlack(0.3f);
                 yield return null;
             }
             PlaySfx("sfx_body_fall", 0.9f);
