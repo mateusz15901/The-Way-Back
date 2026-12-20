@@ -1,0 +1,73 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 969142b8f22372249ac487f259c425e5, type: 3}
+  m_Name: DLG_04_HospitalArrival
+  m_EditorClassIdentifier: TheWayBack.Narrative::TheWayBack.Narrative.DialogueAsset
+  dialogueId: 04_hospitalarrival
+  directorNotes: 'A&E corridor, just after midnight. Blake on a trolley, barely conscious. Fast, clipped, professional: urgency without panic. Nobody shouts except the warning about the doors.'
+  lines:
+  - speaker: {fileID: 11400000, guid: 8f91425bd58f50a46a9716b77d863f92, type: 2}
+    text: Trauma team to Resus, please. Trauma team to Resus.
+    voiceClip: {fileID: 8300000, guid: 9811aac826e3482fa4ad7f7a66d1298e, type: 3}
+    durationOverride: 0
+    pauseAfter: 0.2
+    voiceVolume: 1
+    setFlag: 
+  - speaker: {fileID: 11400000, guid: 2a8571c7b4d3c224aac5f8c5e810283f, type: 2}
+    text: Male, mid-twenties, car versus tree. Trapped about forty minutes.
+    voiceClip: {fileID: 8300000, guid: 546fd7f8face4c8ca8ff1284e2f257d7, type: 3}
+    durationOverride: 0
+    pauseAfter: 0.2
+    voiceVolume: 1
+    setFlag: 
+  - speaker: {fileID: 11400000, guid: 6e14655373691674eaf1ee222a4c84e4, type: 2}
+    text: GCS eleven at scene. He's dropped to eight on the way in.
+    voiceClip: {fileID: 8300000, guid: 76fbcd04d46b4627be0ca49eac6711cf, type: 3}
+    durationOverride: 0
+    pauseAfter: 0.2
+    voiceVolume: 1
+    setFlag: 
+  - speaker: {fileID: 11400000, guid: 2d82f85220486d040ae71bbf5630a04d, type: 2}
+    text: Okay, he's critical. We need to go, now. Straight through.
+    voiceClip: {fileID: 8300000, guid: 74b48d4a347e45e79e82d2dc72b58959, type: 3}
+    durationOverride: 0
+    pauseAfter: 0.2
+    voiceVolume: 1
+    setFlag: 
+  - speaker: {fileID: 11400000, guid: 6e14655373691674eaf1ee222a4c84e4, type: 2}
+    text: Pressure's ninety over fifty and falling.
+    voiceClip: {fileID: 8300000, guid: d96cd68ce5104ec08f290af6bb7ef259, type: 3}
+    durationOverride: 0
+    pauseAfter: 0.2
+    voiceVolume: 1
+    setFlag: 
+  - speaker: {fileID: 11400000, guid: 2d82f85220486d040ae71bbf5630a04d, type: 2}
+    text: Keep moving. Doors!
+    voiceClip: {fileID: 8300000, guid: bc70800373dd41f4a0468fdec120ec26, type: 3}
+    durationOverride: 0
+    pauseAfter: 0.2
+    voiceVolume: 1
+    setFlag: 
+  - speaker: {fileID: 11400000, guid: 2a8571c7b4d3c224aac5f8c5e810283f, type: 2}
+    text: Stay with us, mate. Nearly there.
+    voiceClip: {fileID: 8300000, guid: d74060b224ef40439caef97cec26f40c, type: 3}
+    durationOverride: 0
+    pauseAfter: 0.2
+    voiceVolume: 1
+    setFlag: 
+  - speaker: {fileID: 11400000, guid: 2d82f85220486d040ae71bbf5630a04d, type: 2}
+    text: Resus two. On my count, across. One, two, three.
+    voiceClip: {fileID: 8300000, guid: b13d547e70f4435da46fd1d5b8414e7e, type: 3}
+    durationOverride: 0
+    pauseAfter: 0.2
+    voiceVolume: 1
+    setFlag: 

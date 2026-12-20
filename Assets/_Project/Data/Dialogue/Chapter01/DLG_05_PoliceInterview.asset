@@ -17,79 +17,92 @@ MonoBehaviour:
   lines:
   - speaker: {fileID: 11400000, guid: c0232030eb2e05c448da3995cb0db75c, type: 2}
     text: Blake, I'm Detective Sergeant Hale, this is DC Moreno. Thanks for talking to us. Take your time.
-    voiceClip: {fileID: 0}
+    voiceClip: {fileID: 8300000, guid: 51845854f7fb4fbf8c20d3aa6eda97ec, type: 3}
     durationOverride: 0
     pauseAfter: 0.45
+    voiceVolume: 1
     setFlag: 
   - speaker: {fileID: 11400000, guid: c0232030eb2e05c448da3995cb0db75c, type: 2}
     text: Where were you travelling from last night?
-    voiceClip: {fileID: 0}
+    voiceClip: {fileID: 8300000, guid: 3741501e79f94a8795b0fe9bfcd4ab45, type: 3}
     durationOverride: 0
     pauseAfter: 0.45
+    voiceVolume: 1
     setFlag: 
   - speaker: {fileID: 11400000, guid: 0b99f0f320a99634295d63026d0fb478, type: 2}
     text: Our dad's. In Fernley. We had dinner, left about half ten.
-    voiceClip: {fileID: 0}
+    voiceClip: {fileID: 8300000, guid: 5ad4d0df0e064a9db912ed367ab89796, type: 3}
     durationOverride: 0
     pauseAfter: 0.45
+    voiceVolume: 1
     setFlag: 
   - speaker: {fileID: 11400000, guid: 842b512c1bfd03048b69edaf8b37a7bb, type: 2}
     text: And who was in the vehicle with you?
-    voiceClip: {fileID: 0}
+    voiceClip: {fileID: 8300000, guid: f18780128bdc486f9759ce7d2fcdeb90, type: 3}
     durationOverride: 0
     pauseAfter: 0.45
+    voiceVolume: 1
     setFlag: 
   - speaker: {fileID: 11400000, guid: 0b99f0f320a99634295d63026d0fb478, type: 2}
     text: My brother. He was driving.
-    voiceClip: {fileID: 0}
+    voiceClip: {fileID: 8300000, guid: 651404cd3269458b9dee85a9502d017a, type: 3}
     durationOverride: 0
     pauseAfter: 0.45
+    voiceVolume: 1
     setFlag: 
   - speaker: {fileID: 11400000, guid: c0232030eb2e05c448da3995cb0db75c, type: 2}
     text: Can you tell us what happened before the crash?
-    voiceClip: {fileID: 0}
+    voiceClip: {fileID: 8300000, guid: 8804510fff8f44f0bc08383945911466, type: 3}
     durationOverride: 0
     pauseAfter: 0.45
+    voiceVolume: 1
     setFlag: 
   - speaker: {fileID: 11400000, guid: 0b99f0f320a99634295d63026d0fb478, type: 2}
     text: There was a car behind us. Really close, full beams. It wouldn't overtake. Then... I don't know.
-    voiceClip: {fileID: 0}
+    voiceClip: {fileID: 8300000, guid: 706de00bb9804d0588b5b89012825754, type: 3}
     durationOverride: 0
     pauseAfter: 0.45
+    voiceVolume: 1
     setFlag: 
   - speaker: {fileID: 11400000, guid: c0232030eb2e05c448da3995cb0db75c, type: 2}
     text: When the crews arrived, you were the only person in or near the car.
-    voiceClip: {fileID: 0}
+    voiceClip: {fileID: 8300000, guid: b6012e4290524f18abcdede9a3d23e3b, type: 3}
     durationOverride: 0
     pauseAfter: 0.45
+    voiceVolume: 1
     setFlag: 
   - speaker: {fileID: 11400000, guid: 0b99f0f320a99634295d63026d0fb478, type: 2}
     text: That's not possible. He was right there.
-    voiceClip: {fileID: 0}
+    voiceClip: {fileID: 8300000, guid: e1a3a1f419534935ad20d5b32a413e46, type: 3}
     durationOverride: 0
     pauseAfter: 0.45
+    voiceVolume: 1
     setFlag: 
   - speaker: {fileID: 11400000, guid: c0232030eb2e05c448da3995cb0db75c, type: 2}
     text: I'm not doubting you. We've got officers and a search team out on that road now.
-    voiceClip: {fileID: 0}
+    voiceClip: {fileID: 8300000, guid: 1944b2f9551b4a53ae80e99804d064c3, type: 3}
     durationOverride: 0
     pauseAfter: 0.45
+    voiceVolume: 1
     setFlag: 
   - speaker: {fileID: 11400000, guid: 842b512c1bfd03048b69edaf8b37a7bb, type: 2}
     text: When was the last time you saw Jack?
-    voiceClip: {fileID: 0}
+    voiceClip: {fileID: 8300000, guid: b1050cb75d904712be928b2423ed9f29, type: 3}
     durationOverride: 0
     pauseAfter: 0.45
+    voiceVolume: 1
     setFlag: 
   - speaker: {fileID: 11400000, guid: 0b99f0f320a99634295d63026d0fb478, type: 2}
     text: Right before we went off the road. I shouted his name, and he didn't answer. That's the last thing I remember.
-    voiceClip: {fileID: 0}
+    voiceClip: {fileID: 8300000, guid: 71f5f7b6c02a412bb46f55337b236f00, type: 3}
     durationOverride: 0
     pauseAfter: 0.45
+    voiceVolume: 1
     setFlag: 
   - speaker: {fileID: 11400000, guid: c0232030eb2e05c448da3995cb0db75c, type: 2}
     text: Okay. We're treating this as a missing person enquiry, and we'll keep you updated. Anything else you remember, you call me.
-    voiceClip: {fileID: 0}
+    voiceClip: {fileID: 8300000, guid: f180995c864a4056a7b5022b772d400c, type: 3}
     durationOverride: 0
     pauseAfter: 0.45
+    voiceVolume: 1
     setFlag: 

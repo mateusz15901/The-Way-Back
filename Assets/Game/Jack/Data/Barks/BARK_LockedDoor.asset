@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fa0efe963f7d4a7db8c96a27000151c6, type: 3}
+  m_Name: BARK_LockedDoor
+  m_EditorClassIdentifier: TheWayOut.Jack::TheWayOut.Jack.Barks.JackBarkSet
+  directorNotes: Front or side door, still locked after he tries it.
+  order: 0
+  cooldownSeconds: 6
+  maxPlays: 0
+  chance: 1
+  waitIfBusySeconds: 0
+  lines:
+  - speaker: {fileID: 11400000, guid: b0bc1402869598140bb034230e44eab2, type: 2}
+    text: Locked.
+    voiceClip: {fileID: 8300000, guid: 43217934791d48b5ade92285eacd4c03, type: 3}
+    durationOverride: 0
+    pauseAfter: 0
+    voiceVolume: 1
+    setFlag: 
+  - speaker: {fileID: 11400000, guid: b0bc1402869598140bb034230e44eab2, type: 2}
+    text: Come on!
+    voiceClip: {fileID: 8300000, guid: 25d7c850b073439380e560dc9a65d712, type: 3}
+    durationOverride: 0
+    pauseAfter: 0
+    voiceVolume: 1
+    setFlag: 
+  - speaker: {fileID: 11400000, guid: b0bc1402869598140bb034230e44eab2, type: 2}
+    text: Hey! Open the door!
+    voiceClip: {fileID: 8300000, guid: 2de7889effae485da8063edefa3f717a, type: 3}
+    durationOverride: 0
+    pauseAfter: 0
+    voiceVolume: 1
+    setFlag: 
+  - speaker: {fileID: 11400000, guid: b0bc1402869598140bb034230e44eab2, type: 2}
+    text: Solid. I'm not kicking that in.
+    voiceClip: {fileID: 8300000, guid: c3407647c04c4ce59be479b9ec8f67e9, type: 3}
+    durationOverride: 0
+    pauseAfter: 0
+    voiceVolume: 1
+    setFlag: 
+  - speaker: {fileID: 11400000, guid: b0bc1402869598140bb034230e44eab2, type: 2}
+    text: There's got to be another way out.
+    voiceClip: {fileID: 8300000, guid: e2bf1f208b8c4a80b13322c03ac1edb9, type: 3}
+    durationOverride: 0
+    pauseAfter: 0
+    voiceVolume: 1
+    setFlag: 

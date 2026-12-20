@@ -17,25 +17,29 @@ MonoBehaviour:
   lines:
   - speaker: {fileID: 11400000, guid: 632a9e78917463d43a954384024200dc, type: 2}
     text: Police investigating last night's crash on Old Mill Road have confirmed that a second man was in the car.
-    voiceClip: {fileID: 0}
+    voiceClip: {fileID: 8300000, guid: 8aa2a623537042699f256a354e0e4c58, type: 3}
     durationOverride: 0
     pauseAfter: 0.45
+    voiceVolume: 1
     setFlag: 
   - speaker: {fileID: 11400000, guid: 632a9e78917463d43a954384024200dc, type: 2}
     text: The driver, named locally as twenty-seven-year-old Jack, has still not been found.
-    voiceClip: {fileID: 0}
+    voiceClip: {fileID: 8300000, guid: 394350285b1f4668b71e90640848ec97, type: 3}
     durationOverride: 0
     pauseAfter: 0.45
+    voiceVolume: 1
     setFlag: 
   - speaker: {fileID: 11400000, guid: f5828751fd4cb7642a9fa71322f0bfcf, type: 2}
     text: The passenger, his brother, remains in hospital. Search teams have been working along the road and nearby woodland since first light.
-    voiceClip: {fileID: 0}
+    voiceClip: {fileID: 8300000, guid: 1b9ae40e7c6d4825ab55a315e27e05fd, type: 3}
     durationOverride: 0
     pauseAfter: 0.45
+    voiceVolume: 1
     setFlag: 
   - speaker: {fileID: 11400000, guid: 632a9e78917463d43a954384024200dc, type: 2}
     text: Officers are appealing for anyone who was on Old Mill Road between ten and midnight, particularly drivers with dashcam footage, to come forward.
-    voiceClip: {fileID: 0}
+    voiceClip: {fileID: 8300000, guid: 95bbff2d04c244a495fd1f50977c9e2b, type: 3}
     durationOverride: 0
     pauseAfter: 0.45
+    voiceVolume: 1
     setFlag: 

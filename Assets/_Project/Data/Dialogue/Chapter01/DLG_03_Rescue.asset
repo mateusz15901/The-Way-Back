@@ -17,37 +17,43 @@ MonoBehaviour:
   lines:
   - speaker: {fileID: 11400000, guid: 2a8571c7b4d3c224aac5f8c5e810283f, type: 2}
     text: Can you hear me? Don't try to move. You've been in an accident.
-    voiceClip: {fileID: 0}
+    voiceClip: {fileID: 8300000, guid: bb3ae1535c744f989b0e7882e9058ff0, type: 3}
     durationOverride: 0
     pauseAfter: 0.45
+    voiceVolume: 1
     setFlag: 
   - speaker: {fileID: 11400000, guid: 2a8571c7b4d3c224aac5f8c5e810283f, type: 2}
     text: What's your name? Can you tell me your name?
-    voiceClip: {fileID: 0}
+    voiceClip: {fileID: 8300000, guid: 447adecb26f14b2bb43f827e13eb6b5a, type: 3}
     durationOverride: 0
     pauseAfter: 0.45
+    voiceVolume: 1
     setFlag: 
   - speaker: {fileID: 11400000, guid: 0b99f0f320a99634295d63026d0fb478, type: 2}
-    text: Jack!
-    voiceClip: {fileID: 0}
+    text: Jack...
+    voiceClip: {fileID: 8300000, guid: c172a08087e84746a18e986ccf672ec2, type: 3}
     durationOverride: 0
     pauseAfter: 0.45
+    voiceVolume: 0.28
     setFlag: 
   - speaker: {fileID: 11400000, guid: 6e14655373691674eaf1ee222a4c84e4, type: 2}
     text: GCS eleven. He's going in and out.
-    voiceClip: {fileID: 0}
+    voiceClip: {fileID: 8300000, guid: 0603d9c3ae9844859f6535f3d7b731dd, type: 3}
     durationOverride: 0
     pauseAfter: 0.45
+    voiceVolume: 1
     setFlag: 
   - speaker: {fileID: 11400000, guid: 2a8571c7b4d3c224aac5f8c5e810283f, type: 2}
     text: Stay with me, mate. Keep your eyes open for me.
-    voiceClip: {fileID: 0}
+    voiceClip: {fileID: 8300000, guid: 31b9b66cbd564369a274b18ad3d42133, type: 3}
     durationOverride: 0
     pauseAfter: 0.45
+    voiceVolume: 1
     setFlag: 
   - speaker: {fileID: 11400000, guid: 0d68645bbbd6cfb438710ca55d83b5c6, type: 2}
     text: Control, one casualty at the scene, conscious but confused. We're preparing to move him now.
-    voiceClip: {fileID: 0}
+    voiceClip: {fileID: 8300000, guid: 7e43cfd1749c41b496ffc9ff1a4b3b0f, type: 3}
     durationOverride: 0
     pauseAfter: 0.45
+    voiceVolume: 1
     setFlag: 

@@ -1,36 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!114 &-8937030236829350492
-MonoBehaviour:
-  m_ObjectHideFlags: 1
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c6fc9b0b936499e4c8dfff0ed82145ca, type: 3}
-  m_Name: SubtitleClip
-  m_EditorClassIdentifier: TheWayBack.Narrative::TheWayBack.Narrative.Tracks.SubtitleClip
-  speaker: {fileID: 11400000, guid: c0232030eb2e05c448da3995cb0db75c, type: 2}
-  speakerNameOverride: 
-  text: Blake, I'm Detective Sergeant Hale, this is DC Moreno. Thanks for talking to us. Take your time.
---- !u!114 &-7245307795528897337
-MonoBehaviour:
-  m_ObjectHideFlags: 1
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c6fc9b0b936499e4c8dfff0ed82145ca, type: 3}
-  m_Name: SubtitleClip
-  m_EditorClassIdentifier: TheWayBack.Narrative::TheWayBack.Narrative.Tracks.SubtitleClip
-  speaker: {fileID: 11400000, guid: 0b99f0f320a99634295d63026d0fb478, type: 2}
-  speakerNameOverride: 
-  text: That's not possible. He was right there.
---- !u!114 &-6691880572911150814
+--- !u!114 &-9138409077198772453
 MonoBehaviour:
   m_ObjectHideFlags: 1
   m_CorrespondingSourceObject: {fileID: 0}
@@ -45,7 +15,24 @@ MonoBehaviour:
   speaker: {fileID: 11400000, guid: c0232030eb2e05c448da3995cb0db75c, type: 2}
   speakerNameOverride: 
   text: Can you tell us what happened before the crash?
---- !u!114 &-4938764836231260111
+--- !u!114 &-8902479369049302374
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4f10dd60657c6004587f237a7e90f8e4, type: 3}
+  m_Name: AudioPlayableAsset
+  m_EditorClassIdentifier: Unity.Timeline::UnityEngine.Timeline.AudioPlayableAsset
+  m_Clip: {fileID: 8300000, guid: b1050cb75d904712be928b2423ed9f29, type: 3}
+  m_Loop: 0
+  m_bufferingTime: 0.1
+  m_ClipProperties:
+    volume: 1
+--- !u!114 &-7363770467151936009
 MonoBehaviour:
   m_ObjectHideFlags: 1
   m_CorrespondingSourceObject: {fileID: 0}
@@ -57,10 +44,221 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c6fc9b0b936499e4c8dfff0ed82145ca, type: 3}
   m_Name: SubtitleClip
   m_EditorClassIdentifier: TheWayBack.Narrative::TheWayBack.Narrative.Tracks.SubtitleClip
-  speaker: {fileID: 11400000, guid: 842b512c1bfd03048b69edaf8b37a7bb, type: 2}
+  speaker: {fileID: 11400000, guid: 0b99f0f320a99634295d63026d0fb478, type: 2}
   speakerNameOverride: 
-  text: When was the last time you saw Jack?
---- !u!114 &-3465037466603546698
+  text: There was a car behind us. Really close, full beams. It wouldn't overtake. Then... I don't know.
+--- !u!114 &-7104208491316131932
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4f10dd60657c6004587f237a7e90f8e4, type: 3}
+  m_Name: AudioPlayableAsset
+  m_EditorClassIdentifier: Unity.Timeline::UnityEngine.Timeline.AudioPlayableAsset
+  m_Clip: {fileID: 8300000, guid: e1a3a1f419534935ad20d5b32a413e46, type: 3}
+  m_Loop: 0
+  m_bufferingTime: 0.1
+  m_ClipProperties:
+    volume: 1
+--- !u!114 &-6982259449465998060
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c6fc9b0b936499e4c8dfff0ed82145ca, type: 3}
+  m_Name: SubtitleClip
+  m_EditorClassIdentifier: TheWayBack.Narrative::TheWayBack.Narrative.Tracks.SubtitleClip
+  speaker: {fileID: 11400000, guid: c0232030eb2e05c448da3995cb0db75c, type: 2}
+  speakerNameOverride: 
+  text: Blake, I'm Detective Sergeant Hale, this is DC Moreno. Thanks for talking to us. Take your time.
+--- !u!114 &-4391286924686602223
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c6fc9b0b936499e4c8dfff0ed82145ca, type: 3}
+  m_Name: SubtitleClip
+  m_EditorClassIdentifier: TheWayBack.Narrative::TheWayBack.Narrative.Tracks.SubtitleClip
+  speaker: {fileID: 11400000, guid: c0232030eb2e05c448da3995cb0db75c, type: 2}
+  speakerNameOverride: 
+  text: Where were you travelling from last night?
+--- !u!114 &-3795191443883642883
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4f10dd60657c6004587f237a7e90f8e4, type: 3}
+  m_Name: AudioPlayableAsset
+  m_EditorClassIdentifier: Unity.Timeline::UnityEngine.Timeline.AudioPlayableAsset
+  m_Clip: {fileID: 8300000, guid: 3741501e79f94a8795b0fe9bfcd4ab45, type: 3}
+  m_Loop: 0
+  m_bufferingTime: 0.1
+  m_ClipProperties:
+    volume: 1
+--- !u!114 &-3729027096387396973
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4f10dd60657c6004587f237a7e90f8e4, type: 3}
+  m_Name: AudioPlayableAsset
+  m_EditorClassIdentifier: Unity.Timeline::UnityEngine.Timeline.AudioPlayableAsset
+  m_Clip: {fileID: 8300000, guid: 5ad4d0df0e064a9db912ed367ab89796, type: 3}
+  m_Loop: 0
+  m_bufferingTime: 0.1
+  m_ClipProperties:
+    volume: 1
+--- !u!114 &-2526503887003948563
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c6fc9b0b936499e4c8dfff0ed82145ca, type: 3}
+  m_Name: SubtitleClip
+  m_EditorClassIdentifier: TheWayBack.Narrative::TheWayBack.Narrative.Tracks.SubtitleClip
+  speaker: {fileID: 11400000, guid: 0b99f0f320a99634295d63026d0fb478, type: 2}
+  speakerNameOverride: 
+  text: My brother. He was driving.
+--- !u!114 &-2384770585869729775
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4f10dd60657c6004587f237a7e90f8e4, type: 3}
+  m_Name: AudioPlayableAsset
+  m_EditorClassIdentifier: Unity.Timeline::UnityEngine.Timeline.AudioPlayableAsset
+  m_Clip: {fileID: 8300000, guid: 706de00bb9804d0588b5b89012825754, type: 3}
+  m_Loop: 0
+  m_bufferingTime: 0.1
+  m_ClipProperties:
+    volume: 1
+--- !u!114 &-1733360241576372941
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c6fc9b0b936499e4c8dfff0ed82145ca, type: 3}
+  m_Name: SubtitleClip
+  m_EditorClassIdentifier: TheWayBack.Narrative::TheWayBack.Narrative.Tracks.SubtitleClip
+  speaker: {fileID: 11400000, guid: c0232030eb2e05c448da3995cb0db75c, type: 2}
+  speakerNameOverride: 
+  text: Okay. We're treating this as a missing person enquiry, and we'll keep you updated. Anything else you remember, you call me.
+--- !u!114 &-1674780635243593976
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4f10dd60657c6004587f237a7e90f8e4, type: 3}
+  m_Name: AudioPlayableAsset
+  m_EditorClassIdentifier: Unity.Timeline::UnityEngine.Timeline.AudioPlayableAsset
+  m_Clip: {fileID: 8300000, guid: b6012e4290524f18abcdede9a3d23e3b, type: 3}
+  m_Loop: 0
+  m_bufferingTime: 0.1
+  m_ClipProperties:
+    volume: 1
+--- !u!114 &-1329231200780739335
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4f10dd60657c6004587f237a7e90f8e4, type: 3}
+  m_Name: AudioPlayableAsset
+  m_EditorClassIdentifier: Unity.Timeline::UnityEngine.Timeline.AudioPlayableAsset
+  m_Clip: {fileID: 8300000, guid: f18780128bdc486f9759ce7d2fcdeb90, type: 3}
+  m_Loop: 0
+  m_bufferingTime: 0.1
+  m_ClipProperties:
+    volume: 1
+--- !u!114 &-997825145953847046
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c6fc9b0b936499e4c8dfff0ed82145ca, type: 3}
+  m_Name: SubtitleClip
+  m_EditorClassIdentifier: TheWayBack.Narrative::TheWayBack.Narrative.Tracks.SubtitleClip
+  speaker: {fileID: 11400000, guid: c0232030eb2e05c448da3995cb0db75c, type: 2}
+  speakerNameOverride: 
+  text: I'm not doubting you. We've got officers and a search team out on that road now.
+--- !u!114 &-655448692910042817
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4f10dd60657c6004587f237a7e90f8e4, type: 3}
+  m_Name: AudioPlayableAsset
+  m_EditorClassIdentifier: Unity.Timeline::UnityEngine.Timeline.AudioPlayableAsset
+  m_Clip: {fileID: 8300000, guid: 8804510fff8f44f0bc08383945911466, type: 3}
+  m_Loop: 0
+  m_bufferingTime: 0.1
+  m_ClipProperties:
+    volume: 1
+--- !u!114 &-538395242722230566
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4f10dd60657c6004587f237a7e90f8e4, type: 3}
+  m_Name: AudioPlayableAsset
+  m_EditorClassIdentifier: Unity.Timeline::UnityEngine.Timeline.AudioPlayableAsset
+  m_Clip: {fileID: 8300000, guid: 651404cd3269458b9dee85a9502d017a, type: 3}
+  m_Loop: 0
+  m_bufferingTime: 0.1
+  m_ClipProperties:
+    volume: 1
+--- !u!114 &-362972630933327654
 MonoBehaviour:
   m_ObjectHideFlags: 1
   m_CorrespondingSourceObject: {fileID: 0}
@@ -82,12 +280,12 @@ MonoBehaviour:
   m_Children: []
   m_Clips:
   - m_Version: 1
-    m_Start: 71.67592576742172
+    m_Start: 66.02020434141158
     m_ClipIn: 0
-    m_Asset: {fileID: 6520264415892939217}
+    m_Asset: {fileID: 7671597238478950618}
     m_Duration: 1.5
     m_TimeScale: 1
-    m_ParentTrack: {fileID: -3465037466603546698}
+    m_ParentTrack: {fileID: -362972630933327654}
     m_EaseInDuration: 0
     m_EaseOutDuration: 0
     m_BlendInDuration: 0
@@ -152,7 +350,24 @@ MonoBehaviour:
     m_DisplayName: To black
   m_Markers:
     m_Objects: []
---- !u!114 &-3379813885284107404
+--- !u!114 &-120801287756614004
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4f10dd60657c6004587f237a7e90f8e4, type: 3}
+  m_Name: AudioPlayableAsset
+  m_EditorClassIdentifier: Unity.Timeline::UnityEngine.Timeline.AudioPlayableAsset
+  m_Clip: {fileID: 8300000, guid: f180995c864a4056a7b5022b772d400c, type: 3}
+  m_Loop: 0
+  m_bufferingTime: 0.1
+  m_ClipProperties:
+    volume: 1
+--- !u!114 &-61377151101997781
 MonoBehaviour:
   m_ObjectHideFlags: 1
   m_CorrespondingSourceObject: {fileID: 0}
@@ -164,10 +379,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c6fc9b0b936499e4c8dfff0ed82145ca, type: 3}
   m_Name: SubtitleClip
   m_EditorClassIdentifier: TheWayBack.Narrative::TheWayBack.Narrative.Tracks.SubtitleClip
-  speaker: {fileID: 11400000, guid: c0232030eb2e05c448da3995cb0db75c, type: 2}
+  speaker: {fileID: 11400000, guid: 842b512c1bfd03048b69edaf8b37a7bb, type: 2}
   speakerNameOverride: 
-  text: Where were you travelling from last night?
---- !u!114 &-2607346679742007620
+  text: And who was in the vehicle with you?
+--- !u!114 &-51897248399964828
 MonoBehaviour:
   m_ObjectHideFlags: 1
   m_CorrespondingSourceObject: {fileID: 0}
@@ -191,10 +406,10 @@ MonoBehaviour:
   - m_Version: 1
     m_Start: 1.8
     m_ClipIn: 0
-    m_Asset: {fileID: -8937030236829350492}
-    m_Duration: 6.89629602432251
+    m_Asset: {fileID: -6982259449465998060}
+    m_Duration: 6.295510292053223
     m_TimeScale: 1
-    m_ParentTrack: {fileID: -2607346679742007620}
+    m_ParentTrack: {fileID: -51897248399964828}
     m_EaseInDuration: 0
     m_EaseOutDuration: 0
     m_BlendInDuration: 0
@@ -258,12 +473,12 @@ MonoBehaviour:
     m_PreExtrapolationTime: 0
     m_DisplayName: Blake, I'm Detective Ser...
   - m_Version: 1
-    m_Start: 9.146296012401582
+    m_Start: 8.545510280132294
     m_ClipIn: 0
-    m_Asset: {fileID: -3379813885284107404}
-    m_Duration: 3.1925926208496094
+    m_Asset: {fileID: -4391286924686602223}
+    m_Duration: 2.2204082012176514
     m_TimeScale: 1
-    m_ParentTrack: {fileID: -2607346679742007620}
+    m_ParentTrack: {fileID: -51897248399964828}
     m_EaseInDuration: 0
     m_EaseOutDuration: 0
     m_BlendInDuration: 0
@@ -327,12 +542,12 @@ MonoBehaviour:
     m_PreExtrapolationTime: 0
     m_DisplayName: Where were you travellin...
   - m_Version: 1
-    m_Start: 12.788888621330262
+    m_Start: 11.215918469429017
     m_ClipIn: 0
-    m_Asset: {fileID: 4046993000903532382}
-    m_Duration: 4.674074172973633
+    m_Asset: {fileID: 3739087646692785187}
+    m_Duration: 2.377142906188965
     m_TimeScale: 1
-    m_ParentTrack: {fileID: -2607346679742007620}
+    m_ParentTrack: {fileID: -51897248399964828}
     m_EaseInDuration: 0
     m_EaseOutDuration: 0
     m_BlendInDuration: 0
@@ -396,12 +611,12 @@ MonoBehaviour:
     m_PreExtrapolationTime: 0
     m_DisplayName: Our dad's. In Fernley. W...
   - m_Version: 1
-    m_Start: 17.912962782382966
+    m_Start: 14.043061363697053
     m_ClipIn: 0
-    m_Asset: {fileID: 6993574232036166235}
-    m_Duration: 3.5629630088806152
+    m_Asset: {fileID: -61377151101997781}
+    m_Duration: 2.5338776111602783
     m_TimeScale: 1
-    m_ParentTrack: {fileID: -2607346679742007620}
+    m_ParentTrack: {fileID: -51897248399964828}
     m_EaseInDuration: 0
     m_EaseOutDuration: 0
     m_BlendInDuration: 0
@@ -465,12 +680,12 @@ MonoBehaviour:
     m_PreExtrapolationTime: 0
     m_DisplayName: And who was in the vehic...
   - m_Version: 1
-    m_Start: 21.925925779342652
+    m_Start: 17.026938962936402
     m_ClipIn: 0
-    m_Asset: {fileID: -691827007599390529}
-    m_Duration: 2.8222222328186035
+    m_Asset: {fileID: -2526503887003948563}
+    m_Duration: 3.1085715293884277
     m_TimeScale: 1
-    m_ParentTrack: {fileID: -2607346679742007620}
+    m_ParentTrack: {fileID: -51897248399964828}
     m_EaseInDuration: 0
     m_EaseOutDuration: 0
     m_BlendInDuration: 0
@@ -532,14 +747,14 @@ MonoBehaviour:
     m_PreExtrapolationMode: 0
     m_PostExtrapolationTime: 0
     m_PreExtrapolationTime: 0
-    m_DisplayName: My brother. He was...
+    m_DisplayName: My brother. He was drivi...
   - m_Version: 1
-    m_Start: 25.198148000240327
+    m_Start: 20.5855104804039
     m_ClipIn: 0
-    m_Asset: {fileID: -6691880572911150814}
-    m_Duration: 3.933333396911621
+    m_Asset: {fileID: -9138409077198772453}
+    m_Duration: 3.1085715293884277
     m_TimeScale: 1
-    m_ParentTrack: {fileID: -2607346679742007620}
+    m_ParentTrack: {fileID: -51897248399964828}
     m_EaseInDuration: 0
     m_EaseOutDuration: 0
     m_BlendInDuration: 0
@@ -603,12 +818,12 @@ MonoBehaviour:
     m_PreExtrapolationTime: 0
     m_DisplayName: Can you tell us what hap...
   - m_Version: 1
-    m_Start: 29.58148138523102
+    m_Start: 24.1440819978714
     m_ClipIn: 0
-    m_Asset: {fileID: -131524749463578008}
-    m_Duration: 6.89629602432251
+    m_Asset: {fileID: -7363770467151936009}
+    m_Duration: 7.732244968414307
     m_TimeScale: 1
-    m_ParentTrack: {fileID: -2607346679742007620}
+    m_ParentTrack: {fileID: -51897248399964828}
     m_EaseInDuration: 0
     m_EaseOutDuration: 0
     m_BlendInDuration: 0
@@ -672,12 +887,12 @@ MonoBehaviour:
     m_PreExtrapolationTime: 0
     m_DisplayName: There was a car behind u...
   - m_Version: 1
-    m_Start: 36.927777397632596
+    m_Start: 32.326326954364774
     m_ClipIn: 0
-    m_Asset: {fileID: 9129884697293362006}
-    m_Duration: 5.78518533706665
+    m_Asset: {fileID: 5984282663789671068}
+    m_Duration: 5.355102062225342
     m_TimeScale: 1
-    m_ParentTrack: {fileID: -2607346679742007620}
+    m_ParentTrack: {fileID: -51897248399964828}
     m_EaseInDuration: 0
     m_EaseOutDuration: 0
     m_BlendInDuration: 0
@@ -741,12 +956,12 @@ MonoBehaviour:
     m_PreExtrapolationTime: 0
     m_DisplayName: When the crews arrived, ...
   - m_Version: 1
-    m_Start: 43.16296272277832
+    m_Start: 38.13142900466919
     m_ClipIn: 0
-    m_Asset: {fileID: -7245307795528897337}
-    m_Duration: 3.1925926208496094
+    m_Asset: {fileID: 2389972436996436910}
+    m_Duration: 3.186938762664795
     m_TimeScale: 1
-    m_ParentTrack: {fileID: -2607346679742007620}
+    m_ParentTrack: {fileID: -51897248399964828}
     m_EaseInDuration: 0
     m_EaseOutDuration: 0
     m_BlendInDuration: 0
@@ -810,12 +1025,12 @@ MonoBehaviour:
     m_PreExtrapolationTime: 0
     m_DisplayName: That's not possible. He ...
   - m_Version: 1
-    m_Start: 46.805555331707
+    m_Start: 41.76836775541305
     m_ClipIn: 0
-    m_Asset: {fileID: 8279507482119708220}
-    m_Duration: 6.525925636291504
+    m_Asset: {fileID: -997825145953847046}
+    m_Duration: 4.858775615692139
     m_TimeScale: 1
-    m_ParentTrack: {fileID: -2607346679742007620}
+    m_ParentTrack: {fileID: -51897248399964828}
     m_EaseInDuration: 0
     m_EaseOutDuration: 0
     m_BlendInDuration: 0
@@ -879,12 +1094,12 @@ MonoBehaviour:
     m_PreExtrapolationTime: 0
     m_DisplayName: I'm not doubting you. We...
   - m_Version: 1
-    m_Start: 53.78148095607757
+    m_Start: 47.07714335918426
     m_ClipIn: 0
-    m_Asset: {fileID: -4938764836231260111}
-    m_Duration: 3.5629630088806152
+    m_Asset: {fileID: 8722910880026220741}
+    m_Duration: 2.6122448444366455
     m_TimeScale: 1
-    m_ParentTrack: {fileID: -2607346679742007620}
+    m_ParentTrack: {fileID: -51897248399964828}
     m_EaseInDuration: 0
     m_EaseOutDuration: 0
     m_BlendInDuration: 0
@@ -948,12 +1163,12 @@ MonoBehaviour:
     m_PreExtrapolationTime: 0
     m_DisplayName: When was the last time y...
   - m_Version: 1
-    m_Start: 57.79444395303726
+    m_Start: 50.13938819169998
     m_ClipIn: 0
-    m_Asset: {fileID: 5355343562598038776}
-    m_Duration: 4.303703784942627
+    m_Asset: {fileID: 2243269930509945280}
+    m_Duration: 7.18367338180542
     m_TimeScale: 1
-    m_ParentTrack: {fileID: -2607346679742007620}
+    m_ParentTrack: {fileID: -51897248399964828}
     m_EaseInDuration: 0
     m_EaseOutDuration: 0
     m_BlendInDuration: 0
@@ -1015,14 +1230,14 @@ MonoBehaviour:
     m_PreExtrapolationMode: 0
     m_PostExtrapolationTime: 0
     m_PreExtrapolationTime: 0
-    m_DisplayName: Right before. He said my...
+    m_DisplayName: Right before we went off...
   - m_Version: 1
-    m_Start: 62.54814772605896
+    m_Start: 57.77306156158447
     m_ClipIn: 0
-    m_Asset: {fileID: 2757690035995266579}
-    m_Duration: 8.377778053283691
+    m_Asset: {fileID: -1733360241576372941}
+    m_Duration: 7.497142791748047
     m_TimeScale: 1
-    m_ParentTrack: {fileID: -2607346679742007620}
+    m_ParentTrack: {fileID: -51897248399964828}
     m_EaseInDuration: 0
     m_EaseOutDuration: 0
     m_BlendInDuration: 0
@@ -1087,36 +1302,6 @@ MonoBehaviour:
     m_DisplayName: Okay. We're treating thi...
   m_Markers:
     m_Objects: []
---- !u!114 &-691827007599390529
-MonoBehaviour:
-  m_ObjectHideFlags: 1
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c6fc9b0b936499e4c8dfff0ed82145ca, type: 3}
-  m_Name: SubtitleClip
-  m_EditorClassIdentifier: TheWayBack.Narrative::TheWayBack.Narrative.Tracks.SubtitleClip
-  speaker: {fileID: 11400000, guid: 0b99f0f320a99634295d63026d0fb478, type: 2}
-  speakerNameOverride: 
-  text: My brother. He was driving.
---- !u!114 &-131524749463578008
-MonoBehaviour:
-  m_ObjectHideFlags: 1
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c6fc9b0b936499e4c8dfff0ed82145ca, type: 3}
-  m_Name: SubtitleClip
-  m_EditorClassIdentifier: TheWayBack.Narrative::TheWayBack.Narrative.Tracks.SubtitleClip
-  speaker: {fileID: 11400000, guid: 0b99f0f320a99634295d63026d0fb478, type: 2}
-  speakerNameOverride: 
-  text: There was a car behind us. Really close, full beams. It wouldn't overtake. Then... I don't know.
 --- !u!114 &11400000
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1131,15 +1316,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: Unity.Timeline::UnityEngine.Timeline.TimelineAsset
   m_Version: 0
   m_Tracks:
-  - {fileID: -2607346679742007620}
-  - {fileID: -3465037466603546698}
-  m_FixedDuration: 73.57592576742172
+  - {fileID: -51897248399964828}
+  - {fileID: 3266712320943744170}
+  - {fileID: -362972630933327654}
+  m_FixedDuration: 67.92020434141159
   m_EditorSettings:
     m_Framerate: 60
     m_ScenePreview: 1
   m_DurationMode: 1
   m_MarkerTrack: {fileID: 0}
---- !u!114 &2757690035995266579
+--- !u!114 &584584774119167380
 MonoBehaviour:
   m_ObjectHideFlags: 1
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1148,28 +1334,15 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c6fc9b0b936499e4c8dfff0ed82145ca, type: 3}
-  m_Name: SubtitleClip
-  m_EditorClassIdentifier: TheWayBack.Narrative::TheWayBack.Narrative.Tracks.SubtitleClip
-  speaker: {fileID: 11400000, guid: c0232030eb2e05c448da3995cb0db75c, type: 2}
-  speakerNameOverride: 
-  text: Okay. We're treating this as a missing person enquiry, and we'll keep you updated. Anything else you remember, you call me.
---- !u!114 &4046993000903532382
-MonoBehaviour:
-  m_ObjectHideFlags: 1
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c6fc9b0b936499e4c8dfff0ed82145ca, type: 3}
-  m_Name: SubtitleClip
-  m_EditorClassIdentifier: TheWayBack.Narrative::TheWayBack.Narrative.Tracks.SubtitleClip
-  speaker: {fileID: 11400000, guid: 0b99f0f320a99634295d63026d0fb478, type: 2}
-  speakerNameOverride: 
-  text: Our dad's. In Fernley. We had dinner, left about half ten.
---- !u!114 &5355343562598038776
+  m_Script: {fileID: 11500000, guid: 4f10dd60657c6004587f237a7e90f8e4, type: 3}
+  m_Name: AudioPlayableAsset
+  m_EditorClassIdentifier: Unity.Timeline::UnityEngine.Timeline.AudioPlayableAsset
+  m_Clip: {fileID: 8300000, guid: 1944b2f9551b4a53ae80e99804d064c3, type: 3}
+  m_Loop: 0
+  m_bufferingTime: 0.1
+  m_ClipProperties:
+    volume: 1
+--- !u!114 &2243269930509945280
 MonoBehaviour:
   m_ObjectHideFlags: 1
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1184,7 +1357,976 @@ MonoBehaviour:
   speaker: {fileID: 11400000, guid: 0b99f0f320a99634295d63026d0fb478, type: 2}
   speakerNameOverride: 
   text: Right before we went off the road. I shouted his name, and he didn't answer. That's the last thing I remember.
---- !u!114 &6520264415892939217
+--- !u!114 &2389972436996436910
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c6fc9b0b936499e4c8dfff0ed82145ca, type: 3}
+  m_Name: SubtitleClip
+  m_EditorClassIdentifier: TheWayBack.Narrative::TheWayBack.Narrative.Tracks.SubtitleClip
+  speaker: {fileID: 11400000, guid: 0b99f0f320a99634295d63026d0fb478, type: 2}
+  speakerNameOverride: 
+  text: That's not possible. He was right there.
+--- !u!114 &3266712320943744170
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8b22792c3b570444eb18cb78c2af3a74, type: 3}
+  m_Name: Voice
+  m_EditorClassIdentifier: Unity.Timeline::UnityEngine.Timeline.AudioTrack
+  m_Version: 3
+  m_AnimClip: {fileID: 0}
+  m_Locked: 0
+  m_Muted: 0
+  m_CustomPlayableFullTypename: 
+  m_Curves: {fileID: 0}
+  m_Parent: {fileID: 11400000}
+  m_Children: []
+  m_Clips:
+  - m_Version: 1
+    m_Start: 1.8
+    m_ClipIn: 0
+    m_Asset: {fileID: 7884890897276460085}
+    m_Duration: 6.295510292053223
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: 3266712320943744170}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: -1
+    m_BlendOutDuration: -1
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: VO_05_PoliceInterview_01_ds_hale
+  - m_Version: 1
+    m_Start: 8.545510280132294
+    m_ClipIn: 0
+    m_Asset: {fileID: -3795191443883642883}
+    m_Duration: 2.2204082012176514
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: 3266712320943744170}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: -1
+    m_BlendOutDuration: -1
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: VO_05_PoliceInterview_02_ds_hale
+  - m_Version: 1
+    m_Start: 11.215918469429017
+    m_ClipIn: 0
+    m_Asset: {fileID: -3729027096387396973}
+    m_Duration: 2.377142906188965
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: 3266712320943744170}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: -1
+    m_BlendOutDuration: -1
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: VO_05_PoliceInterview_03_blake
+  - m_Version: 1
+    m_Start: 14.043061363697053
+    m_ClipIn: 0
+    m_Asset: {fileID: -1329231200780739335}
+    m_Duration: 2.5338776111602783
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: 3266712320943744170}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: -1
+    m_BlendOutDuration: -1
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: VO_05_PoliceInterview_04_dc_moreno
+  - m_Version: 1
+    m_Start: 17.026938962936402
+    m_ClipIn: 0
+    m_Asset: {fileID: -538395242722230566}
+    m_Duration: 3.1085715293884277
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: 3266712320943744170}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: -1
+    m_BlendOutDuration: -1
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: VO_05_PoliceInterview_05_blake
+  - m_Version: 1
+    m_Start: 20.5855104804039
+    m_ClipIn: 0
+    m_Asset: {fileID: -655448692910042817}
+    m_Duration: 3.1085715293884277
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: 3266712320943744170}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: -1
+    m_BlendOutDuration: -1
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: VO_05_PoliceInterview_06_ds_hale
+  - m_Version: 1
+    m_Start: 24.1440819978714
+    m_ClipIn: 0
+    m_Asset: {fileID: -2384770585869729775}
+    m_Duration: 7.732244968414307
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: 3266712320943744170}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: -1
+    m_BlendOutDuration: -1
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: VO_05_PoliceInterview_07_blake
+  - m_Version: 1
+    m_Start: 32.326326954364774
+    m_ClipIn: 0
+    m_Asset: {fileID: -1674780635243593976}
+    m_Duration: 5.355102062225342
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: 3266712320943744170}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: -1
+    m_BlendOutDuration: -1
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: VO_05_PoliceInterview_08_ds_hale
+  - m_Version: 1
+    m_Start: 38.13142900466919
+    m_ClipIn: 0
+    m_Asset: {fileID: -7104208491316131932}
+    m_Duration: 3.186938762664795
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: 3266712320943744170}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: -1
+    m_BlendOutDuration: -1
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: VO_05_PoliceInterview_09_blake
+  - m_Version: 1
+    m_Start: 41.76836775541305
+    m_ClipIn: 0
+    m_Asset: {fileID: 584584774119167380}
+    m_Duration: 4.858775615692139
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: 3266712320943744170}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: -1
+    m_BlendOutDuration: -1
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: VO_05_PoliceInterview_10_ds_hale
+  - m_Version: 1
+    m_Start: 47.07714335918426
+    m_ClipIn: 0
+    m_Asset: {fileID: -8902479369049302374}
+    m_Duration: 2.6122448444366455
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: 3266712320943744170}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: -1
+    m_BlendOutDuration: -1
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: VO_05_PoliceInterview_11_dc_moreno
+  - m_Version: 1
+    m_Start: 50.13938819169998
+    m_ClipIn: 0
+    m_Asset: {fileID: 7990311764601986560}
+    m_Duration: 7.18367338180542
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: 3266712320943744170}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: -1
+    m_BlendOutDuration: -1
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: VO_05_PoliceInterview_12_blake
+  - m_Version: 1
+    m_Start: 57.77306156158447
+    m_ClipIn: 0
+    m_Asset: {fileID: -120801287756614004}
+    m_Duration: 7.497142791748047
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: 3266712320943744170}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: -1
+    m_BlendOutDuration: -1
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: VO_05_PoliceInterview_13_ds_hale
+  m_Markers:
+    m_Objects: []
+  m_TrackProperties:
+    volume: 1
+    stereoPan: 0
+    spatialBlend: 0
+--- !u!114 &3739087646692785187
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c6fc9b0b936499e4c8dfff0ed82145ca, type: 3}
+  m_Name: SubtitleClip
+  m_EditorClassIdentifier: TheWayBack.Narrative::TheWayBack.Narrative.Tracks.SubtitleClip
+  speaker: {fileID: 11400000, guid: 0b99f0f320a99634295d63026d0fb478, type: 2}
+  speakerNameOverride: 
+  text: Our dad's. In Fernley. We had dinner, left about half ten.
+--- !u!114 &5984282663789671068
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c6fc9b0b936499e4c8dfff0ed82145ca, type: 3}
+  m_Name: SubtitleClip
+  m_EditorClassIdentifier: TheWayBack.Narrative::TheWayBack.Narrative.Tracks.SubtitleClip
+  speaker: {fileID: 11400000, guid: c0232030eb2e05c448da3995cb0db75c, type: 2}
+  speakerNameOverride: 
+  text: When the crews arrived, you were the only person in or near the car.
+--- !u!114 &7671597238478950618
 MonoBehaviour:
   m_ObjectHideFlags: 1
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1222,7 +2364,41 @@ MonoBehaviour:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
---- !u!114 &6993574232036166235
+--- !u!114 &7884890897276460085
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4f10dd60657c6004587f237a7e90f8e4, type: 3}
+  m_Name: AudioPlayableAsset
+  m_EditorClassIdentifier: Unity.Timeline::UnityEngine.Timeline.AudioPlayableAsset
+  m_Clip: {fileID: 8300000, guid: 51845854f7fb4fbf8c20d3aa6eda97ec, type: 3}
+  m_Loop: 0
+  m_bufferingTime: 0.1
+  m_ClipProperties:
+    volume: 1
+--- !u!114 &7990311764601986560
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4f10dd60657c6004587f237a7e90f8e4, type: 3}
+  m_Name: AudioPlayableAsset
+  m_EditorClassIdentifier: Unity.Timeline::UnityEngine.Timeline.AudioPlayableAsset
+  m_Clip: {fileID: 8300000, guid: 71f5f7b6c02a412bb46f55337b236f00, type: 3}
+  m_Loop: 0
+  m_bufferingTime: 0.1
+  m_ClipProperties:
+    volume: 1
+--- !u!114 &8722910880026220741
 MonoBehaviour:
   m_ObjectHideFlags: 1
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1236,34 +2412,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: TheWayBack.Narrative::TheWayBack.Narrative.Tracks.SubtitleClip
   speaker: {fileID: 11400000, guid: 842b512c1bfd03048b69edaf8b37a7bb, type: 2}
   speakerNameOverride: 
-  text: And who was in the vehicle with you?
---- !u!114 &8279507482119708220
-MonoBehaviour:
-  m_ObjectHideFlags: 1
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c6fc9b0b936499e4c8dfff0ed82145ca, type: 3}
-  m_Name: SubtitleClip
-  m_EditorClassIdentifier: TheWayBack.Narrative::TheWayBack.Narrative.Tracks.SubtitleClip
-  speaker: {fileID: 11400000, guid: c0232030eb2e05c448da3995cb0db75c, type: 2}
-  speakerNameOverride: 
-  text: I'm not doubting you. We've got officers and a search team out on that road now.
---- !u!114 &9129884697293362006
-MonoBehaviour:
-  m_ObjectHideFlags: 1
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c6fc9b0b936499e4c8dfff0ed82145ca, type: 3}
-  m_Name: SubtitleClip
-  m_EditorClassIdentifier: TheWayBack.Narrative::TheWayBack.Narrative.Tracks.SubtitleClip
-  speaker: {fileID: 11400000, guid: c0232030eb2e05c448da3995cb0db75c, type: 2}
-  speakerNameOverride: 
-  text: When the crews arrived, you were the only person in or near the car.
+  text: When was the last time you saw Jack?

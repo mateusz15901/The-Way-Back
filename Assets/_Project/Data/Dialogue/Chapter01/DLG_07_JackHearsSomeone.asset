@@ -17,13 +17,15 @@ MonoBehaviour:
   lines:
   - speaker: {fileID: 11400000, guid: b0bc1402869598140bb034230e44eab2, type: 2}
     text: ...Hello?
-    voiceClip: {fileID: 0}
+    voiceClip: {fileID: 8300000, guid: 48f0fa9c553d42d0b9355b72613f7324, type: 3}
     durationOverride: 0
     pauseAfter: 2.5
+    voiceVolume: 1
     setFlag: 
   - speaker: {fileID: 11400000, guid: b0bc1402869598140bb034230e44eab2, type: 2}
     text: Is someone there?
-    voiceClip: {fileID: 0}
+    voiceClip: {fileID: 8300000, guid: 822a416648284d2893465d461ff7004a, type: 3}
     durationOverride: 0
     pauseAfter: 3
+    voiceVolume: 1
     setFlag: 
