@@ -16,7 +16,7 @@ namespace TheWayOut.Jack.House
         public static WoundedJack Instance { get; private set; }
 
         private const float LimpSpeedScale = 0.5f;
-        private const float BodyBack = 0.05f;   // body stands a little behind the camera so the chest never touches the lens
+        private const float BodyBack = 0.24f;   // body stands a little behind the camera so the chest never touches the lens
         private FirstPersonController _fpc;
         private Camera _cam;
         private bool _wounded, _free, _bodyOn;
@@ -155,7 +155,7 @@ namespace TheWayOut.Jack.House
 
         // ------------------------------------------------------------------ walking legs
 
-        private const float StanceForward = -20f;   // thighs a little forward so the shoes appear ahead of the camera when looking down
+        private const float StanceForward = -30f;   // thighs a little forward so the shoes appear ahead of the camera when looking down
 
         private void AnimateLegs()
         {
