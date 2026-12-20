@@ -8,7 +8,7 @@ using TheWayBack.Interaction;
 namespace TheWayOut.Jack.Survival
 {
     /// <summary>
-    /// Space puts Jack's camo blanket over the whole screen, like The Forest's inventory: every item he carries lies on its own fixed spot (<see cref="BlanketLayout"/>),
+    /// With the pack open (Tab), Space puts Jack's camo blanket over the whole screen, like The Forest's inventory: every item he carries lies on its own fixed spot (<see cref="BlanketLayout"/>),
     /// up to its stack limit. The middle of the blanket is the crafting mat. Left-click a pile and one piece moves to the mat; click a piece on the mat to put it back
     /// (right-click puts all of that kind back). There are no slots: any number of kinds can lie on the mat. The gear below it lights up and turns when what lies on the mat
     /// completes a recipe Jack knows; click it to make the item, which then lies on its own fixed spot. Hovering the gear lists the recipes he has unlocked, so he does not
@@ -75,8 +75,8 @@ namespace TheWayOut.Jack.Survival
 
             if (!_open)
             {
-                bool press = kb != null && kb.spaceKey.wasPressedThisFrame;
-                if ((press || RequestLayOut) && CanAct()) { RequestLayOut = false; _requestedAt = 0f; Open(); }
+                // Space alone does nothing: the blanket only comes out from the open pack (Tab, then Space sets RequestLayOut).
+                if (RequestLayOut && CanAct()) { RequestLayOut = false; _requestedAt = 0f; Open(); }
                 return;
             }
 

@@ -38,6 +38,8 @@ namespace TheWayOut.Jack.House
         private const float LimpStrength = 0.6f;    // share of the injured clip in the legs; the rest is the normal stride, so the limp is gentle
         /// <summary>The head bone, for lining the body up under the camera.</summary>
         public Transform Head { get; private set; }
+        /// <summary>True when the standing breathing idle is (almost) the only thing playing.</summary>
+        public bool IsIdle => _weight != null && _weight[(int)Gait.Idle] > 0.95f;
         private AnimationClipPlayable[] _clips;
         private float[] _length, _weight;
         private float _phase, _idlePhase, _seatPhase, _armBlend;

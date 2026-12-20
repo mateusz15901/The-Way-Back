@@ -14,6 +14,12 @@ namespace TheWayOut.Jack.Survival
         /// <summary>Call every frame (LateUpdate) while camera-attached arms are visible.</summary>
         public static void Mark() => _lastFrame = Time.frameCount;
 
+        /// <summary>
+        /// True while something that must hold the camera still is open (the book): head bob, the limp dip and roll and any other camera motion
+        /// stop, so the hands drawn in front of the camera can never slide against it.
+        /// </summary>
+        public static bool CameraFrozen;
+
         /// <summary>True if arms were shown this frame or the last.</summary>
         public static bool InUse => Time.frameCount - _lastFrame <= 1;
     }
