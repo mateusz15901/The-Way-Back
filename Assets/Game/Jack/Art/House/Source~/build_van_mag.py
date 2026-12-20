@@ -189,15 +189,49 @@ objs.append(body_obj)
 mi = {m.name: i for i, m in enumerate(me.materials)}
 me.materials.append(interior); mi["interior_dark"] = len(me.materials) - 1
 
-# wheels as their own nodes (so they can spin later)
-WN = {(1, -1): "Wheel_FXPos", (-1, -1): "Wheel_FXNeg", (1, 1): "Wheel_RXPos", (-1, 1): "Wheel_RXNeg"}
+# wheels: the imported ones are dropped; ours have a treaded tyre, a rim with five spokes, a hub cap and a brake disc, built round the X axis with the origin
+# at the axle, so a wheel node can spin about its local X and (front ones) turn about Y. Names: Wheel_FXPos, Wheel_FXNeg, Wheel_RXPos, Wheel_RXNeg
 for o in list(bpy.data.objects):
-    if o.name.startswith("WheelRL"):
-        sx = 1 if o.location.x > 0 else -1; sy = 1 if o.location.y > 0 else -1
-        o.data.transform(Matrix.Scale(S, 4))
-        o.location = (o.location.x * S * SX, o.location.y * S, (o.location.z + ZOFF) * S)
-        o.name = WN[(sx, sy)]; objs.append(o)
-        o.data.materials.append(interior) if False else None
+    if o.name.startswith("WheelRL"): bpy.data.objects.remove(o)
+WHEEL_R, WHEEL_Z = 0.326, 0.326
+WHEELS = [(0.608, -1.286, "Wheel_FXPos"), (-0.608, -1.286, "Wheel_FXNeg"), (0.608, 1.336, "Wheel_RXPos"), (-0.608, 1.336, "Wheel_RXNeg")]
+
+
+def build_wheel(sign):
+    tyre = Part("Tyre", "tire")
+    prof = [(0.19, -0.10), (0.28, -0.10), (0.305, -0.075), (0.318, -0.04), (0.326, -0.034), (0.326, -0.022), (0.317, -0.020), (0.317, -0.006), (0.326, -0.004),
+            (0.326, 0.004), (0.317, 0.006), (0.317, 0.020), (0.326, 0.022), (0.326, 0.034), (0.318, 0.04), (0.305, 0.075), (0.28, 0.10), (0.19, 0.10)]
+    tyre.lathe(prof, (0, 0, 0), axis='X', segs=40)
+    rim = Part("Rim", "steel")
+    rim.lathe([(0.17, 0.10), (0.205, 0.10), (0.215, 0.085), (0.215, 0.04), (0.20, 0.02), (0.17, 0.02), (0.17, 0.10)], (0, 0, 0), axis='X', segs=40)   # barrel + lip
+    rim.lathe([(0.0, 0.04), (0.07, 0.04), (0.075, 0.075), (0.065, 0.085), (0.0, 0.085)], (0, 0, 0), axis='X', segs=20)                                 # hub cap
+    for i in range(5):                                                                                                                                  # spokes
+        r_ = bmesh.ops.create_cube(rim.bm, size=1.0)
+        bmesh.ops.scale(rim.bm, vec=Vector((0.03, 0.05, 0.12)), verts=r_["verts"])
+        bmesh.ops.translate(rim.bm, vec=Vector((0.07, 0.0, 0.12)), verts=r_["verts"])
+        bmesh.ops.rotate(rim.bm, cent=(0, 0, 0), matrix=Matrix.Rotation(i * 2 * math.pi / 5, 3, 'X'), verts=r_["verts"])
+    for i in range(5):                                                                                                                                  # wheel nuts
+        a_ = i * 2 * math.pi / 5 + math.pi / 5
+        rim.cyl(0.011, 0.02, (0.09, 0.045 * math.cos(a_), 0.045 * math.sin(a_)), axis='X', segs=6)
+    disc = Part("Brake", "arch_dark").cyl(0.15, 0.015, (0.025, 0, 0), axis='X', segs=32)
+    parts = []
+    for p_ in (tyre, rim, disc):
+        if sign < 0:                       # mirrored copy for the left-hand side
+            for v in p_.bm.verts: v.co.x = -v.co.x
+            bmesh.ops.reverse_faces(p_.bm, faces=p_.bm.faces)
+        parts.append(p_)
+    return parts
+
+
+wheel_nodes = []
+for x, y, name in WHEELS:
+    tyre_p, rim_p, disc_p = build_wheel(1 if x > 0 else -1)
+    # normals: closed shapes are recalculated by Part.build, so the mirror needs no manual flip
+    node = tyre_p.build(); node.name = name; node.location = (x, y, WHEEL_Z); objs.append(node)
+    for q in (rim_p, disc_p):
+        c = q.build(); c.parent = node; objs.append(c)
+    wheel_nodes.append(node)
+
 wheel = bpy.data.objects.get("SteeringWheel")
 if wheel:
     wheel.data.transform(Matrix.Scale(S, 4))
@@ -222,10 +256,15 @@ for p in me.polygons:
     if me.materials[p.material_index].name == "van_glass" and p.normal.y > 0.5 and p.center.y > 1.5:
         p.material_index = mi["van_paint"]
 
+# --- the white lamps at the back (reverse lights) used the glowing headlamp material: make every rear lamp plain, dull red
+for p in me.polygons:
+    if me.materials[p.material_index].name == "headlamp_lens" and p.center.y > 0:
+        p.material_index = mi["taillight"]
+
 # --- inner lining (a closed dark room inside the shell, so open doors and windows don't show the outside through the van)
 bm = bmesh.new(); bm.from_mesh(me)
 lin = bmesh.new()
-keep = [f for f in bm.faces if me.materials[f.material_index].name in ("van_paint", "trim_black") and f.calc_center_median().z > 0.3]
+keep = [f for f in bm.faces if me.materials[f.material_index].name == "van_paint" and f.calc_center_median().z > 0.3]
 copy_faces(keep, lin)
 bm.free()
 lin_faces = list(lin.faces)
@@ -254,7 +293,7 @@ for f in bm.faces:
     if mat_of(f) == "interior_dark": continue
     if CUT_Y0 < c.y < CUT_Y1 and c.z > SILL and abs(n.x) > 0.35 and abs(c.x) > 0.25 and mat_of(f) != "trim_black":
         door_faces["Cab_XPos" if c.x > 0 else "Cab_XNeg"].append(f)
-    elif c.y > 1.72 and c.z > 0.58 and n.y > 0.4 and mat_of(f) in ("van_paint", "taillight", "van_glass"):
+    elif c.y > 1.72 and 0.60 < c.z < 1.64 and abs(c.x) < 0.64 and n.y > 0.85 and mat_of(f) == "van_paint":
         door_faces["Rear_XPos" if c.x > 0 else "Rear_XNeg"].append(f)
 DOORS = {}
 for key, faces in door_faces.items():
@@ -331,7 +370,7 @@ stain = Part("CargoStains", "stain")
 rope = Part("CargoRope", "rope")
 floor = Part("CargoFloor", "cargo_floor")
 bulb = Part("CargoLamp", "bulb")
-floor.box((1.48, 1.40, 0.02), (0, 1.28, 0.555))                                            # ply floor
+floor.box((1.48, 1.30, 0.02), (0, 1.22, 0.555))                                            # ply floor
 for i in range(14):
     metal.box((1.48, 0.012, 0.008), (0, 0.60 + i * 0.10, 0.567))                          # ribs / battens
 # bulkhead behind the seats, with a small grille in it
@@ -339,10 +378,10 @@ metal.box((1.48, 0.03, 1.10), (0, 0.575, 1.10))
 metal.box((0.30, 0.01, 0.14), (0, 0.595, 1.35))
 # plastic sheeting stapled over the walls and part of the roof, slightly loose and wrinkled
 for sx in (-1, 1):
-    sheet.box((0.012, 1.30, 1.00), (sx * 0.735, 1.30, 1.10))
-    sheet.box((0.012, 0.50, 0.70), (sx * 0.728, 1.80, 1.00))
-sheet.box((1.20, 1.30, 0.010), (0, 1.30, 1.655))
-sheet.box((1.30, 0.70, 0.010), (0, 1.55, 0.568))                                          # sheet on the floor under the chair
+    sheet.box((0.012, 1.00, 0.90), (sx * 0.735, 1.20, 1.10))
+    sheet.box((0.012, 0.30, 0.60), (sx * 0.728, 1.62, 1.00))
+sheet.box((1.00, 1.00, 0.010), (0, 1.20, 1.58))
+sheet.box((1.30, 0.60, 0.010), (0, 1.50, 0.568))                                          # sheet on the floor under the chair
 # dark stains on the floor sheet (no splatter, just the marks of use)
 stain.box((0.34, 0.30, 0.004), (0.05, 1.28, 0.576)); stain.box((0.20, 0.16, 0.004), (-0.28, 1.55, 0.576)); stain.box((0.12, 0.30, 0.004), (0.42, 1.65, 0.576))
 # steel chair bolted to the floor, facing the rear doors

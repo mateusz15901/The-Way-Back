@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
+using TheWayOut.Jack.House;
 using static TheWayOut.Jack.EditorTools.HouseKit;
 
 namespace TheWayOut.Jack.EditorTools
@@ -35,7 +36,7 @@ namespace TheWayOut.Jack.EditorTools
                 ["headlamp_cover"] = Glass(),
                 ["steel"] = Flat("VanRim", new Color(0.55f, 0.55f, 0.56f), 0.6f, 0.8f),
                 ["indicator"] = Flat("VanIndicator", new Color(0.8f, 0.4f, 0.05f), 0.7f),
-                ["taillight"] = Flat("VanTaillight", new Color(0.45f, 0.03f, 0.03f), 0.7f),
+                ["taillight"] = Flat("VanTaillight", new Color(0.32f, 0.02f, 0.02f), 0.55f),
                 ["plate_blank"] = Flat("VanPlate", new Color(0.8f, 0.8f, 0.74f), 0.3f),
                 ["fold_mark"] = AlphaClip(Decal("VanFoldMark", "Assets/Game/Shared/Art/TheFold/TheFold_Mark_Painted", new Color(0.8f, 0.8f, 0.8f))),
             };
@@ -47,6 +48,7 @@ namespace TheWayOut.Jack.EditorTools
             }
             foreach (var r in van.GetComponentsInChildren<Renderer>(true))
                 if (r.name.StartsWith("FoldMark")) r.shadowCastingMode = ShadowCastingMode.Off;
+            van.AddComponent<VehicleWheels>();   // wheels spin with the movement and the front ones turn a little in bends
             Debug.Log($"[JackHouse] Van placed with {van.GetComponentsInChildren<Renderer>(true).Length} parts.");
             return true;
         }
