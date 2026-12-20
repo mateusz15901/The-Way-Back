@@ -148,3 +148,8 @@ attribution needed, so they are not in the in-game credits). Same layout and pac
 | `Surfaces/plastic_006` | Plastic006 | https://ambientcg.com/view?id=Plastic006 | CC0 | Mask packed, 2k | `M_Plastic` (casings, handsets, keyboards) |
 | `Surfaces/paper_001` | Paper001 | https://ambientcg.com/view?id=Paper001 | CC0 | Mask packed, 2k | `M_Paper` (notepads, papers, signs, white trim) |
 | `Surfaces/tiles_107` | Tiles107 | https://ambientcg.com/view?id=Tiles107 | CC0 | Mask packed (AO from the set), 2k | `M_FloorTiles` (hospital and police room floors; replaces the brown terracotta `floor_tiles_08`, which stays in the folder, unused) |
+
+## Height maps
+
+`NAME_Height.png` next to a set is that set's own displacement map (grey, white = high; Poly Haven or AmbientCG, both CC0, converted to 8-bit
+grey), used for parallax relief in URP Lit. Depths are listed in `ThirdPartyArt.HeightScale`.

@@ -75,6 +75,35 @@ namespace TheWayBack.EditorTools
             new Surface { material = "M_Bedding", set = "Surfaces/cotton_jersey", tiling = 1.5f, tint = new Color(1.25f, 1.25f, 1.3f) },
         };
 
+        /// <summary>
+        /// Parallax depth (URP Lit height scale, in UV-ish units; 0.08 is the ceiling) for each texture set that ships a
+        /// NAME_Height map. Bricks, block and roof tiles get the most relief, planks and plaster a little.
+        /// </summary>
+        private static readonly Dictionary<string, float> HeightScale = new Dictionary<string, float>
+        {
+            { "brick_wall_005", 0.05f }, { "concrete_block_wall", 0.04f }, { "grey_roof_tiles", 0.04f }, { "pine_bark", 0.04f },
+            { "mossy_rock", 0.03f }, { "forest_leaves_04", 0.03f }, { "brown_mud_02", 0.03f }, { "concrete_floor_damaged_01", 0.03f },
+            { "brown_planks_04", 0.02f }, { "dark_wooden_planks", 0.02f }, { "old_wood_floor", 0.02f }, { "asphalt_02", 0.02f },
+            { "dirty_concrete", 0.02f }, { "worn_cracked_plaster", 0.02f }, { "tiles_107", 0.02f },
+        };
+
+        /// <summary>
+        /// Gives a material parallax relief from the set's NAME_Height map (white = high), if the set has one and a depth
+        /// is listed above. Call after the other maps are assigned. Returns true if relief was applied.
+        /// </summary>
+        public static bool ApplyHeight(Material material, string setFolder, string setName, float tiling)
+        {
+            if (material == null || !material.HasProperty("_ParallaxMap")) return false;
+            if (!HeightScale.TryGetValue(setName, out float depth)) return false;
+            var height = LoadTexture($"{setFolder}/{setName}_Height");
+            if (height == null) return false;
+            material.SetTexture("_ParallaxMap", height);
+            material.SetTextureScale("_ParallaxMap", new Vector2(tiling, tiling));
+            material.SetFloat("_Parallax", depth);
+            material.EnableKeyword("_PARALLAXMAP");
+            return true;
+        }
+
         [MenuItem("Tools/The Way Back/Apply Real Textures", priority = 22)]
         public static void ApplyFromMenu()
         {
@@ -135,6 +164,7 @@ namespace TheWayBack.EditorTools
                     material.renderQueue = (int)RenderQueue.AlphaTest;
                     material.doubleSidedGI = true;
                 }
+                if (!s.foliage) ApplyHeight(material, folder, name, s.tiling);
                 material.enableInstancing = true;
                 EditorUtility.SetDirty(material);
                 applied++;
@@ -165,7 +195,7 @@ namespace TheWayBack.EditorTools
             AssetDatabase.CreateAsset(material, $"{PlaceholderArtGenerator.MaterialFolder}/{name}.mat");
         }
 
-        private static Texture2D LoadTexture(string pathWithoutExtension)
+        public static Texture2D LoadTexture(string pathWithoutExtension)
         {
             foreach (var ext in new[] { ".png", ".jpg", ".tga" })
             {
