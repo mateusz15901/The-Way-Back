@@ -40,11 +40,19 @@ namespace TheWayOut.Jack.House
         public void Setup(Vector3 pos, float yaw, FirstPersonController fpc)
         {
             _fpc = fpc;
+            // Chair stands on the floor under the wake spot (not on the mattress or box he happened to wake on top of).
+            var self = fpc != null ? fpc.transform : null;
+            float floorY = pos.y;
+            foreach (var h in Physics.RaycastAll(pos + Vector3.up * 0.6f, Vector3.down, 3f, ~0, QueryTriggerInteraction.Ignore))
+                if ((self == null || !h.collider.transform.IsChildOf(self)) && h.point.y <= pos.y + 0.7f) { floorY = Mathf.Min(floorY, h.point.y); }
+            pos.y = Mathf.Min(pos.y, floorY) ;
+            // Face the room: keep the original direction unless a wall is right in front, then turn to the most open direction.
+            yaw = OpenYaw(pos, yaw, self);
             transform.SetPositionAndRotation(pos, Quaternion.Euler(0f, yaw, 0f));
             var s = new GameObject("Sfx"); s.transform.SetParent(transform, false);
             _sfx = s.AddComponent<AudioSource>(); _sfx.spatialBlend = 0f; _sfx.playOnAwake = false;
             BuildChair();
-            // The cellar is pitch black; a little light from the stairwell so the player can see the room he is tied up in.
+            // A little light so the cellar is not pitch black.
             var lg = new GameObject("Cellar Glow");
             lg.transform.SetParent(transform, false);
             lg.transform.localPosition = new Vector3(0.3f, 2.1f, 1.2f);
@@ -53,12 +61,39 @@ namespace TheWayOut.Jack.House
             _glow = l;
             if (_fpc != null)
             {
-                _fpc.Teleport(pos, yaw, 15f);
+                // Jack sits ON the seat, facing the chair's forward direction (+Z); the back of the chair is behind him (-Z).
+                _fpc.Teleport(pos, yaw, 12f);
                 _fpc.SetCrouched(true);
                 _fpc.SetMovementEnabled(false);
                 _fpc.SetYawLimit(65f);
             }
             _cam = Camera.main;
+            if (_cam != null)
+            {
+                Vector3 local = transform.InverseTransformPoint(_cam.transform.position);
+                Vector3 fwd = transform.InverseTransformDirection(_cam.transform.forward);
+                Debug.Log($"[ChairCaptive] chair at {pos} yaw {yaw:0}; eye in chair space {local}, looking {fwd} (z should be > 0 for the eye in front of the chair back, forward z should be > 0)");
+            }
+        }
+
+        private static float OpenYaw(Vector3 pos, float yaw, Transform ignore)
+        {
+            float Free(float y)
+            {
+                var dir = Quaternion.Euler(0f, y, 0f) * Vector3.forward;
+                float best = 8f;
+                foreach (var h in Physics.RaycastAll(pos + Vector3.up * 1.0f, dir, 8f, ~0, QueryTriggerInteraction.Ignore))
+                    if (ignore == null || !h.collider.transform.IsChildOf(ignore)) best = Mathf.Min(best, h.distance);
+                return best;
+            }
+            if (Free(yaw) >= 2.5f) return yaw;
+            float bestYaw = yaw, bestD = Free(yaw);
+            for (int i = 1; i < 12; i++)
+            {
+                float y = yaw + i * 30f, d = Free(y);
+                if (d > bestD + 0.5f) { bestD = d; bestYaw = y; }
+            }
+            return bestYaw;
         }
 
         /// <summary>The player can start struggling.</summary>
