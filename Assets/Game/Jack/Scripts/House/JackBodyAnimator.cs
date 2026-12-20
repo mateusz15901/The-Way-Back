@@ -205,7 +205,8 @@ namespace TheWayOut.Jack.House
             if (_animator == null) return;
             float run = _weight[(int)Gait.Run] + _weight[(int)Gait.InjuredRun];
             float sum = 0f; foreach (var w in _weight) sum += w;
-            float want = _tied ? 1f : Mathf.Clamp01(run / Mathf.Max(0.001f, sum)) * 0.9f;
+            bool handsOnScreen = TheWayOut.Jack.Survival.FirstPersonArms.InUse;   // watch, book, pickup: those arms are drawn instead of these
+            float want = (_tied || handsOnScreen) ? 1f : Mathf.Clamp01(run / Mathf.Max(0.001f, sum)) * 0.9f;
             _armBlend = Mathf.MoveTowards(_armBlend, want, 3f * Time.deltaTime);
             if (_armBlend < 0.01f) return;
             Transform root = _animator.transform;

@@ -58,6 +58,11 @@ namespace TheWayOut.Jack.Survival
 
         public bool IsBusy => _busy;
 
+        private void LateUpdate()
+        {
+            if ((_right != null && _right.Arm != null && _right.Arm.activeSelf) || (_left != null && _left.Arm != null && _left.Arm.activeSelf)) FirstPersonArms.Mark();
+        }
+
         private void OnDestroy()
         {
             Unlock();
