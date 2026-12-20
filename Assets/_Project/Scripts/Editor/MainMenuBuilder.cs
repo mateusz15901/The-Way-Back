@@ -124,7 +124,7 @@ namespace TheWayBack.EditorTools
             Set(pass, "lights", new Object[] { lights[0], lights[1] });
         }
 
-        private static bool NearRoad(RoadPath road, Vector3 p)
+        internal static bool NearRoad(RoadPath road, Vector3 p)
         {
             float best = float.MaxValue;
             for (int i = 0; i < road.Count; i += 2)

@@ -305,7 +305,17 @@ namespace TheWayBack.EditorTools
             var slide = BuildSlideClip(road, site, lossDistance);
             float playedFraction = (float)(offRoad / SlideDuration);
             CarOnRoad.State atCut = slide.Evaluate(playedFraction);
-            ForestRoadBuilder.Build(Group(env, "Forest Road").transform, road, site, ForestSeed);
+            // Same real spruce models, bark/branch materials as the menu and Jack's forest, so every scene matches.
+            var treeSpots = new List<(Vector3 position, Quaternion rotation, float scale, bool dead)>();
+            var forestRoad = Group(env, "Forest Road").transform;
+            ForestRoadBuilder.Build(forestRoad, road, site, ForestSeed, null, treeSpots);
+            var nearTrees = treeSpots.FindAll(t => MainMenuBuilder.NearRoad(road, t.position));
+            if (site.impactTree.HasValue)
+            {
+                nearTrees.RemoveAll(t => (t.position - site.impactTree.Value).sqrMagnitude < 3f * 3f);
+                nearTrees.Add((site.impactTree.Value, Quaternion.identity, 1.2f, false));   // the tree the car hits
+            }
+            MainMenuBuilder.PlaceModelTrees(Group(forestRoad, "Model Trees").transform, road, nearTrees, ProjectPaths.Root + "/Art/Generated/Drive");
 
             // ---- Car, driver, wheel
             var car = Instance("PH_CarInterior", env, Vector3.zero);
